@@ -28,11 +28,12 @@ export function trackPresses() {
   }, true)
   document.addEventListener('click', () => {
     const clicked = press.element
-    /** A busy page runs input before timers, so the next press may come first: only forget the press of this click. */
-    setTimeout(() => {
+    /** Angular renders what the click has changed in a timer of its own, which starts after the first of these two. */
+    setTimeout(() => setTimeout(() => {
+      /** A busy page runs input before timers, so the next press may come first: only forget the press of this click. */
       if (press.element === clicked)
         press.element = null
-    })
+    }))
   }, true)
   /** A finger that scrolls the page presses something as well, but no click follows. */
   for (const name of ['keydown', 'pointercancel']) {
