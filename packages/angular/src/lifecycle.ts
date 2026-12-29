@@ -61,7 +61,7 @@ function findAround(node: Node): Tied | undefined {
 /** Ties a modal of core to the component that is being created. */
 export function injectLifecycle<T extends Tied>(
   open: () => boolean | null | undefined,
-  members: Omit<ModalLifecycleMembers, 'open'> & Partial<Record<'hideOverlay' | 'lockScroll' | 'overlayBehavior', () => unknown>>,
+  members: Omit<ModalLifecycleMembers, 'open'> & Partial<Record<'background' | 'focusTrap' | 'hideOverlay' | 'lockScroll' | 'overlayBehavior', () => unknown>>,
   create: (config: Omit<LifecycleConfig, 'transitions'>) => T,
 ): T {
   const host: HTMLElement = inject(ElementRef).nativeElement
@@ -128,6 +128,8 @@ export function injectLifecycle<T extends Tied>(
   effect(() => {
     open()
     members.modalId?.()
+    members.background?.()
+    members.focusTrap?.()
     members.hideOverlay?.()
     members.lockScroll?.()
     members.overlayBehavior?.()
