@@ -69,7 +69,9 @@ for (const slug of ['confirm-modal', 'native-dialog', 'modal-in-dialog'] as cons
 
 test('confirm-modal starts on the button that does no harm, and does what the other one says', async ({ page }) => {
   const question = await open(page, 'confirm-modal')
+  await expect(question).toHaveAccessibleDescription(/Friday, May 14/)
   await expect(button(question, 'Keep visit')).toBeFocused()
+  await expect(button(question, 'Cancel visit')).toHaveClass(/danger/)
   await button(question, 'Cancel visit').click()
   await expect(modal(page)).toHaveCount(0)
   await expect(page.getByRole('status')).toHaveText('It is cancelled. Your money is on its way.')
@@ -146,9 +148,13 @@ test('modal-long-scroll scrolls its text, while the title, the button and the pa
   await expect(modal(page)).toHaveCount(0)
 })
 
-test('modal-fullscreen is as large as the screen', async ({ page }) => {
+test('modal-fullscreen is as large as the screen, and its button stays in view', async ({ page }) => {
   await open(page, 'modal-fullscreen')
   expect(await page.locator('.wall-text').boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize() })
+  await page.setViewportSize({ width: 390, height: 440 })
+  await page.keyboard.press('End')
+  await expect(page.getByText('It is for an opera by Rossini.')).toBeInViewport({ ratio: 1 })
+  await expect(button(modal(page), 'Close')).toBeInViewport({ ratio: 1 })
   await button(modal(page), 'Close').click()
   await expect(modal(page)).toHaveCount(0)
 })
@@ -256,6 +262,15 @@ test('modal-drag-resize moves and resizes, leaves the page in use, and comes bac
   expect(inside.y + inside.height).toBeLessThanOrEqual(300)
 })
 
+test('modal-drag-resize moves with a finger', { tag: '@phone' }, async ({ page }) => {
+  const notes = (await open(page, 'modal-drag-resize')).locator('.notes__content')
+  const { x, y } = (await notes.boundingBox())!
+  const finger = await touch(page, { x: x + 60, y: y + 20 })
+  await finger.move(60, 120)
+  await finger.up()
+  expect(await notes.boundingBox()).toMatchObject({ x: x + 60, y: y + 120 })
+})
+
 test('native-dialog tells which button closed it, and forgets that the next time', async ({ page }) => {
   await button(await open(page, 'native-dialog'), 'Remind me').click()
   await expect(modal(page)).toHaveCount(0)
@@ -265,13 +280,12 @@ test('native-dialog tells which button closed it, and forgets that the next time
   await button(modal(page), 'No, thanks').click()
   await expect(status).toHaveText('We are open six days a week.')
 
-  await button(page, 'Opening hours').click()
-  await button(modal(page), 'Remind me').click()
+  expect(await page.locator('.hours-dialog').evaluate((dialog: HTMLDialogElement) => dialog.returnValue)).toBe('')
+
   await button(page, 'Opening hours').click()
   await expect(modal(page)).toBeVisible()
   await page.mouse.click(5, 5)
   await expect(modal(page)).toHaveCount(0)
-  await expect(status).toHaveText('We remind you 30 minutes before we close.')
 })
 
 test('modal-in-dialog asks on top of the dialog, and leaves it open', async ({ page }) => {
@@ -295,6 +309,10 @@ test('playground changes the modal while it is open', async ({ page }) => {
   await expect(page.locator('.vfm__overlay')).toHaveCount(1)
   await options.getByLabel('hideOverlay').check()
   await expect(page.locator('.vfm__overlay')).toHaveCount(0)
+
+  await options.getByLabel('focusTrap').uncheck()
+  await button(options, 'Close').press('Tab')
+  await expect(options.locator(':focus')).toHaveCount(0)
 
   await options.getByLabel('escToClose').uncheck()
   await page.keyboard.press('Escape')
