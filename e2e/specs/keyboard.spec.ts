@@ -105,6 +105,18 @@ test.describe('Esc', () => {
     await app.expectLog(CLOSED_BY_USER)
   })
 
+  test('Esc closes a modal in a closed shadow root, and only the topmost one', async ({ app, page }) => {
+    await app.goto({ b: { appendTo: 'closed shadow root' } })
+    await app.openByClick('a')
+    await app.open('b')
+    /** All that the page can see of it. */
+    await app.expectFocus('div')
+    await page.keyboard.press('Escape')
+    await app.expectEvent('b', 'closed')
+    await app.expectFocus('content of a')
+    await app.expectEvent('a', 'opened')
+  })
+
   test('Esc right after a modal opened does not close the one below', async ({ app, page }) => {
     await app.goto()
     await app.openByClick('a')

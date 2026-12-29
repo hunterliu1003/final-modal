@@ -173,6 +173,33 @@ test.describe('transitions', () => {
     expect(await classes.jsonValue()).toEqual([...pairsOf('slow', 'enter'), ...pairsOf('slow', 'leave')])
   })
 
+  test('a state that changes back and forth within a frame ends with the last one', async ({ app, page }) => {
+    await app.goto({ b: { contentTransition: 'vfm-fade', overlayTransition: 'vfm-fade' } })
+    for (const name of ['a', 'b'] as const) {
+      for (const changes of [[true, false], [true, false, true, false]]) {
+        await page.evaluate(async ([name, changes]) => {
+          for (const show of changes) {
+            fixture.setShow(name, show)
+            await new Promise(resolve => setTimeout(resolve))
+          }
+        }, [name, changes] as const)
+        await expect(app.root(name)).toHaveCount(0)
+        await app.expectLocked(false)
+      }
+      await app.open(name)
+      await app.close(name)
+    }
+  })
+
+  test('an animation without an end does not hold it up', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'slow', contentClass: 'box endless' } })
+    await app.open('a')
+    await app.close('a')
+    const times = await timesOf(page, 'a')
+    expect(Math.min(...times)).toBeGreaterThan(350)
+    expect(Math.max(...times)).toBeLessThan(5000)
+  })
+
   test('one made of functions calls each of them once, and lasts until they are done', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'hooks' }, b: { contentTransition: 'hooks', keepMounted: true } })
     for (const name of ['a', 'b'] as const) {

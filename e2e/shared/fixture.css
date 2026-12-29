@@ -73,6 +73,14 @@ body {
     opacity 0.2s,
     transform 0.4s 0.1s;
 }
+.endless {
+  animation: endless 10s infinite;
+}
+@keyframes endless {
+  to {
+    outline-offset: 4px;
+  }
+}
 .slow-enter-from,
 .slow-leave-to,
 .slower-enter-from,

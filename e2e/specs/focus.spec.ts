@@ -193,6 +193,16 @@ test.describe('focus after a modal has closed', () => {
     expect(await app.focused()).toBe('body')
   })
 
+  test('a button pressed only to scroll the page does not get the focus', async ({ app, page }) => {
+    await app.goto()
+    for (const event of ['pointerdown', 'pointercancel'])
+      await page.locator('#page-button').dispatchEvent(event)
+    await app.open('a')
+    await app.expectFocus('content of a')
+    await app.close('a')
+    await app.expectFocus('body')
+  })
+
   test('the options of the focus trap decide who gets the focus back', async ({ app, page }) => {
     await app.goto({ a: { focusTrap: { returnFocusOnDeactivate: false } }, b: { focusTrap: { setReturnFocus: '#page-input' } } })
     await app.openByClick('a')
@@ -345,5 +355,37 @@ test.describe('focus of modals on top of each other', () => {
     await expect(app.root('b')).toHaveCount(0)
     await app.expectEvent('a', 'opened')
     await expectTrapInA(app)
+  })
+})
+
+test.describe('a focus trap of the app itself', () => {
+  test('over a modal has the keyboard until it ends', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    const trap = await page.evaluateHandle(() => fixture.trapFocus())
+    await app.expectFocus('trap-one')
+    for (const next of ['trap-two', 'trap-one']) {
+      await page.keyboard.press('Tab')
+      await app.expectFocus(next)
+    }
+    await trap.evaluate(trap => trap.deactivate())
+    await app.expectFocus('content of a')
+    await page.keyboard.press('Tab')
+    await app.expectFocus('a-open-b')
+  })
+
+  test('under a modal waits until that has closed', async ({ app, page }) => {
+    await app.goto()
+    await page.evaluate(() => void fixture.trapFocus())
+    await app.expectFocus('trap-one')
+    await app.open('a')
+    await app.expectFocus('content of a')
+    await page.keyboard.press('Tab')
+    await app.expectFocus('a-open-b')
+    await page.keyboard.press('Escape')
+    await app.expectEvent('a', 'closed')
+    await app.expectFocus('trap-one')
+    await page.keyboard.press('Tab')
+    await app.expectFocus('trap-two')
   })
 })
