@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useModal } from '@final-modal/vue'
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { artImage } from '../../art'
 import { formatPrice } from './booking'
 import BookingDialog from './BookingDialog.vue'
@@ -23,6 +23,8 @@ const booking = useModal({
     'onUpdate:kept': (value: boolean) => kept.value = value,
   },
 })
+/** Kept alive, it does not go away with this page. */
+onBeforeUnmount(booking.destroy)
 </script>
 
 <template>
