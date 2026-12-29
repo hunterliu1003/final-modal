@@ -419,6 +419,18 @@ test.describe('swipe to close with a finger', () => {
     await app.expectFocus('a-input')
   })
 
+  test('one finger looks around while the page is zoomed in, and does not swipe', async ({ app, page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium lets a test zoom in as two fingers do.')
+    await app.goto({ content: { a: 'empty' }, a: { swipeToClose: 'down' } })
+    await app.open('a')
+    const devtools = await page.context().newCDPSession(page)
+    await devtools.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 })
+    await expect.poll(() => page.evaluate(() => visualViewport!.scale)).toBe(2)
+    await touch(app.content('a'), ['touchstart', 500, 350], ['touchmove', 500, 380], ['touchmove', 500, 410], ['touchend', 500, 410])
+    await expectOffset(app, 0, 0)
+    await app.expectEvent('a', 'opened')
+  })
+
   test('a second finger ends it', async ({ app }) => {
     await app.goto({ content: { a: 'empty' }, a: { swipeToClose: 'down' } })
     await app.open('a')
