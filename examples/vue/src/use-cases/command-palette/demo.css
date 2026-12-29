@@ -89,19 +89,21 @@
   & .muted { font-size: .875rem; }
 }
 
-.collection__message {
+.collection__status {
   position: fixed;
   inset: auto 1rem max(1rem, env(safe-area-inset-bottom));
   width: fit-content;
   margin-inline: auto;
+}
+
+.collection__message {
   padding: .75rem 1.25rem;
-  border-radius: 999px;
+  border-radius: 1.5rem;
   background: var(--ink);
   color: var(--page);
   font-weight: 550;
-  animation: collection-message .3s var(--ease);
-
-  &:empty { display: none; }
+  /** It is out of sight again when it is taken away, after four seconds. */
+  animation: collection-message .3s var(--ease), collection-message .3s var(--ease) 3.7s reverse forwards;
 }
 
 @keyframes collection-message { from { opacity: 0; translate: 0 1rem; } }

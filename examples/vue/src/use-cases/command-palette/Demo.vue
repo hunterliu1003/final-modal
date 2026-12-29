@@ -11,7 +11,6 @@ import './demo.css'
 const works = ref(artworks)
 const sorting = ref<Sorting>('title')
 const selected = ref<string>()
-const message = ref('')
 const title = computed(() => works.value.find(({ slug }) => slug === selected.value)?.title)
 
 const palette = useModal({
@@ -23,26 +22,38 @@ const palette = useModal({
   },
 })
 
-function run({ id }: Command) {
+function run({ id, label }: Command) {
   const [action, value] = id.split(':')
   if (action === 'select') {
     selected.value = value
-    message.value = `Selected ${title.value}`
+    say(`Selected ${label}`)
   }
   else if (action === 'sort') {
     sorting.value = value as Sorting
-    message.value = `Sorted by ${sortings[sorting.value].toLowerCase()}`
+    say(`Sorted by ${label.toLowerCase()}`)
   }
   else if (action === 'theme') {
     document.documentElement.dataset.theme = value as Theme
+    say(`Theme: ${label.toLowerCase()}`)
   }
   else if (action === 'move') {
     works.value.find(({ slug }) => slug === selected.value)!.room = value!
-    message.value = `Moved ${title.value} to ${value}`
+    say(`Moved ${title.value} to ${label}`)
   }
   else if (action === 'favorite') {
-    message.value = `Added ${title.value} to favorites`
+    say(`Added ${title.value} to favorites`)
   }
+}
+
+const message = ref('')
+const said = ref(0)
+let timer: ReturnType<typeof setTimeout>
+
+function say(text: string) {
+  message.value = text
+  said.value++
+  clearTimeout(timer)
+  timer = setTimeout(() => message.value = '', 4000)
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -53,7 +64,10 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  clearTimeout(timer)
+})
 </script>
 
 <template>
@@ -83,6 +97,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </li>
       </ul>
     </main>
-    <p :key="message" class="collection__message" role="status" v-text="message" />
+
+    <div class="collection__status" role="status">
+      <!-- A new element for each: that is how the same text is said once more. -->
+      <p v-if="message" :key="said" class="collection__message">
+        {{ message }}
+      </p>
+    </div>
   </div>
 </template>
