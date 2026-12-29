@@ -55,8 +55,10 @@ function create(modals: AppModals, { component = FinalModal, props = {}, keepAli
     handle,
     content,
     methods: {
-      open(opened: Record<string, unknown> = {}) {
-        content.set({ opened })
+      open(opened: object = {}) {
+        /** `onClick={modal.open}` gives it the event. */
+        const isEvent = 'nativeEvent' in opened || opened instanceof Event
+        content.set({ opened: isEvent ? {} : { ...opened } })
         return handle.open()
       },
       close,
