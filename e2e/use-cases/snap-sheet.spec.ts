@@ -6,6 +6,9 @@ const sheet = (page: Page) => page.getByRole('dialog', { name: 'Works' })
 const handle = (page: Page) => sheet(page).getByRole('slider', { name: 'Height' })
 const heading = (page: Page) => sheet(page).getByRole('heading', { level: 2 })
 const row = (page: Page, title: RegExp) => sheet(page).getByRole('button', { name: title })
+/** Goes one step back, and closes the sheet when there is none. */
+const back = (page: Page, name: string) => sheet(page).getByRole('button', { name })
+const opener = (page: Page) => page.getByRole('button', { name: 'Show the works' })
 /** Of a room, which has its works on top of it: where its name is. */
 const nameOf = { position: { x: 20, y: 14 } }
 
@@ -121,9 +124,9 @@ test('closes when it is pulled down from the lowest stop, and comes back with a 
   await finger.move(0, 60)
   await finger.up()
   await expect(sheet(page)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Show the works' })).toBeFocused()
+  await expect(opener(page)).toBeFocused()
 
-  await page.getByRole('button', { name: 'Show the works' }).tap()
+  await opener(page).tap()
   await expectStop(page, 'Half height')
   await expect(heading(page)).toBeFocused()
 })
@@ -174,7 +177,7 @@ test('shows the works of a room, and the way to one of them', async ({ page }) =
   await expect(room).toHaveAttribute('aria-pressed', 'false')
   await page.keyboard.press('Escape')
   await expect(sheet(page)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Show the works' })).toBeFocused()
+  await expect(opener(page)).toBeFocused()
 
   await room.click(nameOf)
   const spot = plan(page).getByRole('button', { name: /^The Harvesters, / })
@@ -227,6 +230,31 @@ test('covers the plan at its highest stop, and a tap beside it brings the plan b
   await expectStop(page, 'Half height')
   await expect(page.locator('main')).not.toHaveAttribute('inert')
   await expect(sheet(page)).not.toHaveAttribute('aria-modal')
+  await expect(sheet(page).locator('.sheet__panel')).toHaveCSS('outline-style', 'none')
+})
+
+test('moves the focus with what it shows, not with a drag, at its highest stop, too', { tag: '@phone' }, async ({ page }) => {
+  async function raise() {
+    await arrived(page)
+    const finger = await touch(page, heading(page))
+    await finger.move(0, 60 - finger.at.y, 3)
+    await finger.up()
+    await expectStop(page, 'Full height')
+    await arrived(page)
+  }
+  await raise()
+  await expect(page.locator('main')).toHaveAttribute('inert')
+  await expect(page.locator(':focus')).toHaveCount(0)
+
+  await row(page, /^Cypresses/).tap()
+  await expect(heading(page)).toHaveText('Cypresses')
+  await expect(heading(page)).toBeFocused()
+
+  await raise()
+  await back(page, 'Back to the works').tap()
+  await expect(row(page, /^Cypresses/)).toBeFocused()
+  await back(page, 'Close').tap()
+  await expect(opener(page)).toBeFocused()
 })
 
 test('leaves the plan in use beside it, and follows a mouse and its wheel', { tag: '@desktop' }, async ({ page }) => {

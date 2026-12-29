@@ -64,10 +64,11 @@ watch([open, room, work], async (_, [, , left]) => {
   await nextTick()
   if (page.value!.contains(document.activeElement))
     return
+  const row = left && !work.value && document.getElementById(`work-${left.slug}`)
   if (!open.value)
     opener.value!.focus()
-  else if (left && !work.value)
-    document.getElementById(`work-${left.slug}`)?.focus()
+  else if (row)
+    row.focus()
   else if (document.activeElement === document.body)
     heading.value!.focus()
 })
@@ -75,7 +76,7 @@ watch([open, room, work], async (_, [, , left]) => {
 
 <template>
   <div class="museum">
-    <main ref="page" class="museum__page" :inert="covered" @keydown.esc="open && back()">
+    <main ref="page" class="museum__page" :inert="open && covered" @keydown.esc="open && back()">
       <header class="museum__bar">
         <span class="museum__name">Atrium</span>
         <h1>Ground floor</h1>
