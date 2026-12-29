@@ -132,8 +132,14 @@ Contribution Guide
 # Install packages, which also builds vue-final-modal
 pnpm install
 
-# Rebuild vue-final-modal on change
-pnpm dev:vfm
+# Run Storybook, with the modals of every platform: http://localhost:6006/
+pnpm storybook
+
+# Run the one of a single platform (vue or react)
+pnpm storybook react
+
+# Rebuild a package on change
+pnpm --filter @final-modal/vue dev
 
 # Run docs: http://localhost:3000/
 pnpm dev:docs

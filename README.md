@@ -62,6 +62,12 @@ Looking for old version?
 # Install the dependencies, which also builds every package
 pnpm install
 
+# Run Storybook, with the modals of every platform: http://localhost:6006/
+pnpm storybook
+
+# Run the one of a single platform (vue or react)
+pnpm storybook react
+
 # Rebuild a package on change
 pnpm --filter @final-modal/vue dev
 
