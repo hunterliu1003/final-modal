@@ -2,9 +2,66 @@
   "name": "vue-final-modal",
   "type": "module",
   "version": "5.0.1",
-  "private": true,
+  "private": false,
+  "description": "The former name of @final-modal/vue",
+  "author": "Hunter Liu",
+  "license": "MIT",
+  "homepage": "https://vue.final-modal.org/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hunterliu1003/final-modal.git",
+    "directory": "packages/vue-final-modal"
+  },
+  "bugs": {
+    "url": "https://github.com/hunterliu1003/final-modal/issues",
+    "email": "hunterliu1003@gmail.com"
+  },
+  "keywords": [
+    "vue",
+    "modal",
+    "dialog",
+    "popup"
+  ],
   "exports": {
-    ".": "./index.js"
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./style.css": {
+      "types": "./dist/style.css.d.ts",
+      "default": "./dist/style.css"
+    },
+    "./nuxt": {
+      "types": "./dist/nuxt/module.d.mts",
+      "import": "./dist/nuxt/module.mjs"
+    }
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "unpkg": "./dist/index.umd.js",
+  "jsdelivr": "./dist/index.umd.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "prepublishOnly": "node -e \"if (!process.env.npm_config_user_agent?.startsWith('pnpm/')) { console.error('Publish with pnpm publish, which replaces the workspace: ranges'); process.exit(1) }\""
+  },
+  "peerDependencies": {
+    "@nuxt/kit": ">=3.8.0",
+    "vue": ">=3.3.0"
+  },
+  "peerDependenciesMeta": {
+    "@nuxt/kit": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@final-modal/vue": "workspace:^"
