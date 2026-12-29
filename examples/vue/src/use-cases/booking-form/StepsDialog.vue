@@ -24,7 +24,19 @@ const ended = computed(() => step.value === count.value)
 
 const id = useId()
 const heading = () => document.getElementById(`${id}-${step.value}`)!
-watch(step, () => heading().focus(), { flush: 'post' })
+let movedAt = 0
+watch(step, () => {
+  movedAt = performance.now()
+  heading().focus()
+}, { flush: 'post' })
+
+/** The second press of a double one was meant for the step before, not for what lies under the finger now. A key has no `detail`. */
+function dropSecondPress(event: MouseEvent) {
+  if (event.detail && performance.now() - movedAt < 300) {
+    event.preventDefault()
+    event.stopPropagation()
+  }
+}
 
 const box = useTemplateRef('box')
 const panels = useTemplateRef('panels')
@@ -68,7 +80,7 @@ onBeforeUnmount(() => mounted.abort())
     :focus-trap="{ initialFocus: heading }"
     :aria-label="title"
   >
-    <form novalidate @submit.prevent="ended ? close() : goOn()" @focusin="showField">
+    <form novalidate @click.capture="dropSecondPress" @submit.prevent="ended ? close() : goOn()" @focusin="showField">
       <div class="steps__bar">
         <button v-if="step && !ended" type="button" class="icon-button steps__back" aria-label="Back" @click="step--">
           <i class="icon icon--chevron-left" />

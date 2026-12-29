@@ -9,18 +9,29 @@ const button = (page: Page, name: string) => booking(page).getByRole('button', {
 /** The browsers run in different places. In this one it is half past ten on a Friday. */
 test.use({ timezoneId: 'Europe/Amsterdam' })
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime('2026-06-12T08:30:00Z')
+  /** Not a fixed time: by a clock that stands still, Vue takes the listener of a button for newer than the click on it. */
+  await page.clock.setSystemTime('2026-06-12T08:30:00Z')
   await visit(page, 'booking-form')
 })
 
-async function goToDetails(page: Page) {
+/** The dialog takes a press for the second one of a double one until the step has arrived. */
+async function arrived(page: Page, name: string) {
+  await expect(heading(page, name)).toBeFocused()
+  await settled(page)
+}
+
+async function goToTickets(page: Page) {
   await page.getByRole('button', { name: 'Book tickets' }).click()
   await page.getByRole('radio', { name: 'Saturday, June 13' }).check()
   await page.getByRole('radio', { name: '11:00' }).check()
   await button(page, 'Continue').click()
-  await expect(heading(page, 'Who is coming?')).toBeFocused()
+  await arrived(page, 'Who is coming?')
+}
+
+async function goToDetails(page: Page) {
+  await goToTickets(page)
   await button(page, 'Continue').click()
-  await expect(heading(page, 'Your details')).toBeFocused()
+  await arrived(page, 'Your details')
 }
 
 test('books with the keyboard alone', { tag: '@desktop' }, async ({ page }) => {
@@ -73,6 +84,25 @@ test('books with the keyboard alone', { tag: '@desktop' }, async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Book tickets' })).toBeFocused()
 })
 
+test('takes a double tap for one', { tag: '@phone' }, async ({ page }) => {
+  const steps = booking(page).getByRole('heading')
+  async function tapTwice(name: string) {
+    const { x, y, width, height } = (await button(page, name).boundingBox())!
+    const tap = () => page.touchscreen.tap(x + width / 2, y + height / 2)
+    /** Both at once: a slow machine makes two single ones of them otherwise. */
+    await Promise.all([tap(), tap()])
+    await settled(page)
+  }
+  await goToDetails(page)
+  await page.getByLabel('Name').fill('Ada Lind')
+  await page.getByLabel('Email').fill('ada@example.com')
+  /** The button stays where it is, and means the next thing. */
+  await tapTwice('Continue')
+  await expect(steps).toHaveText('Look it over')
+  await tapTwice('Book 1 ticket')
+  await expect(steps).toHaveText('See you on Saturday, June 13')
+})
+
 test('asks before it drops what was entered', { tag: '@desktop' }, async ({ page }) => {
   await goToDetails(page)
   const email = page.getByLabel('Email')
@@ -121,7 +151,9 @@ test('says what is wrong with a field at that field', async ({ page }) => {
   await expect(page.getByRole('radiogroup', { name: 'Saturday, June 13' })).toHaveAccessibleDescription('Pick a time.')
   await page.getByRole('radio', { name: '10:00' }).check()
   await button(page, 'Continue').click()
+  await arrived(page, 'Who is coming?')
   await button(page, 'Continue').click()
+  await arrived(page, 'Your details')
 
   await page.getByLabel('Email').fill('ada')
   await page.getByLabel('Name').focus()
@@ -204,6 +236,7 @@ test('is accessible at every step', async ({ page }) => {
   await button(page, 'Continue').click()
   await check()
   await button(page, 'Continue').click()
+  await arrived(page, 'Your details')
   await button(page, 'Continue').click()
   await check()
   await page.getByLabel('Name').fill('Ada Lind')
