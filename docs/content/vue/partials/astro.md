@@ -71,7 +71,7 @@ const show = ref(false)
 
 ## Open it from the page
 
-A script of the page opens a modal by its [`modalId`](/api/components/vue-final-modal#modalid), as soon as the island has loaded:
+A script of the page opens a modal by its [`modalId`](/api/components/vue-final-modal#modalid-optional), as soon as the island has loaded:
 
 ```astro [src/pages/index.astro]
 <button id="hours-link">When are you open?</button>
