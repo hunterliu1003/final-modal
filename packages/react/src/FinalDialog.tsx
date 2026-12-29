@@ -12,8 +12,12 @@ export interface FinalDialogProps extends ModalLifecycleProps, DialogOptions, Om
   children?: ModalChildren
 }
 
-/** A native `<dialog>`, without any style of its own. */
-export const FinalDialog = forwardRef<HTMLDialogElement, FinalDialogProps>((props, ref) => {
+/**
+ * A native `<dialog>`, without any style of its own. Unlike `FinalModal`, its content is mounted while it is closed, and it
+ * leaves the scroll of the page alone unless told otherwise. The browser gives the focus to the first control inside, or to
+ * the one with an `autofocus` attribute, which React does not render: `ref={el => el?.setAttribute('autofocus', '')}` does.
+ */
+export const FinalDialog = /* @__PURE__ */ forwardRef<HTMLDialogElement, FinalDialogProps>(function FinalDialog(props, ref) {
   const {
     open,
     defaultOpen,
@@ -92,4 +96,3 @@ export const FinalDialog = forwardRef<HTMLDialogElement, FinalDialogProps>((prop
     </dialog>
   )
 })
-FinalDialog.displayName = 'FinalDialog'

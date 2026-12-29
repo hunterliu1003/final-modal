@@ -29,7 +29,7 @@ export interface FinalModalProps extends ModalLifecycleProps, ModalOptions, Omit
 
 const ParentContext = createContext<Modal | undefined>(undefined)
 
-export const FinalModal = forwardRef<HTMLDivElement, FinalModalProps>((props, ref) => {
+export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalProps>(function FinalModal(props, ref) {
   const {
     open,
     defaultOpen,
@@ -168,7 +168,6 @@ export const FinalModal = forwardRef<HTMLDivElement, FinalModalProps>((props, re
     return root
   return createPortal(root, state.coveringDialog ?? targetOf(appendTo))
 })
-FinalModal.displayName = 'FinalModal'
 
 function targetOf(appendTo: string | Element | DocumentFragment) {
   return (typeof appendTo === 'string' ? document.querySelector(appendTo) : appendTo) ?? document.body
