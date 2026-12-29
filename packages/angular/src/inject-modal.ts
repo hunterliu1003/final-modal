@@ -1,7 +1,7 @@
 import type { Binding, ComponentRef, EffectRef, Signal, Type } from '@angular/core'
 import type { ModalCloseResult, ModalOpenResult, ModalStatus } from '@final-modal/core'
 import type { ComponentInputs, ComponentOutputs } from './component-types'
-import { ApplicationRef, assertInInjectionContext, computed, createComponent, DestroyRef, effect, EnvironmentInjector, inject, Injector, inputBinding, outputBinding, reflectComponentType, signal, untracked, ViewContainerRef } from '@angular/core'
+import { ApplicationRef, assertInInjectionContext, computed, createComponent, DestroyRef, effect, EnvironmentInjector, ErrorHandler, inject, Injector, inputBinding, NgZone, outputBinding, reflectComponentType, signal, untracked, ViewContainerRef } from '@angular/core'
 import { createModalHandle } from '@final-modal/core'
 import { MODALS, toState } from './modals'
 import { Slot } from './slot'
@@ -23,8 +23,9 @@ export interface InjectModalOptions<C, Inputs extends object = ComponentInputs<C
 
 export interface InjectModalReturn<C, Inputs extends object = ComponentInputs<C>> {
   /**
-   * Resolves once it has opened, or with why it did not. The inputs given here go over the ones in the options until the next
-   * `open()`. A modal that is mounted already is created again when it gets other inputs than the last time.
+   * Resolves once it has opened, or with why it did not. Rejects when the modal cannot render, as without one of its required
+   * inputs. The inputs given here go over the ones in the options until the next `open()`. A modal that is mounted already is
+   * created again when it gets other inputs than the last time.
    */
   open: (inputs?: Partial<Inputs>) => Promise<ModalOpenResult>
   /** Resolves once it has closed, or with why it did not. */
@@ -58,6 +59,8 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
   const environmentInjector = inject(EnvironmentInjector)
   const appRef = inject(ApplicationRef)
   const destroyRef = inject(DestroyRef)
+  const errorHandler = inject(ErrorHandler)
+  const zone = inject(NgZone)
   /** Injected in time: hydration does not expect a container that the server did not have. */
   const container = keepMounted ? null : inject(ViewContainerRef, { optional: true })
 
@@ -100,11 +103,36 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
     queueMicrotask(() => ref?.destroy())
   }
 
+  /** Not left to Angular, which would fail again with each change detection, and not get to the rest of the page. */
+  function render<T>(show: () => T): T {
+    /** What the modal creates later stays in the zone of this moment. */
+    return zone.run(() => {
+      const before = current
+      try {
+        const shown = show()
+        if (current !== before)
+          current?.ref.changeDetectorRef.detectChanges()
+        return shown
+      }
+      catch (error) {
+        destroy()
+        throw error
+      }
+    })
+  }
+
   /** Not at once: `inputs` may read the ones of the component that calls this, which come with the first change detection. */
   const start: EffectRef | undefined = defaultOpen
     ? effect(() => {
         start?.destroy()
-        untracked(handle.start)
+        untracked(() => {
+          try {
+            render(handle.start)
+          }
+          catch (error) {
+            errorHandler.handleError(error)
+          }
+        })
       })
     : undefined
 
@@ -117,7 +145,7 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
   destroyRef.onDestroy(() => keepMounted || destroy())
 
   return {
-    open: (inputs = {}) => untracked(() => {
+    open: async (inputs = {}) => untracked(() => render(() => {
       opened.set(inputs)
       /** Angular binds inputs only when it creates a component. */
       if (current && current.names !== names()) {
@@ -125,7 +153,7 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
         attach()
       }
       return handle.open()
-    }),
+    })),
     close() {
       start?.destroy()
       return handle.close()
