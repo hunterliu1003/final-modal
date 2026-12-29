@@ -11,6 +11,7 @@
     "dev:docs": "pnpm --filter docs dev",
     "build:docs": "pnpm --filter docs build",
     "generate:docs": "pnpm --filter docs generate",
+    "deploy:docs": "node scripts/deploy-docs.mjs",
     "bump": "node scripts/bump.mjs",
     "lint": "eslint . --fix",
     "typecheck": "pnpm --parallel typecheck",

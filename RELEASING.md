@@ -50,3 +50,13 @@ npm trust github <package> --repo hunterliu1003/final-modal --file release.yml -
 ```
 
 Push the tag of that version as well. The workflow sees that npm has it already and only writes the GitHub release.
+
+## Docs
+
+[docs/sites.ts](docs/sites.ts) lists the sites, one for each framework and the hub. They are not linked to Git. Build and deploy one, several, or all of them:
+
+```sh
+pnpm deploy:docs vue react
+```
+
+What is no name of a site goes to the [Vercel CLI](https://vercel.com/docs/cli).

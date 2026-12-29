@@ -19,6 +19,7 @@ export default defineNuxtConfig({
     },
   ],
   site: { name: title, url },
+  llms: { domain: url },
   runtimeConfig: {
     public: { fmSite: site },
   },
