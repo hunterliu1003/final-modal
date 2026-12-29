@@ -2,11 +2,14 @@ import type { FocusTrap } from 'focus-trap'
 import { lockStateMap } from '@final-modal/scroll-lock'
 import { createFocusTrap } from 'focus-trap'
 
-/** `a`, `b` and `c` are modals, `d` and `e` are dialogs, `h` and `k` are opened from code, `k` stays mounted while closed, `o` outside of any component. */
-export type Name = 'a' | 'b' | 'c' | 'd' | 'e' | 'h' | 'k' | 'o'
-const NAMES: Name[] = ['a', 'b', 'c', 'd', 'e', 'h', 'k', 'o']
+/**
+ * `a`, `b` and `c` are modals, `d` and `e` are dialogs, `h` and `k` are opened from code, `k` stays mounted while closed, `o`
+ * outside of any component, and `l` is a dialog that the app makes itself, the way the docs show it.
+ */
+export type Name = 'a' | 'b' | 'c' | 'd' | 'e' | 'h' | 'k' | 'l' | 'o'
+const NAMES: Name[] = ['a', 'b', 'c', 'd', 'e', 'h', 'k', 'l', 'o']
 
-export type ContentKind = 'default' | 'empty' | 'inputs' | 'focus-on-mount' | 'list' | 'text' | 'stops-esc' | 'prevents-esc' | 'stops-mousedown'
+export type ContentKind = 'default' | 'empty' | 'form' | 'inputs' | 'focus-on-mount' | 'list' | 'text' | 'stops-esc' | 'prevents-esc' | 'stops-mousedown'
 
 /** What a test sets on a modal, in the names every package but the one for Vue uses. The app of each platform passes them on. */
 export interface Props {
@@ -16,7 +19,7 @@ export interface Props {
   keepMounted?: boolean | 'visibility'
   hideOverlay?: boolean
   overlayBehavior?: 'auto' | 'persist'
-  /** `hooks` animates with the hooks of the platform, done after 200 ms. */
+  /** `hooks` animates with the hooks of the platform, done after 200 ms, and `hooks done at once` right away. */
   overlayTransition?: string | Record<string, unknown>
   contentTransition?: string | Record<string, unknown>
   clickToClose?: boolean
@@ -179,6 +182,10 @@ function createOwnTrap(): FocusTrap {
 export const hookCalls: string[] = []
 
 function resolveTransition(transition: string | Record<string, unknown>) {
+  if (transition === 'hooks done at once') {
+    const end = (_: Element, done: () => void) => done()
+    return { css: false, onEnter: end, onLeave: end }
+  }
   if (transition !== 'hooks')
     return transition
   const wait = (name: string) => (_: Element, done: () => void) => {
@@ -366,6 +373,8 @@ function contentOf(name: Name, kind: ContentKind, open: (name: Name) => void): C
       return [{ ...input, onKeydown: event => event.key === 'Escape' && event.preventDefault() }, close]
     case 'stops-mousedown':
       return [{ tag: 'div', id: `${name}-stops`, class: 'fill', text: 'Stops mousedown', onMousedown: event => event.stopPropagation() }]
+    case 'form':
+      return [input, close, { tag: 'form', method: 'dialog', children: [{ tag: 'button', id: `${name}-submit`, value: 'yes', text: 'Submit' }] }]
     default:
       if (name === 'd') {
         return [
