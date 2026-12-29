@@ -1,4 +1,4 @@
-import type { Binding, ComponentRef, Signal, Type } from '@angular/core'
+import type { Binding, ComponentRef, EffectRef, Signal, Type } from '@angular/core'
 import type { ModalCloseResult, ModalOpenResult, ModalStatus } from '@final-modal/core'
 import type { ComponentInputs, ComponentOutputs } from './component-types'
 import { ApplicationRef, assertInInjectionContext, computed, createComponent, DestroyRef, effect, EnvironmentInjector, inject, Injector, inputBinding, outputBinding, reflectComponentType, signal, untracked, ViewContainerRef } from '@angular/core'
@@ -100,17 +100,19 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
     queueMicrotask(() => ref?.destroy())
   }
 
+  /** Not at once: `inputs` may read the ones of the component that calls this, which come with the first change detection. */
+  const start: EffectRef | undefined = defaultOpen
+    ? effect(() => {
+        start?.destroy()
+        untracked(handle.start)
+      })
+    : undefined
+
   function destroy() {
     const ref = current?.ref
+    start?.destroy()
     handle.destroy()
     ref?.destroy()
-  }
-
-  if (defaultOpen) {
-    const start = effect(() => {
-      start.destroy()
-      untracked(handle.start)
-    })
   }
   destroyRef.onDestroy(() => keepMounted || destroy())
 
@@ -124,7 +126,10 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
       }
       return handle.open()
     }),
-    close: handle.close,
+    close() {
+      start?.destroy()
+      return handle.close()
+    },
     destroy,
     status: computed(() => state().status),
   }
