@@ -484,7 +484,7 @@ describe("iOS", () => {
 
     it("takes it back too when the lock goes first", () => {
       ios.unlockScroll(document.body);
-      move(962, 0);
+      move(962, 0.6875);
       expect(globalThis.scrollY).toBe(600);
     });
 

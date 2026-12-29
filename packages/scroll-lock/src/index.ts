@@ -406,18 +406,19 @@ function keepPlace(): () => void {
   /** Where the page was before the keyboard came. */
   let place: number | undefined;
   let last = window.scrollY;
-  /** How far the keyboard has moved what one sees of the page. */
-  let shift = viewport.offsetTop;
+  /** How far the keyboard has moved what one sees of the page. In iOS 17 a part of a pixel can be left once it has gone. */
+  const shiftNow = () => Math.floor(viewport.offsetTop);
+  let shift = shiftNow();
 
   const onMove = () => {
     const { scrollY } = window;
-    const { offsetTop } = viewport;
+    const before = shift;
+    shift = shiftNow();
     if (scrollY !== last)
-      place = offsetTop && offsetTop !== shift ? (place ?? last) : undefined;
+      place = shift && shift !== before ? (place ?? last) : undefined;
     last = scrollY;
-    shift = offsetTop;
 
-    if (place !== undefined && !offsetTop) {
+    if (place !== undefined && !shift) {
       last = place;
       place = undefined;
       window.scrollTo({ top: last, behavior: "instant" });
