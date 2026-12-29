@@ -59,30 +59,36 @@ async function pay() {
     <form :id class="payment" :tabindex="paying ? 0 : -1" @submit.prevent="pay">
       <fieldset :disabled="paying">
         <legend>Send to</legend>
-        <label class="field payment__wide"><span>Name</span><input v-model="sendTo.name" required autocomplete="name"></label>
-        <label class="field payment__wide"><span>Street</span><input v-model="sendTo.street" required autocomplete="street-address"></label>
-        <label class="field"><span>City</span><input v-model="sendTo.city" required autocomplete="address-level2"></label>
-        <label class="field"><span>Postcode</span><input v-model="sendTo.postcode" required autocomplete="postal-code"></label>
+        <div class="payment__fields">
+          <label class="field payment__wide"><span>Name</span><input v-model="sendTo.name" required autocomplete="name"></label>
+          <label class="field payment__wide"><span>Street</span><input v-model="sendTo.street" required autocomplete="street-address"></label>
+          <label class="field"><span>City</span><input v-model="sendTo.city" required autocomplete="address-level2"></label>
+          <label class="field"><span>Postcode</span><input v-model="sendTo.postcode" required autocomplete="postal-code"></label>
+        </div>
       </fieldset>
 
       <fieldset :disabled="paying">
         <legend>Shipping</legend>
-        <label v-for="option in shipping" :key="option.name" class="choice">
-          <input v-model="speed" type="radio" :name="`${id}-shipping`" :value="option">
-          <span>{{ option.name }}</span>
-          <span>{{ money(option.price) }}</span>
-          <small>By {{ day(option.arrives, 'short') }}</small>
-        </label>
+        <div class="payment__fields">
+          <label v-for="option in shipping" :key="option.name" class="choice">
+            <input v-model="speed" type="radio" :name="`${id}-shipping`" :value="option">
+            <span>{{ option.name }}</span>
+            <span>{{ money(option.price) }}</span>
+            <small>By {{ day(option.arrives, 'short') }}</small>
+          </label>
+        </div>
       </fieldset>
 
       <fieldset :disabled="paying">
         <legend>Pay with</legend>
-        <label v-for="option in cards" :key="option.ending" class="choice">
-          <input v-model="card" type="radio" :name="`${id}-card`" :value="option" @change="problem = ''">
-          <img :src="option.image" alt="">
-          <span>Test card {{ option.ending }}</span>
-          <small>{{ option.hint }}</small>
-        </label>
+        <div class="payment__fields">
+          <label v-for="option in cards" :key="option.ending" class="choice">
+            <input v-model="card" type="radio" :name="`${id}-card`" :value="option" @change="problem = ''">
+            <img :src="option.image" alt="">
+            <span>Test card {{ option.ending }}</span>
+            <small>{{ option.hint }}</small>
+          </label>
+        </div>
         <p ref="alert" class="payment__problem" role="alert">
           {{ problem }}
         </p>
