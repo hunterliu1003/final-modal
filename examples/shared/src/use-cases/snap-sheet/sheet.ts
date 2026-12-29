@@ -189,7 +189,6 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
 
   const stopDrag = onDrag(panel, {
     start({ x, y, event }) {
-      scrolls = list.contains(event.target as Node)
       /** The mouse selects text in the list, and has a wheel to scroll it. A finger that goes sideways moves something in there. */
       if (leaving || (event.pointerType === 'mouse' ? scrolls : Math.abs(x) > Math.abs(y)))
         return false
@@ -213,7 +212,10 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
 
   const listeners = new AbortController()
   const { signal } = listeners
-  panel.addEventListener('pointerdown', () => {
+  panel.addEventListener('pointerdown', ({ target, isPrimary }) => {
+    if (!isPrimary)
+      return
+    scrolls = list.contains(target as Node)
     caught = motion === 'glide'
     if (caught) {
       cancelAnimationFrame(frame)
