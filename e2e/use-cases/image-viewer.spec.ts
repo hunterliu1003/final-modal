@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, expectAccessible, settled, test, visit } from './support'
+import { expect, expectAccessible, press, settled, test, touch, visit } from './support'
 
 const thumbnail = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const viewer = (page: Page, name?: string) => page.getByRole('dialog', { name, exact: true })
@@ -53,50 +53,8 @@ async function holdFlights(page: Page) {
   }, time)
 }
 
-/** A real finger where a test can have one, so that `touch-action` counts. Elsewhere the mouse, which the viewer follows as well. */
-async function press(page: Page, x: number, y: number) {
-  const { isMobile, defaultBrowserType } = test.info().project.use
-  const finger = isMobile && defaultBrowserType === 'chromium' && await page.context().newCDPSession(page)
-  let at = { x, y }
-
-  function go(dx: number, dy: number) {
-    const from = at
-    at = { x: x + dx, y: y + dy }
-    return [0.2, 0.4, 0.6, 0.8, 1].map((part) => {
-      const point = { x: from.x + (at.x - from.x) * part, y: from.y + (at.y - from.y) * part }
-      return finger
-        ? finger.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] })
-        : page.mouse.move(point.x, point.y)
-    })
-  }
-
-  function letGo() {
-    return finger ? finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }) : page.mouse.up()
-  }
-
-  if (finger) {
-    await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
-  }
-  else {
-    await page.mouse.move(x, y)
-    await page.mouse.down()
-  }
-
-  return {
-    async move(dx: number, dy: number) {
-      await Promise.all(go(dx, dy))
-      /** The page hears of a touch with its next frame. */
-      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-    },
-    /** Stands still first, and has no speed left. */
-    async release() {
-      await page.waitForTimeout(100)
-      await letGo()
-    },
-    /** Lets go while it still moves. */
-    flick: (dx: number, dy: number) => Promise.all([...go(dx, dy), letGo()]),
-  }
-}
+/** A finger where the screen has one, so that `touch-action` counts, or else the mouse. */
+const hold = (page: Page, x: number, y: number) => (test.info().project.use.isMobile ? touch : press)(page, { x, y })
 
 test('goes through the works with the keyboard, and gives the focus to the one shown last', { tag: '@desktop' }, async ({ page }) => {
   const status = page.getByRole('status')
@@ -153,31 +111,32 @@ test('follows a finger sideways, and goes down with it into the place of the wor
   await settled(page)
 
   const [x, y, width] = await box(picture(page))
-  const slow = await press(page, 200, 300)
+  const slow = await touch(page, { x: 200, y: 300 })
   await slow.move(-120, 10)
   expect(await box(picture(page))).toEqual([x! - 120, y, width])
-  await slow.release()
+  await slow.up()
   await settled(page)
   expect(await box(picture(page))).toEqual([x, y, width])
 
-  const fast = await press(page, 200, 300)
-  await fast.flick(-120, 10)
+  const fast = await touch(page, { x: 200, y: 300 })
+  await fast.move(-120, 10)
+  await fast.up({ moving: true })
   await expect(viewer(page, 'Irises at Yatsuhashi')).toBeVisible()
   await settled(page)
 
   const [last] = await box(picture(page))
-  const beyond = await press(page, 300, 300)
+  const beyond = await touch(page, { x: 300, y: 300 })
   await beyond.move(-200, 0)
   expect((await box(picture(page)))[0]).toBeGreaterThan(last! - 100)
-  await beyond.release()
+  await beyond.up()
   await settled(page)
   await expect(viewer(page, 'Irises at Yatsuhashi')).toBeVisible()
 
   const flyTo = await holdFlights(page)
-  const down = await press(page, 200, 300)
+  const down = await touch(page, { x: 200, y: 300 })
   await down.move(10, 200)
   const letGo = await box(picture(page))
-  await down.release()
+  await down.up()
   await expect(place).toBeFocused()
   expect(await box(picture(page))).toEqual(letGo)
   await flyTo(350)
@@ -190,20 +149,22 @@ test('decides once whether a drag goes sideways or down', { tag: '@phone' }, asy
   const rest = await box(picture(page))
   const [x, ...others] = rest
 
-  const sideways = await press(page, 200, 200)
+  const sideways = await touch(page, { x: 200, y: 200 })
   await sideways.move(-60, 10)
-  await sideways.move(-60, 300)
+  await sideways.move(0, 290)
   expect(await box(picture(page))).toEqual([x! - 60, ...others])
-  await sideways.release()
+  await sideways.up()
   await settled(page)
   expect(await box(picture(page))).toEqual(rest)
 
-  const down = await press(page, 200, 200)
+  const held = await spot(page, 200, 200)
+  const down = await touch(page, { x: 200, y: 200 })
   await down.move(10, 60)
-  await down.flick(-180, 70)
-  await settled(page)
-  await expect(viewer(page, 'Irises')).toBeVisible()
-  expect(await box(picture(page))).toEqual(rest)
+  await down.move(-190, 60)
+  expect(await spot(page, 200, 320)).toEqual(held.map(part => expect.closeTo(part, 1)))
+  await down.up()
+  await expect(viewer(page)).toHaveCount(0)
+  await expect(thumbnail(page, 'Irises')).toBeFocused()
 })
 
 test('is caught where it is, on its way to the next work and back from a swipe', async ({ page }) => {
@@ -211,21 +172,27 @@ test('is caught where it is, on its way to the next work and back from a swipe',
   await page.keyboard.press('ArrowRight')
   await holdTransitions(page, 'translate')
   const [x, ...others] = await box(picture(page))
-  const sideways = await press(page, 200, 300)
+  const sideways = await hold(page, 200, 300)
   await sideways.move(-20, 0)
   expect(await box(picture(page))).toEqual([x! - 20, ...others])
-  await sideways.flick(-40, 0)
+  await sideways.move(-20, 0)
+  await sideways.up({ moving: true })
   await expect(viewer(page, 'Young Woman with a Water Pitcher')).toBeVisible()
   await settled(page)
   await expect(picture(page)).toBeInViewport({ ratio: 1 })
 
-  const down = await press(page, 200, 300)
+  /** A script takes it back, only as far as the test lets time go on. */
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 60_000)
+  const down = await hold(page, 200, 300)
   await down.move(0, 100)
-  await down.move(0, 90)
-  await down.release()
-  await holdTransitions(page, 'transform')
+  await down.move(0, -10)
+  const [, pulled] = await box(picture(page))
+  await down.up()
+  await page.clock.runFor(60)
+  expect((await box(picture(page)))[1]).toBeLessThan(pulled! - 20)
   const held = await spot(page, 200, 300)
-  const again = await press(page, 200, 300)
+  const again = await hold(page, 200, 300)
   await again.move(0, 60)
   expect(await spot(page, 200, 360)).toEqual(held.map(part => expect.closeTo(part, 1)))
 })
@@ -244,16 +211,16 @@ test('opens another work while one still flies home', async ({ page }) => {
 test('a mouse may slip on a button, selects text in the label, and closes beside the picture', { tag: '@desktop' }, async ({ page }) => {
   await open(page, 'Cypresses')
   const next = (await page.getByRole('button', { name: 'Next' }).boundingBox())!
-  const slip = await press(page, next.x + 20, next.y + 10)
-  await slip.move(0, 8)
-  await slip.flick(0, 12)
+  const slip = await press(page, { x: next.x + 20, y: next.y + 10 })
+  await slip.move(3, 8)
+  await slip.up()
   await settled(page)
   await expect(viewer(page, 'The Dance Class')).toBeVisible()
 
   const title = (await page.getByRole('heading', { name: 'The Dance Class' }).boundingBox())!
-  const text = await press(page, title.x + 1, title.y + title.height / 2)
+  const text = await press(page, { x: title.x + 1, y: title.y + title.height / 2 })
   await text.move(title.width - 2, 0)
-  await text.release()
+  await text.up()
   expect(await page.evaluate(() => String(getSelection()))).toBe('The Dance Class')
   await expect(viewer(page, 'The Dance Class')).toBeVisible()
 

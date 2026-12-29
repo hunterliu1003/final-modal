@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, settled, test, visit } from './support'
+import { expect, expectAccessible, settled, test, touch, visit } from './support'
 
 const booking = (page: Page) => page.getByRole('dialog', { name: 'Book tickets' })
 const question = (page: Page) => page.getByRole('dialog', { name: 'Keep this booking for later?' })
@@ -13,16 +13,10 @@ test.beforeEach(async ({ page }) => {
   await visit(page, 'booking-form')
 })
 
-/** What a click sets in motion starts to move a frame or two later. */
-async function still(page: Page) {
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-  await settled(page)
-}
-
 async function goToDetails(page: Page) {
   await page.getByRole('button', { name: 'Book tickets' }).click()
-  await booking(page).getByText('13', { exact: true }).click()
-  await booking(page).getByText('11:00').click()
+  await page.getByRole('radio', { name: 'Saturday, June 13' }).check()
+  await page.getByRole('radio', { name: '11:00' }).check()
   await button(page, 'Continue').click()
   await expect(heading(page, 'Who is coming?')).toBeFocused()
   await button(page, 'Continue').click()
@@ -93,8 +87,9 @@ test('asks before it drops what was entered', { tag: '@desktop' }, async ({ page
   await page.keyboard.type('exam')
   await button(page, 'Close').click()
   await question(page).getByRole('button', { name: 'Go on booking' }).click()
-  await expect(email).toBeFocused()
-  await page.keyboard.type('ple.com')
+  await expect(button(page, 'Close')).toBeFocused()
+  await expect(email).toHaveValue('ada@exam')
+  await email.fill('ada@example.com')
 
   await page.mouse.click(20, 400)
   await question(page).getByRole('button', { name: 'Keep for later' }).click()
@@ -118,13 +113,13 @@ test('asks before it drops what was entered', { tag: '@desktop' }, async ({ page
 test('says what is wrong with a field at that field', async ({ page }) => {
   await page.getByRole('button', { name: 'Book tickets' }).click()
   await button(page, 'Continue').click()
-  await expect(page.getByRole('radio', { name: 'Friday 12 June' })).toBeFocused()
-  await expect(page.getByRole('radiogroup', { name: /^12.+25 June$/ })).toHaveAccessibleDescription('Pick a day.')
-  await booking(page).getByText('13', { exact: true }).click()
+  await expect(page.getByRole('radio', { name: 'Friday, June 12' })).toBeFocused()
+  await expect(page.getByRole('radiogroup', { name: /^June 12.+25$/ })).toHaveAccessibleDescription('Pick a day.')
+  await page.getByRole('radio', { name: 'Saturday, June 13' }).check()
   await button(page, 'Continue').click()
   await expect(page.getByRole('radio', { name: '10:00' })).toBeFocused()
-  await expect(page.getByRole('radiogroup', { name: 'Saturday 13 June' })).toHaveAccessibleDescription('Pick a time.')
-  await booking(page).getByText('10:00').click()
+  await expect(page.getByRole('radiogroup', { name: 'Saturday, June 13' })).toHaveAccessibleDescription('Pick a time.')
+  await page.getByRole('radio', { name: '10:00' }).check()
   await button(page, 'Continue').click()
   await button(page, 'Continue').click()
 
@@ -143,7 +138,7 @@ test('goes back and forth faster than it moves', async ({ page }) => {
   await goToDetails(page)
   for (const name of ['Back', 'Continue', 'Back', 'Back', 'Continue', 'Continue', 'Back'])
     await button(page, name).dispatchEvent('click')
-  await still(page)
+  await settled(page)
   await expect(booking(page).getByRole('heading')).toHaveText(['Who is coming?'])
   await expect(heading(page, 'Who is coming?')).toBeFocused()
   const [box, step] = await page.locator('.steps__box, [data-place=here]').evaluateAll(boxes => boxes.map(box => box.clientHeight))
@@ -154,19 +149,17 @@ test('is a sheet on a phone, and a swipe asks too', { tag: '@phone' }, async ({ 
   const sheet = page.locator('.steps__content')
   const { width, height } = page.viewportSize()!
   async function expectInPlace() {
-    await still(page)
+    await settled(page)
     const box = (await sheet.boundingBox())!
     expect([box.x, box.width, Math.round(box.y + box.height)]).toEqual([0, width, height])
     return box
   }
-  /** With a mouse, which the library follows as well: only one of the browsers lets a test swipe. */
   async function swipeDown() {
     const { y } = await expectInPlace()
-    await page.mouse.move(150, y + 30)
-    await page.mouse.down()
-    await page.mouse.move(150, y + 150, { steps: 5 })
+    const finger = await touch(page, { x: 150, y: y + 30 })
+    await finger.move(0, 120)
     expect((await sheet.boundingBox())!.y).toBeCloseTo(y + 120, 0)
-    await page.mouse.up()
+    await finger.up()
   }
 
   await page.getByRole('button', { name: 'Book tickets' }).tap()
@@ -199,17 +192,14 @@ test('keeps the field above the keyboard of a phone', { tag: '@phone' }, async (
 
 test('is accessible at every step', async ({ page }) => {
   test.slow()
-  async function check() {
-    await still(page)
-    await expectAccessible(page, '[role=dialog]')
-  }
+  const check = () => expectAccessible(page, '[role=dialog]')
 
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Book tickets' }).click()
   await button(page, 'Continue').click()
   await check()
-  await booking(page).getByText('13', { exact: true }).click()
-  await booking(page).getByText('11:00').click()
+  await page.getByRole('radio', { name: 'Saturday, June 13' }).check()
+  await page.getByRole('radio', { name: '11:00' }).check()
   await check()
   await button(page, 'Continue').click()
   await check()

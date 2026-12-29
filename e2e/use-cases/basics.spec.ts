@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, expectAccessible, settled, test, visit } from './support'
+import { expect, expectAccessible, press, settled, test, touch, visit } from './support'
 
 /** The button that opens each example, and what its modal is called. */
 const examples = {
@@ -30,8 +30,6 @@ const addressOf = (slug: Example) => slug === 'v-model' && !test.info().project.
 
 async function opened(page: Page, name: string) {
   await expect(modal(page, name).locator(':focus')).toBeVisible()
-  /** A transition of Vue begins two frames after the element is there. */
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   await settled(page)
   return modal(page, name)
 }
@@ -41,20 +39,6 @@ async function open(page: Page, slug: Example) {
   await visit(page, addressOf(slug))
   await button(page, opener).press('Enter')
   return opened(page, name)
-}
-
-/** Playwright only taps. */
-async function touch(target: Locator, type: 'touchstart' | 'touchmove' | 'touchend', y = 0) {
-  const touches = [{ identifier: 0, clientX: 150, clientY: 100 + y }]
-  await target.dispatchEvent(type, type === 'touchend' ? {} : { touches, targetTouches: touches, changedTouches: touches })
-}
-
-async function drag(page: Page, from: { x: number, y: number }, x: number, y: number) {
-  await page.mouse.move(from.x, from.y)
-  await page.mouse.down()
-  await page.mouse.move(from.x + x / 2, from.y + y / 2)
-  await page.mouse.move(from.x + x, from.y + y)
-  await page.mouse.up()
 }
 
 for (const slug of Object.keys(examples) as Example[]) {
@@ -152,11 +136,10 @@ test('modal-bottom filters, and says how many works are left', async ({ page }) 
 })
 
 test('modal-bottom goes down with a finger', { tag: '@phone' }, async ({ page }) => {
-  const title = (await open(page, 'modal-bottom')).getByRole('heading', { name: 'Filter' })
-  await touch(title, 'touchstart')
-  for (const distance of [20, 60, 120, 180])
-    await touch(title, 'touchmove', distance)
-  await touch(title, 'touchend')
+  const sheet = await open(page, 'modal-bottom')
+  const finger = await touch(page, sheet.getByRole('heading', { name: 'Filter' }))
+  await finger.move(0, 180)
+  await finger.up()
   await expect(modal(page)).toHaveCount(0)
 })
 
@@ -196,14 +179,20 @@ test('modal-drag-resize moves and resizes, leaves the page in use, and comes bac
   await expect(notes.getByRole('textbox')).toBeFocused()
   const { x, y, width, height } = await box()
 
-  await drag(page, { x: x + 60, y: y + 20 }, 100, 60)
+  const bar = await press(page, { x: x + 60, y: y + 20 })
+  await bar.move(100, 60)
+  await bar.up()
   expect(await box()).toEqual({ x: x + 100, y: y + 60, width, height })
   const larger = { width: width + 80, height: height + 40 }
-  if (browserName === 'webkit')
+  if (browserName === 'webkit') {
     /** The one for Linux has no grip to drag. This is what a browser does with one. */
     await page.locator('.notes__content').evaluate((element, { width, height }) => Object.assign(element.style, { width: `${width}px`, height: `${height}px` }), larger)
-  else
-    await drag(page, { x: x + 100 + width - 4, y: y + 60 + height - 4 }, 80, 40)
+  }
+  else {
+    const grip = await press(page, { x: x + 100 + width - 4, y: y + 60 + height - 4 })
+    await grip.move(80, 40)
+    await grip.up()
+  }
   expect(await box()).toEqual({ x: x + 100, y: y + 60, ...larger })
   await notes.getByRole('button', { name: 'Notes, move' }).press('ArrowRight')
   await page.keyboard.press('ArrowUp')

@@ -221,7 +221,9 @@ test('is accessible, closed and open', async ({ page }) => {
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 
-  test('close, previous and next are links', async ({ page }) => {
+  test('close, previous and next are links', async ({ context }) => {
+    /** Not the page of the test either: Safari warns that a script it was to load early never ran. */
+    const page = await context.newPage()
     await page.goto('works/ejiri')
     await expect(page.getByRole('dialog', { name: 'Ejiri in Suruga Province' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Copy link' })).toBeHidden()

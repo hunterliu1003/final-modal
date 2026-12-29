@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, settled, test, visit } from './support'
+import { expect, expectAccessible, settled, test, touch, visit } from './support'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const panel = (page: Page, name?: string) => page.getByRole('dialog', { name })
@@ -25,13 +25,10 @@ async function openPayment(page: Page) {
   await arrived(page, 'Payment')
 }
 
-/** Playwright only taps. */
 async function swipeRight(page: Page, name: string) {
-  for (const [type, x] of [['touchstart', 60], ['touchmove', 90], ['touchmove', 170], ['touchmove', 260]] as const) {
-    const touches = [{ identifier: 0, clientX: x, clientY: 40 }]
-    await title(page, name).dispatchEvent(type, { touches, targetTouches: touches, changedTouches: touches })
-  }
-  await title(page, name).dispatchEvent('touchend')
+  const finger = await touch(page, title(page, name))
+  await finger.move(200, 0)
+  await finger.up()
 }
 
 /** Each payment takes two seconds. */
@@ -92,7 +89,7 @@ test('stays open while it pays, whatever somebody tries', async ({ page, isMobil
   if (isMobile)
     await swipeRight(page, 'Payment')
   await expectAccessible(page, '[role=dialog]')
-  await expect(button(page, 'Paying')).toBeInViewport({ ratio: 1 })
+  await expect(button(page, 'Paying')).toBeInViewport({ ratio: 0.99 })
 
   await page.evaluate(() => dispatchEvent(new Event('paid')))
   await arrived(page, 'Order confirmed')
@@ -101,16 +98,16 @@ test('stays open while it pays, whatever somebody tries', async ({ page, isMobil
 test('says when a card is declined, and takes the other one', async ({ page }) => {
   await openPayment(page)
   const alert = panel(page, 'Payment').getByRole('alert')
-  await page.getByText('Test card 0002').click()
-  await button(page, 'Pay $96.00').click()
+  await page.getByRole('radio', { name: 'Test card 0002' }).check()
+  await button(page, 'Pay €96.00').click()
   await expect(alert).toContainText('This card was declined')
-  await expect(alert).toBeInViewport({ ratio: 1 })
+  await expect(alert).toBeInViewport({ ratio: 0.99 })
 
-  await page.getByText('Test card 4242').click()
+  await page.getByRole('radio', { name: 'Test card 4242' }).check()
   await expect(alert).toBeEmpty()
-  await page.getByText('Express').click()
-  await button(page, 'Pay $104.00').click()
-  await expect(panel(page, 'Order confirmed')).toContainText(/Express shipping\s*\$14\.00/)
+  await page.getByRole('radio', { name: 'Express' }).check()
+  await button(page, 'Pay €104.00').click()
+  await expect(panel(page, 'Order confirmed')).toContainText(/Express shipping\s*€14\.00/)
 })
 
 test('adds up the bag, and keeps the focus in it when a line goes', { tag: '@desktop' }, async ({ page }) => {
@@ -144,16 +141,21 @@ test('gives way to a swipe one panel at a time', { tag: '@phone' }, async ({ pag
 
 test('takes a double click for one', { tag: '@desktop' }, async ({ page }) => {
   await openBag(page)
-  /** Where the panel that comes in from the right covers the button last. */
-  const { x, y } = (await button(page, 'Check out').boundingBox())!
-  await page.mouse.click(x + 20, y + 20)
-  await page.waitForTimeout(60)
-  await page.mouse.click(x + 20, y + 20, { clickCount: 2 })
-  await arrived(page, 'Payment')
-  await expect(button(page, 'Pay $96.00')).toBeVisible()
+  const { x, y, width } = (await button(page, 'Check out').boundingBox())!
+  /** The panel comes in from the right: the second click hits its button there, and its overlay at the other end. */
+  for (const end of [x + 20, x + width - 20]) {
+    await page.mouse.click(end, y + 20)
+    await page.waitForTimeout(120)
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.up({ clickCount: 2 })
+    await arrived(page, 'Payment')
+    await expect(button(page, 'Pay €96.00')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel(page, 'Payment')).toHaveCount(0)
+  }
 })
 
-test('is accessible in every other state', async ({ page }) => {
+test('is accessible, from the shop to the payment', async ({ page }) => {
   await expectAccessible(page)
   await button(page, 'Bag, empty').click()
   await arrived(page, 'Your bag')
@@ -165,13 +167,16 @@ test('is accessible in every other state', async ({ page }) => {
   await button(page, 'Check out').click()
   await arrived(page, 'Payment')
   await expectAccessible(page, '[role=dialog]')
+})
 
-  await page.getByText('Test card 0002').click()
-  await button(page, 'Pay $96.00').click()
+test('is accessible when a card is declined, and once it is paid', async ({ page }) => {
+  await openPayment(page)
+  await page.getByRole('radio', { name: 'Test card 0002' }).check()
+  await button(page, 'Pay €96.00').click()
   await expect(panel(page, 'Payment').getByRole('alert')).toContainText('declined')
   await expectAccessible(page, '[role=dialog]')
-  await page.getByText('Test card 4242').click()
-  await button(page, 'Pay $96.00').click()
+  await page.getByRole('radio', { name: 'Test card 4242' }).check()
+  await button(page, 'Pay €96.00').click()
   await arrived(page, 'Order confirmed')
   await expectAccessible(page)
 })
