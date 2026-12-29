@@ -1,7 +1,6 @@
 import type { Signal } from '@angular/core'
 import type { ModalCloseResult, ModalId, ModalOpenResult, ModalStatus, ModalToggle, StoppableEvent } from '@final-modal/core'
-import { booleanAttribute, computed, contentChildren, Directive, effect, ElementRef, inject, input, output, Renderer2 } from '@angular/core'
-import { FinalModalContent } from './content'
+import { booleanAttribute, computed, Directive, effect, ElementRef, inject, input, output, Renderer2 } from '@angular/core'
 
 export type BooleanInput = boolean | `${boolean}` | '' | null | undefined
 
@@ -82,11 +81,14 @@ export abstract class ModalElement {
 
   /** Where it is right now. */
   abstract readonly status: Signal<ModalStatus>
+  /**
+   * Whether `*finalModalContent` is in the page.
+   * @internal
+   */
+  abstract readonly mounted: Signal<boolean>
   protected abstract readonly toggle: ModalToggle
 
   protected readonly host: HTMLElement = inject(ElementRef).nativeElement
-  protected readonly lazyContents = contentChildren(FinalModalContent)
-  protected readonly contentContext = { $implicit: () => void this.toggle(false) }
   protected readonly ownAttributes = computed<Attributes>(() => ({
     'id': this.id(),
     'role': this.role(),

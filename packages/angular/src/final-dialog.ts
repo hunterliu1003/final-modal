@@ -1,11 +1,11 @@
 import type { ElementRef } from '@angular/core'
 import type { DialogOptions } from '@final-modal/core'
-import { NgTemplateOutlet } from '@angular/common'
-import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, input, output, untracked, viewChild } from '@angular/core'
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, inject, input, output, untracked, viewChild } from '@angular/core'
 import { createDialog } from '@final-modal/core'
 import { injectLifecycle } from './lifecycle'
 import { FinalAttributes, ModalElement, toBoolean } from './modal-element'
 import { toState } from './modals'
+import { Slot } from './slot'
 
 /**
  * A native `<dialog>`, without any style of its own. Unlike `FinalModal`, it is in the page while it is closed, and it leaves
@@ -14,7 +14,8 @@ import { toState } from './modals'
  */
 @Component({
   selector: 'final-dialog',
-  imports: [FinalAttributes, NgTemplateOutlet],
+  imports: [FinalAttributes],
+  providers: [{ provide: ModalElement, useExisting: FinalDialog }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog
@@ -27,11 +28,6 @@ import { toState } from './modals'
       (close)="onClose($event)"
     >
       <ng-content />
-      @if (status() !== 'closed') {
-        @for (content of lazyContents(); track content) {
-          <ng-container [ngTemplateOutlet]="content.template" [ngTemplateOutletContext]="contentContext" />
-        }
-      }
     </dialog>
   `,
 })
@@ -54,6 +50,7 @@ export class FinalDialog extends ModalElement {
   /** The native `close` event. */
   readonly dialogClose = output<Event>()
 
+  private readonly slot = inject(Slot, { optional: true })
   private readonly options = computed<Record<keyof DialogOptions, boolean | undefined>>(() => ({
     modal: this.modal(),
     lockScroll: this.lockScroll(),
@@ -64,6 +61,8 @@ export class FinalDialog extends ModalElement {
 
   private readonly state = toState(this.dialog)
   readonly status = computed(() => this.state().status)
+  /** @internal */
+  readonly mounted = computed(() => this.status() !== 'closed' || !!this.slot?.keeps(this))
   protected readonly toggle = this.dialog.toggle
   private readonly element = viewChild.required<ElementRef<HTMLDialogElement>>('dialog')
 

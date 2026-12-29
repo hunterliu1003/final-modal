@@ -9,6 +9,11 @@ export class Slot {
   keepMounted = false
   /** The one that took the handle: a modal in its content is not the one to open. */
   readonly modal = signal<object | undefined>(undefined)
+  /** Whether it stays in the page once it has closed. */
+  keeps(modal: object) {
+    return this.modal() === modal && this.keepMounted
+  }
+
   /** Its modal is elsewhere in the page, and an empty element would still count as an item of a flex or grid container. */
   protected readonly display = computed(() => this.modal() instanceof ModalElement ? 'contents' : null)
 }

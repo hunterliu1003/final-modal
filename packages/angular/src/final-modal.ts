@@ -1,10 +1,9 @@
-import type { ElementRef } from '@angular/core'
+import type { ElementRef, TemplateRef } from '@angular/core'
 import type { FocusTrapOptions, ModalOptions, ModalTransition, SwipeDirection, ViewOptions } from '@final-modal/core'
 import type { Attributes, BooleanInput, StyleInput } from './modal-element'
 import { NgTemplateOutlet } from '@angular/common'
-import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, contentChild, DestroyRef, inject, input, NgZone, output, signal, untracked, viewChild } from '@angular/core'
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, NgZone, output, signal, untracked, viewChild } from '@angular/core'
 import { createModal, createTransitions, getModalView, isClipped, moveInto } from '@final-modal/core'
-import { FinalModalSwipeBanner } from './content'
 import { injectLifecycle, setElementOf } from './lifecycle'
 import { FinalAttributes, ModalElement, toBoolean } from './modal-element'
 import { toState } from './modals'
@@ -13,9 +12,10 @@ import { Slot } from './slot'
 @Component({
   selector: 'final-modal',
   imports: [FinalAttributes, NgTemplateOutlet],
+  providers: [{ provide: ModalElement, useExisting: FinalModal }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (view().mounted) {
+    @if (mounted()) {
       <div
         #root
         [finalAttributes]="rootAttributes()"
@@ -47,13 +47,10 @@ import { Slot } from './slot'
           [attr.tabindex]="view().content.tabindex"
         >
           <ng-content />
-          @for (content of lazyContents(); track content) {
-            <ng-container [ngTemplateOutlet]="content.template" [ngTemplateOutletContext]="contentContext" />
-          }
           @if (showSwipeBanner() || preventNavigationGestures()) {
             <div #swipeBanner class="vfm-swipe-banner-container">
               @if (showSwipeBanner() && ownSwipeBanner(); as banner) {
-                <ng-container [ngTemplateOutlet]="banner.template" />
+                <ng-container [ngTemplateOutlet]="banner" />
               }
               @else {
                 <div class="vfm-swipe-banner-back"></div>
@@ -163,10 +160,11 @@ export class FinalModal extends ModalElement {
   private readonly slot = inject(Slot, { optional: true })
   /** False while it is in a part of the page that is hidden. */
   private readonly present = signal(false)
-  protected readonly ownSwipeBanner = contentChild(FinalModalSwipeBanner, { descendants: false })
+  /** @internal */
+  readonly ownSwipeBanner = signal<TemplateRef<unknown> | undefined>(undefined)
 
   private readonly options = computed<Record<keyof ModalOptions, unknown> & ViewOptions>(() => ({
-    keepMounted: this.keepMounted() ?? (this.slot?.modal() === this && this.slot.keepMounted),
+    keepMounted: this.keepMounted() ?? this.slot?.keeps(this),
     hideOverlay: this.hideOverlay(),
     overlayBehavior: this.overlayBehavior(),
     clickToClose: this.clickToClose(),
@@ -213,6 +211,8 @@ export class FinalModal extends ModalElement {
   readonly status = computed(() => this.state().status)
   protected readonly toggle = this.modal.toggle
   protected readonly view = computed(() => getModalView(this.state(), this.options()))
+  /** @internal */
+  readonly mounted = computed(() => this.view().mounted)
   protected readonly rootAttributes = computed<Attributes>(() => {
     const { role, ...attributes } = this.ownAttributes()
     return { 'aria-modal': this.background() === 'interactive' ? undefined : true, 'role': role ?? 'dialog', ...attributes }
