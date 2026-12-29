@@ -1,4 +1,4 @@
-```vue
+```vue-html
 <VueFinalModal
   v-model="show"
   class="flex items-center justify-center"

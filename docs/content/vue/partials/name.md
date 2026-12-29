@@ -1,4 +1,4 @@
-```vue
+```vue-html
 <VueFinalModal v-model="show" aria-labelledby="hours">
   <h2 id="hours">
     Opening hours
