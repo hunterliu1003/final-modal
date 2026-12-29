@@ -46,7 +46,10 @@ class EntryBoundary extends Component<{ entry: AppModalEntry, children: ReactNod
 
   componentDidCatch(error: unknown) {
     this.props.entry.handle.destroy()
-    reportError(error)
+    if (typeof reportError === 'function')
+      reportError(error)
+    else
+      console.error(error)
   }
 
   render() {
