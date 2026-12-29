@@ -13,14 +13,24 @@ export function isClipped(element: HTMLElement): boolean {
   return element.offsetParent !== null && getComputedStyle(element).position === 'fixed'
 }
 
-export function enterTopLayer(element: HTMLElement) {
+/** Tells whether it was not in there yet. */
+export function enterTopLayer(element: HTMLElement): boolean {
+  if (element.matches(':popover-open'))
+    return false
   element.popover = 'manual'
-  if (!element.matches(':popover-open'))
-    element.showPopover()
+  element.showPopover()
+  return true
 }
 
 export function leaveTopLayer(element: HTMLElement) {
   if (element.matches(':popover-open'))
     element.hidePopover()
   element.removeAttribute('popover')
+}
+
+/** What is moved on the page falls out of the top layer, such as the item of a list that is sorted with all that is in it. */
+export function watchMoves(element: Element, callback: () => void): MutationObserver {
+  const moves = new MutationObserver(callback)
+  moves.observe(element.getRootNode(), { childList: true, subtree: true })
+  return moves
 }

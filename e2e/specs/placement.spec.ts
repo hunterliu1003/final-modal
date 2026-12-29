@@ -59,6 +59,8 @@ test.describe('where a modal is rendered', () => {
     await app.open('b')
     await expect(page.locator('#b:popover-open')).toBeVisible()
     expect(await app.root('b').boundingBox()).toEqual({ x: 0, y: 0, width: 1000, height: 700 })
+    /** Moved, it falls out of there, and a browser does not display it. */
+    await app.root('b').evaluate(root => root.parentElement!.append(root))
     await page.click('#b-input')
     await page.mouse.click(20, 680)
     await app.expectEvent('b', 'closed')
@@ -312,7 +314,7 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await page.evaluate(() => fixture.hide(true))
     await expect(app.root('e')).toBeHidden()
     await page.evaluate(() => fixture.hide(false))
-    await expect.poll(() => page.evaluate(() => document.elementFromPoint(500, 350)!.closest('dialog')?.id)).toBe('e')
+    await app.expectOnTop('e')
     await page.click('#e-close')
     await app.expectEvent('e', 'closed')
     await page.click('#d-close')

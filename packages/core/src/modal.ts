@@ -8,10 +8,10 @@ import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
 import { createScrollHold } from './scroll'
-import { findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, removeFromStack, showTopOverlay } from './stack'
+import { findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
 import { createSwipe } from './swipe'
-import { enterTopLayer, isAboveTopLayer, leaveTopLayer } from './topLayer'
+import { enterTopLayer, isAboveTopLayer, leaveTopLayer, watchMoves } from './topLayer'
 import { noop } from './utils'
 
 export interface ModalState extends LifecycleState, SwipeState {
@@ -118,12 +118,17 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     setIndex: index => store.set({ index }),
     setOverlayVisible,
     dialogsChanged,
+    reenter() {
+      if (raised)
+        leaveTopLayer(raised)
+      goUp()
+      focus.regain()
+    },
     stackChanged() {
       /** Nothing covers one that leaves, but its trap is not to start any more. */
       if (lifecycle.get().open)
         focus.setCovered(isCovered())
     },
-    moved,
   }
 
   const focus = createFocus(entry, () => options().focusTrap)
@@ -154,6 +159,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   let keys: AbortController | undefined
   /** The root while it is in the top layer. */
   let raised: HTMLElement | undefined
+  let moves: MutationObserver | undefined
   let lastOverlay: ReturnType<StackEntry['overlay']> | undefined
 
   const report: Modal['report'] = { content: layer('content'), overlay: layer('overlay') }
@@ -212,14 +218,26 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     show?.('overlay', open && overlayVisible)
   }
 
-  function raise() {
+  /** Tells whether it went into the top layer, above everything in there. */
+  function goUp(): boolean {
     const { root } = elements
     if (!root?.showPopover || !root.isConnected || suspended || !lifecycle.get().open)
-      return
-    if (topLayer?.(root) || isAboveTopLayer(stack, entry)) {
+      return false
+    if (root !== raised && !topLayer?.(root) && !isAboveTopLayer(stack, entry))
+      return false
+    if (root !== raised) {
       raised = root
-      enterTopLayer(root)
+      moves?.disconnect()
+      moves = watchMoves(root, raise)
     }
+    return enterTopLayer(root)
+  }
+
+  function raise() {
+    if (!goUp())
+      return
+    reenterAbove(stack, entry)
+    focus.regain()
   }
 
   /** Once the open modal is in the DOM, and before it is reported as opened, also when its transitions end within the render. */
@@ -292,6 +310,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     keys?.abort()
     keys = undefined
     scroll.release()
+    moves?.disconnect()
+    moves = undefined
     if (raised)
       leaveTopLayer(raised)
     raised = undefined
@@ -333,7 +353,6 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       store.set({ coveringDialog })
       afterRender(() => {
         raise()
-        stack.opened.filter(other => other !== entry && contains(elements.root, other.element() ?? null)).forEach(other => other.moved?.())
         focus.setCovered(isCovered())
         focus.follow()
         focus.regain()
@@ -341,11 +360,6 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       return
     }
     focus.setCovered(isCovered())
-  }
-
-  function moved() {
-    raise()
-    focus.regain()
   }
 
   function layer(name: ModalLayer): LayerReport {
@@ -532,7 +546,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
           store.set({ appear: true })
           return
         }
-        moved()
+        raise()
+        focus.regain()
       })
     },
     whenMounted: lifecycle.whenMounted,
