@@ -8,7 +8,7 @@ import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
 import { createScrollHold } from './scroll'
-import { findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
+import { changed, findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
 import { createSwipe } from './swipe'
 import { enterTopLayer, isAboveTopLayer, leaveTopLayer, watchMoves } from './topLayer'
@@ -69,7 +69,7 @@ export interface Modal extends ModalParent {
   subscribe: (listener: () => void) => () => void
   setOpen: (open: boolean) => void
   toggle: ModalToggle
-  /** Follows the options that changed: the owner's open state, the id and `lockScroll`. */
+  /** Follows the options that changed: the owner's open state, the id, `lockScroll`, `focusTrap`, `background`, `overlayBehavior` and `hideOverlay`. */
   sync: () => void
   /** Tells which elements render the modal, and listens on them. Without an element once that is removed. */
   setElement: (name: keyof ModalElements, element: HTMLElement | undefined | null) => void
@@ -131,7 +131,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     },
   }
 
-  const focus = createFocus(entry, () => options().focusTrap)
+  const focus = createFocus(entry, () => options().focusTrap, afterRender)
   const scroll = createScrollHold(() => elements.root)
   const swipe = createSwipe({
     element: () => options().showSwipeBanner ? elements.swipeBanner : elements.content,
@@ -387,8 +387,13 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   /** On window: React, Solid and Svelte call a handler of the content later than a listener on the modal, and it has to come first to keep Esc for itself. */
   function listenToKeys(target: Window = window) {
     keys ??= new AbortController()
-    target.addEventListener('keydown', onKeydownCapture, { capture: true, signal: keys.signal })
-    target.addEventListener('keydown', onKeydown, { signal: keys.signal })
+    const { signal } = keys
+    target.addEventListener('keydown', (e) => {
+      onKeydownCapture(e)
+      /** Behind what a popup in the modal has put on window since it opened. */
+      target.removeEventListener('keydown', onKeydown)
+      target.addEventListener('keydown', onKeydown, { signal })
+    }, { capture: true, signal })
   }
 
   function takesEsc(e: KeyboardEvent) {
@@ -396,9 +401,22 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     return e.key === 'Escape' && !e.isComposing && findPressed(stack, e) === entry
   }
 
+  /** The selects, menus and popovers in the modal that are open, as far as their controls tell. */
+  const countPopups = () => elements.root?.querySelectorAll('[aria-expanded="true"]:is([aria-haspopup], [role="combobox"])').length ?? 0
+  let popups = 0
+
+  /** The browser closes them with Esc, one after another, and a dialog only then. */
+  function hasPopover() {
+    return Array.from(elements.root?.querySelectorAll<HTMLElement>('[popover]') ?? [])
+      .some(element => element.popover !== 'manual' && element.matches(':popover-open'))
+  }
+
   /** Inside a dialog, Esc also asks the dialog to close, even when the content keeps the key from getting here. */
   function onKeydownCapture(e: KeyboardEvent) {
-    if (!takesEsc(e) || !isInDialog())
+    if (!takesEsc(e))
+      return
+    popups = countPopups()
+    if (!isInDialog())
       return
     for (const name of ['stopPropagation', 'stopImmediatePropagation'] as const) {
       const stop = e[name]
@@ -414,10 +432,14 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     if (!takesEsc(e) || handled.has(e))
       return
     handled.add(e)
+    if (hasPopover())
+      return
+    /** Without a popup, an app can prevent the default of every Esc, and count on its modals closing all the same. */
+    const isForPopup = popups > 0 && (e.defaultPrevented || countPopups() < popups)
     if (isInDialog())
       e.preventDefault()
     /** Held down, it would close the modals below one after another. */
-    if (!e.repeat && (options().escToClose ?? true))
+    if (!isForPopup && !e.repeat && (options().escToClose ?? true))
       lifecycle.setOpen(false)
   }
 
@@ -516,6 +538,9 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       lifecycle.sync()
       holdScroll()
       syncOverlay()
+      if (lifecycle.get().open && startedRun === run)
+        focus.sync()
+      changed(stack)
     },
     setElement(name, element) {
       if ((element ?? undefined) === elements[name])

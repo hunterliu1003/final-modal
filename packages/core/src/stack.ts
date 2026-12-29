@@ -13,7 +13,8 @@ function reindex(stack: ModalStack, opening?: StackEntry) {
   stack.opened.filter(entry => entry === opening || isOnPage(entry)).forEach((entry, index) => entry.setIndex(index))
 }
 
-function changed(stack: ModalStack) {
+/** Tells the modals that what lies above them has changed, or whether that takes the keyboard. */
+export function changed(stack: ModalStack) {
   stack.opened.forEach(entry => entry.stackChanged?.())
 }
 

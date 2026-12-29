@@ -1,3 +1,4 @@
+import type { Props } from '../shared/fixture'
 import type { App } from '../support'
 import { expect, test } from '../support'
 
@@ -88,6 +89,27 @@ test.describe('focus while a modal is open', () => {
     expect(await app.focused()).toBe('open-a')
     await page.keyboard.press('Tab')
     await app.expectFocus('a-open-b')
+  })
+
+  test('while it is open, a modal can take the keyboard from the page behind, and give it back', async ({ app, page }) => {
+    const beside: Props = { background: 'interactive', focusTrap: false }
+    await app.goto({ a: beside })
+    await page.click('#open-a')
+    await app.expectEvent('a', 'opened')
+    await page.focus('#page-input')
+    await app.setProps('a', { background: 'non-interactive', focusTrap: {} })
+    await app.expectFocus('content of a')
+    await page.focus('#page-input')
+    await app.expectFocus('content of a')
+    await app.setProps('a', beside)
+    await page.focus('#page-input')
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => !!document.activeElement!.closest('#a'))).toBe(false)
+
+    await page.focus('#a-input')
+    await app.setProps('a', { focusTrap: {} })
+    await closeWithEsc(app, 'a')
+    await app.expectFocus('open-a')
   })
 
   test('focusTrap: false leaves the focus alone', async ({ app, page }) => {
