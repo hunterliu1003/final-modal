@@ -93,11 +93,7 @@ export class FileMenu {
   protected readonly deleteFile = injectModal({
     component: DeleteFile,
     inputs: () => ({ file: this.file() }),
-    outputs: {
-      confirmed: () => {
-        this.deleteFile.close()
-      },
-    },
+    outputs: { confirmed: () => this.deleteFile.close() },
   })
 }
 ```
