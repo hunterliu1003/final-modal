@@ -69,7 +69,7 @@ pnpm install
 # Run Storybook, with the modals of every platform: http://localhost:6006/
 pnpm storybook
 
-# Run the one of a single platform (vue or react). With `--host 0.0.0.0`, a phone can open it as well
+# Run the one of a single platform (vue, react, svelte or web). With `--host 0.0.0.0`, a phone can open it as well
 pnpm storybook react
 
 # Check that every story opens
