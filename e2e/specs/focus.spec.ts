@@ -66,6 +66,15 @@ test.describe('focus while a modal is open', () => {
     await expect(page.locator('#a-input')).toHaveValue('bye')
   })
 
+  test('initialFocus is looked for in the modal first, and the content is no stop of the Tab key then', async ({ app, page }) => {
+    await app.goto({ content: { a: 'inputs' }, a: { focusTrap: { initialFocus: 'input' } } })
+    await app.open('a')
+    for (const where of ['a-one', 'a-two', 'a-one']) {
+      await app.expectFocus(where)
+      await page.keyboard.press('Tab')
+    }
+  })
+
   test('the content gets the focus when initialFocus matches nothing', async ({ app }) => {
     await app.goto({ a: { focusTrap: { initialFocus: '#nope' } } })
     await app.open('a')
@@ -78,7 +87,7 @@ test.describe('focus while a modal is open', () => {
     await app.expectEvent('a', 'opened')
     expect(await app.focused()).toBe('open-a')
     await page.keyboard.press('Tab')
-    await app.expectFocus('content of a')
+    await app.expectFocus('a-open-b')
   })
 
   test('focusTrap: false leaves the focus alone', async ({ app, page }) => {
@@ -207,10 +216,10 @@ test.describe('focus after a modal has closed', () => {
 })
 
 test.describe('focus of modals on top of each other', () => {
-  /** Only a trap leads from the content back to the last button, and from there on to the content. */
-  async function expectTrapInA(app: App) {
+  /** Only a trap leads from the content back to the last button, and from there on to the first stop. */
+  async function expectTrapInA(app: App, first = 'content of a') {
     await app.page.focus('#a .vfm__content')
-    for (const [key, where] of [['Shift+Tab', 'a-close'], ['Tab', 'content of a']]) {
+    for (const [key, where] of [['Shift+Tab', 'a-close'], ['Tab', first]]) {
       await app.page.keyboard.press(key)
       await app.expectFocus(where)
     }
@@ -321,7 +330,7 @@ test.describe('focus of modals on top of each other', () => {
     })))
     await expect(app.root('b')).toHaveCount(0)
     await app.expectFocus('a-open-b')
-    await expectTrapInA(app)
+    await expectTrapInA(app, 'a-open-b')
   })
 
   test('one without a trap can be typed in on top of one with a trap', async ({ app, page }) => {

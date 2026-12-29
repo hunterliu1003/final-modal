@@ -137,7 +137,9 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
         if (last instanceof HTMLElement && contains(root, last))
           return giveBack(last, others)
         asked = true
-        return typeof initialFocus === 'function' ? initialFocus() : initialFocus
+        const target = typeof initialFocus === 'function' ? initialFocus() : initialFocus
+        /** focus-trap itself looks for a selector in the whole page. */
+        return typeof target === 'string' ? root.querySelector<HTMLElement>(target) ?? target : target
       },
     })
     trap.activate()
