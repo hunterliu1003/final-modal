@@ -16,7 +16,7 @@ export interface Props {
   keepMounted?: boolean | 'visibility'
   hideOverlay?: boolean
   overlayBehavior?: 'auto' | 'persist'
-  /** `hooks` animates with the hooks of the platform, done after 200 ms. */
+  /** `hooks` animates with the hooks of the platform, done after 200 ms, and `hooks done at once` right away. */
   overlayTransition?: string | Record<string, unknown>
   contentTransition?: string | Record<string, unknown>
   clickToClose?: boolean
@@ -179,6 +179,10 @@ function createOwnTrap(): FocusTrap {
 export const hookCalls: string[] = []
 
 function resolveTransition(transition: string | Record<string, unknown>) {
+  if (transition === 'hooks done at once') {
+    const end = (_: Element, done: () => void) => done()
+    return { css: false, onEnter: end, onLeave: end }
+  }
   if (transition !== 'hooks')
     return transition
   const wait = (name: string) => (_: Element, done: () => void) => {

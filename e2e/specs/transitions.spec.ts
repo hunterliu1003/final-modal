@@ -241,6 +241,14 @@ test.describe('transitions', () => {
     expect(await page.evaluate(() => fixture.hookCalls)).toEqual(['enter', 'enterCancelled', 'leave'])
     expect(await app.log()).not.toContain('a:opened')
   })
+
+  test('one made of functions that are done at once has closed once', async ({ app }) => {
+    const transition = { contentTransition: 'hooks done at once', overlayTransition: 'hooks done at once' }
+    await app.goto({ a: transition })
+    await app.open('a')
+    await app.close('a')
+    await app.expectLog(['a:beforeOpen', 'a:opened', 'a:beforeClose', 'a:closed'])
+  })
 })
 
 test.describe('a closed modal', () => {

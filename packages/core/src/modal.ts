@@ -147,6 +147,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   const running = new Set<ModalLayer>()
   let run = 0
   let startedRun = 0
+  let settledRun = 0
   let suspended = false
   /** Reports the open or close whose transition is running as done. */
   let done: () => void = noop
@@ -235,6 +236,10 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   }
 
   function settle() {
+    /** Layers whose transitions end within the same call each find that none runs any more. */
+    if (settledRun === run)
+      return
+    settledRun = run
     const { status } = lifecycle.get()
     if (status === 'opening') {
       start()
