@@ -3,10 +3,11 @@ import type { ModalComponentEmits } from '../types/ModalComponent'
 import type { VueFinalModalEmits } from '../types/VueFinalModalEmits'
 import type { VfmInternal } from '~/plugin'
 import { createModal, getContentTabindex, getSwipeView } from '@final-modal/core'
-import { computed, onBeforeUnmount, onMounted, useAttrs, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
 import { VfmLayer } from '~/components/VfmLayer'
 import { afterRender, lifecycleEvents, useCoreState, useMount } from '~/composables/useCore'
 import { useInternalExposed } from '~/composables/useInternalExposed'
+import { isTeleportDropped } from '~/composables/useTeleport'
 import { layerListeners, mergeTransition } from '~/composables/useTransition'
 import { useVfm } from '~/composables/useVfm'
 import { vVisible } from '~/composables/vVisible'
@@ -84,9 +85,13 @@ const setSwipeBanner = (el: unknown) => modal.setElement('swipeBanner', el as HT
 
 watch([() => props.modelValue, () => props.lockScroll], () => modal.sync())
 
+const isDropped = ref(isTeleportDropped(teleportTarget.value))
 /** KeepAlive leaves what is teleported on the page. */
-const hidden = useMount(modal)
-onMounted(() => arrayMoveItemToLast(modals, modalExposed))
+const hidden = useMount(modal, isDropped.value)
+onMounted(() => {
+  isDropped.value = false
+  arrayMoveItemToLast(modals, modalExposed)
+})
 onBeforeUnmount(() => arrayRemoveItem(modals, modalExposed))
 
 function closeFromSlot() {
@@ -101,9 +106,8 @@ export default {
 </script>
 
 <template>
-  <Teleport :to="teleportTarget || 'body'" :disabled="!teleportTarget">
+  <Teleport v-if="(displayDirective !== 'if' || visible) && !isDropped" :to="teleportTarget || 'body'" :disabled="!teleportTarget">
     <div
-      v-if="displayDirective !== 'if' || visible"
       v-show="!hidden && (displayDirective !== 'show' || visible)"
       role="dialog"
       :aria-modal="background === 'interactive' ? undefined : true"

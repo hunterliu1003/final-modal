@@ -25,12 +25,12 @@ interface Mount {
   unmount: () => void
 }
 
-/** Mounts something from core, and suspends it while its page is hidden. Tells whether it is. */
-export function useMount({ mount, suspend, unmount }: Mount): Readonly<Ref<boolean>> {
+/** Mounts something from core, and suspends it while its page is hidden. Tells whether it is, also while it waits to mount. */
+export function useMount({ mount, suspend, unmount }: Mount, wait = false): Readonly<Ref<boolean>> {
   const instance = getCurrentInstance()!
   /** Hydration points the vnode at the server-rendered node, still in the page, before setup; a vnode mounted again on the client still points at its old, detached node. */
   const rendered = !!instance.vnode.el?.isConnected
-  const hidden = ref(!rendered && isHidden(instance))
+  const hidden = ref(wait || (!rendered && isHidden(instance)))
   /** Vue also activates what it removes in the same tick. */
   let removed = false
 
