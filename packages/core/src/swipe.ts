@@ -163,8 +163,11 @@ export function createSwipe({ element, content, options, update, close }: {
       const closes = !isClick && goesOut && !selecting && closing() === direction
         && (caughtAt + out > FAR * size() || Date.now() - startedAt <= QUICK)
       letGo()
-      if (!isClick && e.type === 'mouseup')
-        swallowClick()
+      if (!isClick) {
+        getPage().press.element = null
+        if (e.type === 'mouseup')
+          swallowClick()
+      }
       if (closes)
         close()
       else
@@ -186,6 +189,9 @@ export function createSwipe({ element, content, options, update, close }: {
     /** Another finger, anywhere: this is no swipe any more. Captured, or it would hear of this one. */
     window.addEventListener('touchstart', giveUp, { ...passive, capture: true })
     window.addEventListener('dragstart', () => dragged = true, passive)
+    /** Pressed beside the text, the mouse would select it, and what it passes in the page behind. */
+    if (!('touches' in e) && !isOnText(e))
+      window.addEventListener('selectstart', e => e.preventDefault(), { signal: listeners.signal })
     document.addEventListener('selectionchange', () => {
       selecting = hasSelectionIn(content())
       if (selecting)
@@ -236,7 +242,6 @@ function swallowClick() {
   window.addEventListener('click', (e) => {
     e.preventDefault()
     e.stopPropagation()
-    getPage().press.element = null
   }, { capture: true, signal: click.signal })
   setTimeout(() => click.abort())
 }
@@ -258,6 +263,22 @@ function hasSelectionIn(el: HTMLElement | undefined) {
       return true
   }
   return false
+}
+
+/** Up to half a line away from it as well: between two lines, a press is on none of them. */
+function isOnText(e: MouseEvent) {
+  const target = targetOf(e) as HTMLElement
+  const texts = document.createTreeWalker(target, NodeFilter.SHOW_TEXT)
+  const range = document.createRange()
+  while (texts.nextNode()) {
+    range.selectNode(texts.currentNode)
+    /** jsdom has no layout, nor this method. */
+    for (const { left, right, top, bottom, height } of range.getClientRects?.() ?? []) {
+      if (Math.max(left - e.clientX, e.clientX - right, top - e.clientY, e.clientY - bottom) <= height / 2)
+        return true
+    }
+  }
+  return target.isContentEditable
 }
 
 /** Swiping may only start where nothing can scroll further in the closing direction, up to the swipe element. */
