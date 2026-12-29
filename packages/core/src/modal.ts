@@ -274,8 +274,9 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       runner?.jump('content', false)
       runner?.jump('overlay', false)
     }
-    focus.blur()
+    /** Before its trap ends: resumed after that, the trap of the modal below keeps focus-trap 8.2.6 from giving the focus back. */
     letGo()
+    focus.blur()
     if (!server)
       queueMicrotask(() => showTopOverlay(stack))
   }
