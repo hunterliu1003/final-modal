@@ -49,7 +49,7 @@ test.describe('a dialog', () => {
     /** A browser lets a page refuse only once after each click. */
     await page.click('#d-input')
     await page.keyboard.press('Escape')
-    const refused = ['d:cancel', 'd:beforeClose', ...(app.platform.controlled ? [] : ['d:update:true'])]
+    const refused = ['d:cancel', 'd:beforeClose', ...(app.platform.repeatsOpen ? ['d:update:true'] : [])]
     await expectLog(app, refused)
     await expect(page.locator('#d:modal')).toBeVisible()
 

@@ -1,6 +1,6 @@
 import process from 'node:process'
 
-export type PlatformName = 'vue' | 'react'
+export type PlatformName = 'vue' | 'react' | 'svelte'
 
 export interface Platform {
   port: number
@@ -8,8 +8,10 @@ export interface Platform {
   controlled: boolean
   /** A part of the page can be hidden and come back with the state it had. */
   hidesTrees: boolean
-  /** A server sends a modal for the place that `appendTo` names, also a closed one that is kept mounted. Elsewhere it stands where it is declared until it has closed once. */
-  portalsOnServer: boolean
+  /** A close that was stopped tells the owner `true`, also when that never held anything else. Elsewhere it only hears of a change. */
+  repeatsOpen: boolean
+  /** A server also sends a closed modal that is kept mounted. Elsewhere that waits for the browser. */
+  sendsClosed: boolean
   /** What opening from code rejects with when the manager was not installed, where an app has to install one. */
   missingManager?: RegExp
 }
@@ -18,6 +20,7 @@ export interface Platform {
 const firstPort = Number(process.env.E2E_PORT ?? 4310)
 
 export const PLATFORMS: Record<PlatformName, Platform> = {
-  vue: { port: firstPort, controlled: false, hidesTrees: true, portalsOnServer: true, missingManager: /no active Vfm\. Did you forget to install vfm\?/ },
-  react: { port: firstPort + 1, controlled: true, hidesTrees: true, portalsOnServer: false },
+  vue: { port: firstPort, controlled: false, hidesTrees: true, repeatsOpen: true, sendsClosed: true, missingManager: /no active Vfm\. Did you forget to install vfm\?/ },
+  react: { port: firstPort + 1, controlled: true, hidesTrees: true, repeatsOpen: false, sendsClosed: false },
+  svelte: { port: firstPort + 2, controlled: false, hidesTrees: false, repeatsOpen: false, sendsClosed: true },
 }

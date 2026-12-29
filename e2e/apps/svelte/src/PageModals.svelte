@@ -1,0 +1,48 @@
+<script lang='ts'>
+  import { useModal, useModals } from '@final-modal/svelte'
+  import { onMount } from 'svelte'
+  import { propsOf, useFixture } from './fixture'
+  import HandleModal from './HandleModal.svelte'
+  import NamedDialog from './NamedDialog.svelte'
+  import NamedModal from './NamedModal.svelte'
+
+  const page = useFixture()
+  const { fixture } = page
+  const { place, inside, dialogInside } = fixture.config
+
+  function createHandle(name: 'h' | 'k') {
+    const events = fixture.events(name)
+    const modal = useModal({
+      component: HandleModal,
+      keepMounted: name === 'k',
+      defaultOpen: page.state.props[name].defaultOpen,
+      props() {
+        const options = page.state.props[name]
+        return { ...propsOf(fixture, name, options), name, text: options.text, banner: options.swipeBanner, onOpenChange: events.changeOnly }
+      },
+    })
+    let seen = modal.status
+    $effect(() => {
+      if (seen !== modal.status)
+        events.status(modal.status)
+      seen = modal.status
+    })
+    return { ...modal, status: () => modal.status }
+  }
+
+  const handles = { h: createHandle('h'), k: createHandle('k') }
+  const modals = useModals()
+  onMount(() => fixture.connect({ ...modals, opened: () => [...modals.opened], handles }))
+</script>
+
+{#if !place}
+  <NamedModal name='a' />
+  {#if !inside}
+    <NamedModal name='b' />
+  {/if}
+{/if}
+<NamedModal name='c' />
+{#if !dialogInside}
+  <NamedDialog name='d' />
+{/if}
+<NamedDialog name='e' />

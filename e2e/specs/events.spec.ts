@@ -179,8 +179,7 @@ test.describe('events and results', () => {
     await app.goto()
     await app.openByClick('a')
     await page.click('#a-input')
-    /** An owner that decides alone was not asked for anything yet, and has nothing to take back. */
-    const stopped = ['a:beforeClose', ...(app.platform.controlled ? [] : ['a:update:true'])]
+    const stopped = ['a:beforeClose', ...(app.platform.repeatsOpen ? ['a:update:true'] : [])]
     async function stopNextClose() {
       await app.clearLog()
       await page.evaluate(() => fixture.stopNext('a', 'close'))
