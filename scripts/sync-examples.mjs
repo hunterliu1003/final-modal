@@ -11,6 +11,11 @@ const examples = path.resolve(import.meta.dirname, '../examples')
 /** For each example, what it gets of examples/shared, and where that goes. */
 const targets = {
   'vue': { public: 'public', src: 'src' },
+  'react': { public: 'public', src: 'src' },
+  'svelte': { public: 'public', src: 'src' },
+  'solid': { public: 'public', src: 'src' },
+  'angular': { public: 'public', src: 'src' },
+  'web': { public: 'public', src: 'src' },
   'vue-nuxt': {
     'public': 'public',
     'src/art.ts': 'app/art.ts',
