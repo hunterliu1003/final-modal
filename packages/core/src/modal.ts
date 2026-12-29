@@ -283,6 +283,10 @@ export function createModal(config: ModalConfig): Modal {
     if (suspended) {
       resume()
     }
+    else if (lifecycle.get().open) {
+      raise()
+      focus.regain()
+    }
     else {
       if (rendered)
         store.set({ appear: false })
@@ -556,16 +560,19 @@ export function createModal(config: ModalConfig): Modal {
     suspend(mayBeGone = false) {
       const { root } = elements
       mounted = false
-      suspended = true
-      startedRun = 0
-      letGo()
+      /** Mounted again within the same task, it was only moved, or had its effects run twice: then it keeps everything. */
       queueMicrotask(() => {
-        if (!suspended)
+        if (mounted || suspended)
           return
-        if (mayBeGone && !root?.isConnected)
+        /** Without a root it never rendered, as while its content loads. */
+        if (mayBeGone && root && !root.isConnected) {
           unmount()
-        else
-          lifecycle.abandon()
+          return
+        }
+        suspended = true
+        startedRun = 0
+        letGo()
+        lifecycle.abandon()
       })
     },
     unmount,
