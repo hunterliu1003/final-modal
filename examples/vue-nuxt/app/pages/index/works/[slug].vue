@@ -27,6 +27,7 @@ watch(work, ({ slug }, last) => {
 })
 
 async function copyLink() {
+  copied.value = ''
   try {
     await navigator.clipboard.writeText(location.href)
     copied.value = 'Copied'
