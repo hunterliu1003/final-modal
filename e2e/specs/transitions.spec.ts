@@ -160,14 +160,25 @@ test.describe('transitions', () => {
 
   test('without one it opens and closes at once, also when it can be swiped', async ({ app, page }) => {
     await app.goto({ b: { swipeToClose: 'down' } })
+    const frames = await page.evaluateHandle(() => {
+      const times: number[] = []
+      requestAnimationFrame(function next(time) {
+        times.push(time)
+        requestAnimationFrame(next)
+      })
+      return times
+    })
     for (const name of ['a', 'b'] as const) {
-      /** Tried again, because a busy machine is late once and a wait is there every time. */
-      await expect(async () => {
-        await app.open(name)
-        await app.close(name)
-        expect(Math.max(...await timesOf(page, name))).toBeLessThan(200)
-      }).toPass({ timeout: 5000 })
+      await app.open(name)
+      await app.close(name)
     }
+    /** Not in milliseconds: on a busy machine each frame takes longer, but there are no more of them. */
+    const counts = await frames.evaluate((times) => {
+      const { samples } = fixture
+      return samples.flatMap(({ event, at }, index) => /:before/.test(event) ? [times.filter(time => time > at && time < samples[index + 1].at).length] : [])
+    })
+    expect(counts).toHaveLength(4)
+    expect(Math.max(...counts)).toBeLessThan(8)
   })
 
   test('one ends with the last of its properties, delay included, or after the duration it is given', async ({ app, page }) => {
@@ -253,6 +264,7 @@ test.describe('transitions', () => {
 
 test.describe('a closed modal', () => {
   test('is gone, and starts anew the next time', async ({ app, page }) => {
+    test.skip(!!app.platform.inPlace, 'What the page has written stays as it is.')
     await app.goto()
     await app.open('a')
     await page.fill('#a-input', 'typed')
@@ -267,9 +279,13 @@ test.describe('a closed modal', () => {
     { keepMounted: 'visibility', style: 'visibility: hidden;', size: { width: 200, height: 200 } },
   ] as const) {
     test(`kept mounted with "${style}" is in the page from the start, and keeps what was typed`, async ({ app, page }) => {
+      const { inPlace } = app.platform
+      test.skip(!!inPlace && keepMounted === 'visibility', 'A closed modal of the page takes no room.')
       await app.goto({ a: { keepMounted } })
       const styles = () => app.root('a').evaluate(root => [root, ...root.children].map(element => element.getAttribute('style')))
-      expect(await styles()).toEqual([style, style, style])
+      /** Nothing is written on elements that the page owns. */
+      const hidden = inPlace ? [null, null] : [style, style, style]
+      expect(await styles()).toEqual(hidden)
       const box = await app.content('a').boundingBox()
       expect(box && { width: box.width, height: box.height }).toEqual(size)
 
@@ -280,11 +296,11 @@ test.describe('a closed modal', () => {
         await page.fill('#a-input', 'typed')
         await app.close('a')
         await app.expectLocked(false)
-        await expect.poll(styles).toEqual([style, style, style])
+        await expect.poll(styles).toEqual(hidden)
       }
       const cycle = ['a:beforeOpen', 'a:opened', 'a:beforeClose', 'a:closed']
       expect(await app.log()).toEqual([...cycle, ...cycle])
-      expect(await page.evaluate(() => fixture.samples.at(-1))).toMatchObject({ contentShown: false, zIndex: '1000' })
+      expect(await page.evaluate(() => fixture.samples.at(-1))).toMatchObject({ contentShown: false, zIndex: inPlace ? 'auto' : '1000' })
     })
   }
 

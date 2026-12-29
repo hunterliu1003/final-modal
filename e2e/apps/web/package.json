@@ -3,6 +3,7 @@
   "type": "module",
   "private": true,
   "dependencies": {
+    "@final-modal/core": "workspace:^",
     "@final-modal/scroll-lock": "workspace:^",
     "@final-modal/web": "workspace:^"
   },

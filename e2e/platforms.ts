@@ -1,17 +1,22 @@
 import process from 'node:process'
 
-export type PlatformName = 'vue' | 'react' | 'svelte'
+export type PlatformName = 'vue' | 'react' | 'svelte' | 'web'
 
+/** What a platform does in its own way, so that the specs expect something else of it. */
 export interface Platform {
   port: number
   /** The owner of the open state decides alone: a change it ignores does not happen. Elsewhere the modal changes and tells. */
-  controlled: boolean
-  /** A part of the page can be hidden and come back with the state it had. */
-  hidesTrees: boolean
+  controlled?: boolean
   /** A close that was stopped tells the owner `true`, also when that never held anything else. Elsewhere it only hears of a change. */
-  repeatsOpen: boolean
+  repeatsOpen?: boolean
+  /** A part of the page can be hidden and come back with the state it had. */
+  hidesTrees?: boolean
   /** A server also sends a closed modal that is kept mounted. Elsewhere that waits for the browser. */
-  sendsClosed: boolean
+  sendsClosed?: boolean
+  /** Something in the app has to render the modals that are opened from code. */
+  needsContainer?: boolean
+  /** The page owns the elements of the modals it declares: they are always there, an open one covers the page from where it is written, and a closed one is hidden. */
+  inPlace?: boolean
   /** What opening from code rejects with when the manager was not installed, where an app has to install one. */
   missingManager?: RegExp
 }
@@ -20,7 +25,8 @@ export interface Platform {
 const firstPort = Number(process.env.E2E_PORT ?? 4310)
 
 export const PLATFORMS: Record<PlatformName, Platform> = {
-  vue: { port: firstPort, controlled: false, hidesTrees: true, repeatsOpen: true, sendsClosed: true, missingManager: /no active Vfm\. Did you forget to install vfm\?/ },
-  react: { port: firstPort + 1, controlled: true, hidesTrees: true, repeatsOpen: false, sendsClosed: false },
-  svelte: { port: firstPort + 2, controlled: false, hidesTrees: false, repeatsOpen: false, sendsClosed: true },
+  vue: { port: firstPort, repeatsOpen: true, hidesTrees: true, sendsClosed: true, needsContainer: true, missingManager: /no active Vfm\. Did you forget to install vfm\?/ },
+  react: { port: firstPort + 1, controlled: true, hidesTrees: true, needsContainer: true },
+  svelte: { port: firstPort + 2, sendsClosed: true, needsContainer: true },
+  web: { port: firstPort + 5, repeatsOpen: true, hidesTrees: true, inPlace: true },
 }

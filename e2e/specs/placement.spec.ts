@@ -5,6 +5,7 @@ const CLOSED_BY_USER = ['a:beforeClose', 'a:update:false', 'a:closed']
 
 test.describe('where a modal is rendered', () => {
   test('at the end of the body, or in the element that appendTo names', async ({ app, page }) => {
+    test.skip(!!app.platform.inPlace, 'It stays where the page has written it.')
     await app.goto()
     await app.open('a')
     await expect(page.locator('body > #app ~ #a')).toBeVisible()
@@ -86,6 +87,7 @@ test.describe('where a modal is rendered', () => {
 
 test.describe('a modal opened from code', () => {
   test('waits for a container when there is none, and warns after a second', async ({ app, page }) => {
+    test.skip(!app.platform.needsContainer, 'There is no container to wait for.')
     const warning = /A modal opened from code does not show up/
     app.allow(warning)
     await app.goto({ containers: 0 })
@@ -98,6 +100,7 @@ test.describe('a modal opened from code', () => {
   })
 
   test('is rendered once by two containers, and stays when the first of them goes', async ({ app, page }) => {
+    test.skip(!app.platform.needsContainer, 'There is no container.')
     await app.goto({ containers: 2 })
     await page.evaluate(() => fixture.handle('h').open())
     await expect(app.root('h')).toHaveCount(1)
@@ -254,6 +257,20 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await app.expectEvent('a', 'closed')
     await expect(app.root('a')).toHaveCount(0)
     await app.expectLocked(false)
+  })
+
+  test('a modal that its owner closed meanwhile can be opened later', async ({ app, page }) => {
+    await app.goto({ hideable: true })
+    await app.open('a')
+    await page.evaluate(() => fixture.hide(true))
+    await app.expectLocked(false)
+    await page.evaluate(() => fixture.setShow('a', false))
+    await page.click('#page-button')
+    await page.evaluate(() => fixture.hide(false))
+    await app.expectEvent('a', 'closed')
+    await app.open('a')
+    await expect(app.content('a')).toBeVisible()
+    await app.expectLocked()
   })
 
   test('a modal that its owner opens meanwhile is above the one that was open before', async ({ app, page }) => {
