@@ -61,6 +61,8 @@ export interface Config extends Partial<Record<Name, Props>> {
   inside?: 'b-in-a' | 'e-in-d'
   /** `d` is declared in the content of `a`. */
   dialogInside?: boolean
+  /** The dialog that `a` opens over, where a modal stays in place and has to be declared in there. */
+  over?: 'd' | 'e'
   /** Where `a` and `b` are declared. */
   place?: 'scroller' | 'relative'
   /** The open state is bound, but what the modal writes back is ignored. */

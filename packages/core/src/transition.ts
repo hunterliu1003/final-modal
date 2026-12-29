@@ -1,5 +1,6 @@
 import type { LayerReport, ModalLayer } from './modal'
 import type { AfterRender } from './utils'
+import { hasPage } from './dom'
 
 type Phase = 'enter' | 'leave'
 
@@ -199,7 +200,7 @@ export function willEnd({ playState, effect }: Animation) {
 /** Calls back once the transitions and animations of the element have ended, or after `duration`. */
 export function whenEnded(el: HTMLElement, duration: number | undefined, callback: () => void, type?: 'transition' | 'animation') {
   if (duration !== undefined) {
-    setTimeout(callback, duration)
+    setTimeout(() => hasPage() && callback(), duration)
     return
   }
   /** A hidden page runs no transition, and jsdom knows none. */

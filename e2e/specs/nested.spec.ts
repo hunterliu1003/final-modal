@@ -41,4 +41,16 @@ test.describe('modals opened from each other', () => {
     await app.expectEvent('b', 'closed')
     await app.expectEvent('a', 'opened')
   })
+
+  test('both cover the screen when the outer one opens again, also in a parent with a transform', async ({ app, page }) => {
+    await app.goto({ inside: 'b-in-a', css: ['transformed'] })
+    await app.open('a')
+    await app.open('b')
+    await page.evaluate(() => fixture.setShow('a', false))
+    await app.expectEvent('a', 'closed')
+    await page.evaluate(() => fixture.setShow('a', true))
+    await expect(app.content('b')).toBeVisible()
+    for (const name of ['a', 'b'] as const)
+      await expect.poll(() => app.root(name).boundingBox()).toEqual({ x: 0, y: 0, width: 1000, height: 700 })
+  })
 })

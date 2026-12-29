@@ -234,6 +234,9 @@ importers:
 
   e2e/apps/web:
     dependencies:
+      '@final-modal/core':
+        specifier: workspace:^
+        version: link:../../../packages/core
       '@final-modal/scroll-lock':
         specifier: workspace:^
         version: link:../../../packages/scroll-lock

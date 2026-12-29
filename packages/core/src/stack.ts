@@ -1,5 +1,5 @@
 import type { ModalStack, StackEntry } from './page'
-import { contains } from './dom'
+import { contains, getActiveElement } from './dom'
 import { getPage } from './page'
 import { moveToLast, removeFrom } from './utils'
 
@@ -51,10 +51,7 @@ export function removeFromStack(stack: ModalStack, entry: StackEntry) {
 
 /** A listener on window does not see into a closed shadow root: in there the key went to what has the focus. */
 function isPressedIn(root: Element | undefined, path: EventTarget[]) {
-  if (!root || path.includes(root))
-    return !!root
-  const tree = root.getRootNode()
-  return tree instanceof ShadowRoot && path.includes(tree.host) && contains(root, tree.activeElement)
+  return !!root && (path.includes(root) || (path.includes(document.activeElement!) && contains(root, getActiveElement(root))))
 }
 
 /** The modal a key belongs to: the topmost one it was pressed in, unless one above it holds the focus. */

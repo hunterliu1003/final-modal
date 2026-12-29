@@ -253,6 +253,7 @@ test.describe('transitions', () => {
 
 test.describe('a closed modal', () => {
   test('is gone, and starts anew the next time', async ({ app, page }) => {
+    test.skip(!!app.platform.inPlace, 'What the page has written stays as it is.')
     await app.goto()
     await app.open('a')
     await page.fill('#a-input', 'typed')
@@ -267,9 +268,13 @@ test.describe('a closed modal', () => {
     { keepMounted: 'visibility', style: 'visibility: hidden;', size: { width: 200, height: 200 } },
   ] as const) {
     test(`kept mounted with "${style}" is in the page from the start, and keeps what was typed`, async ({ app, page }) => {
+      const { inPlace } = app.platform
+      test.skip(!!inPlace && keepMounted === 'visibility', 'A closed modal of the page takes no room.')
       await app.goto({ a: { keepMounted } })
       const styles = () => app.root('a').evaluate(root => [root, ...root.children].map(element => element.getAttribute('style')))
-      expect(await styles()).toEqual([style, style, style])
+      /** Nothing is written on elements that the page owns. */
+      const hidden = inPlace ? [null, null] : [style, style, style]
+      expect(await styles()).toEqual(hidden)
       const box = await app.content('a').boundingBox()
       expect(box && { width: box.width, height: box.height }).toEqual(size)
 
@@ -280,11 +285,11 @@ test.describe('a closed modal', () => {
         await page.fill('#a-input', 'typed')
         await app.close('a')
         await app.expectLocked(false)
-        await expect.poll(styles).toEqual([style, style, style])
+        await expect.poll(styles).toEqual(hidden)
       }
       const cycle = ['a:beforeOpen', 'a:opened', 'a:beforeClose', 'a:closed']
       expect(await app.log()).toEqual([...cycle, ...cycle])
-      expect(await page.evaluate(() => fixture.samples.at(-1))).toMatchObject({ contentShown: false, zIndex: '1000' })
+      expect(await page.evaluate(() => fixture.samples.at(-1))).toMatchObject({ contentShown: false, zIndex: inPlace ? 'auto' : '1000' })
     })
   }
 
