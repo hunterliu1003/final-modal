@@ -3,8 +3,11 @@ import type { AfterRender } from './utils'
 
 type Phase = 'enter' | 'leave'
 
-/** Runs once the element is in the page. With `done`, the transition lasts until it is called, otherwise as long as its CSS. */
-export type TransitionHook = (element: HTMLElement, done: () => void) => void
+/**
+ * Runs once the element is in the page. The transition lasts until `done` is called when the hook takes it, until the
+ * promise settles when it returns one, and otherwise as long as its CSS.
+ */
+export type TransitionHook = (element: HTMLElement, done: () => void) => unknown
 
 /** How the content or the overlay enters and leaves: with CSS classes, with hooks that animate the element, or both. */
 export interface TransitionOptions {
@@ -122,12 +125,16 @@ export function createTransitions(transitions: Record<ModalLayer, () => ModalTra
             finish()
             return
           }
-          hook?.(el, finish)
+          const hooked = hook?.(el, finish)
           /** The browser has to compute the first styles for a transition to start from them. */
           el.getBoundingClientRect()
           ifCurrent(() => {
             update(layer, { shown: true, classes: classesOf(options, phase, 'Active', 'To') })
-            if (!hook || hook.length < 2)
+            if (hook && hook.length > 1)
+              return
+            if (hooked instanceof Promise)
+              hooked.finally(finish)
+            else
               afterRender(ifCurrent(() => whenEnded(el, durationOf(options, phase), finish)))
           })()
         }))
