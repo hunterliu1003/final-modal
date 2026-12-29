@@ -71,6 +71,8 @@ export function createFocus(options: {
   let pendingFrame: number | undefined
   let opener: Opener | undefined
   let covered = false
+  /** Until the timer has run in which focus-trap gives the focus back. */
+  let returning = false
 
   function cancelPending() {
     if (pendingFrame === undefined)
@@ -128,8 +130,19 @@ export function createFocus(options: {
     blur() {
       /** A trap activated after close() would pause the parent modal's trap and lose focus once this modal's element is removed. */
       cancelPending()
-      trap?.deactivate()
+      if (!trap)
+        return
+      returning = true
+      trap.deactivate()
       trap = undefined
+      setTimeout(() => returning = false)
+    },
+    /** An app that moves the focus once the modal has closed would lose it again to what opened the modal. */
+    afterReturn(callback: () => void) {
+      if (returning)
+        setTimeout(callback)
+      else
+        callback()
     },
     /** Some frameworks can only move a modal to another place by rendering it again there. */
     follow() {

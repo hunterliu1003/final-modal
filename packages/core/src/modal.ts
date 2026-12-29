@@ -266,9 +266,14 @@ export function createModal(config: ModalConfig): Modal {
       done()
     }
     else if (status === 'closing') {
-      release()
-      registry?.closed()
-      done()
+      const current = run
+      focus.afterReturn(() => {
+        if (current !== run)
+          return
+        release()
+        registry?.closed()
+        done()
+      })
     }
   }
 
