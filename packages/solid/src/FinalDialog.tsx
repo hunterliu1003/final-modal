@@ -4,9 +4,9 @@ import type { ModalLifecycleProps } from './lifecycle'
 import type { ModalChildren } from './modals'
 import { createDialog } from '@final-modal/core'
 import { omit } from 'solid-js'
-import { LIFECYCLE_PROPS, lifecycleConfig } from './lifecycle'
-import { contextOf, ModalContent, ParentContext } from './modals'
-import { connect, createRendering, watchPlace } from './rendering'
+import { LIFECYCLE_PROPS } from './lifecycle'
+import { ModalContent, ParentContext } from './modals'
+import { useCore } from './useCore'
 
 export interface FinalDialogProps extends ModalLifecycleProps, DialogOptions, Omit<ComponentProps<'dialog'>, 'open' | 'children' | 'onCancel' | 'onClose'> {
   children?: ModalChildren
@@ -25,22 +25,15 @@ export function FinalDialog(props: FinalDialogProps): JSX.Element {
   const attributes = omit(props, ...DIALOG_PROPS, 'onCancel', 'onClose', 'children', 'ref')
 
   let root!: HTMLDialogElement
-  const given: FinalDialogProps = {}
-  const { afterRender, follow } = createRendering()
-  const dialog = createDialog({ ...lifecycleConfig(given, afterRender), options: () => given })
-  const state = follow(dialog)
-  const context = contextOf(dialog)
-
-  connect(props, DIALOG_PROPS, given, {
+  const { given, config, connect } = useCore(props, DIALOG_PROPS)
+  const dialog = createDialog({ ...config, options: () => given })
+  const { context } = connect({
+    ...dialog,
     mount() {
       dialog.mount()
       dialog.setElement(root)
     },
-    sync: dialog.sync,
-    unmount: dialog.unmount,
-  })
-
-  watchPlace(() => root, () => state().status !== 'closed', dialog)
+  }, { marker: () => root })
 
   return (
     <dialog

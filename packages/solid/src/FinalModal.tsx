@@ -5,9 +5,9 @@ import type { ModalChildren } from './modals'
 import { createModal, createTransitions, getModalView, isClipped } from '@final-modal/core'
 import { isServer, Portal } from '@solidjs/web'
 import { children, createEffect, createMemo, createSignal, flush, isHydrating, merge, omit, onCleanup, Show, untrack } from 'solid-js'
-import { LIFECYCLE_PROPS, lifecycleConfig, useEntry } from './lifecycle'
-import { contextOf, ModalContent, ParentContext } from './modals'
-import { connect, createRendering, watchPlace } from './rendering'
+import { LIFECYCLE_PROPS } from './lifecycle'
+import { ModalContent, ParentContext } from './modals'
+import { createMarker, useCore, useEntry } from './useCore'
 
 export interface FinalModalProps extends ModalLifecycleProps, ViewOptions, Omit<ComponentProps<'div'>, 'children' | 'class' | 'style'> {
   children?: ModalChildren
@@ -75,12 +75,10 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
     'ref',
   )
 
-  const given: FinalModalProps = {}
-  const { afterRender, follow } = createRendering()
-  const { events, ...config } = lifecycleConfig(given, afterRender)
+  const { given, config, connect } = useCore(props, MODAL_PROPS)
   const modal = createModal({
     ...config,
-    events: { ...events, clickOutside: () => given.onClickOutside?.() },
+    events: { ...config.events, clickOutside: () => given.onClickOutside?.() },
     options: () => given,
     transitions: createTransitions({
       content: () => given.contentTransition,
@@ -99,8 +97,33 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
     given.defaultOpen = props.defaultOpen
     return modal.getInitial()
   }))
-  const state = follow(modal, initial)
-  const context = contextOf(modal, () => initial().status)
+
+  const marker = createMarker()
+  const placeholder = isServer ? undefined : document.createComment('')
+  let element: HTMLElement | undefined
+
+  const { state, context } = connect({
+    ...modal,
+    mount() {
+      placeholder!.replaceWith(...root.toArray() as Element[])
+      const rendered = inPlace() && initial().visible
+      if (rendered && !isLoading(root() as Element)) {
+        const restore = saveState(root() as Element)
+        setInPlace(false)
+        flush()
+        restore()
+      }
+      modal.mount(rendered)
+    },
+  }, {
+    marker,
+    initial,
+    /** Solid leaves what is in a portal on the page then, but does not update it. */
+    takeOut() {
+      if (element?.isConnected)
+        element.replaceWith(placeholder!)
+    },
+  })
 
   const entry = useEntry(props)
   const options = merge(props, {
@@ -115,28 +138,13 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
   const target = createMemo(() => mounted() && !inPlace() && props.appendTo !== false ? targetOf(props.appendTo) : undefined)
   const place = createMemo(() => target() && (state().coveringDialog ?? target()))
 
-  connect(props, MODAL_PROPS, given, {
-    mount() {
-      const rendered = initial().visible
-      if (rendered && !isLoading(root() as Element)) {
-        const restore = saveState(root() as Element)
-        setInPlace(false)
-        flush()
-        restore()
-      }
-      modal.mount(rendered)
-    },
-    sync: modal.sync,
-    unmount: modal.unmount,
-  })
-
   createEffect(() => state().visible, (visible) => {
     if (!visible)
       setInPlace(false)
   })
 
   /** A ref does not tell that its element is gone. */
-  function element(name: keyof ModalElements) {
+  function refOf(name: keyof ModalElements) {
     onCleanup(() => modal.setElement(name, undefined))
     return (element: HTMLElement) => modal.setElement(name, element)
   }
@@ -148,20 +156,20 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
         role="dialog"
         aria-modal={props.background === 'interactive' ? undefined : 'true'}
         {...attributes}
-        ref={[element('root'), props.ref]}
+        ref={[(root) => { element = root }, refOf('root'), props.ref]}
         class={[view().root.class, props.class]}
         style={styleOf(view().root, props.style)}
       >
         <Show when={!props.hideOverlay}>
           <div
-            ref={element('overlay')}
+            ref={refOf('overlay')}
             class={[view().overlay.class, props.overlayClass]}
             style={styleOf(view().overlay, props.overlayStyle)}
             aria-hidden="true"
           />
         </Show>
         <div
-          ref={element('content')}
+          ref={refOf('content')}
           class={[view().content.class, props.contentClass]}
           style={styleOf(view().content, props.contentStyle)}
           tabindex={view().content.tabindex}
@@ -169,7 +177,7 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
           <ParentContext value={modal}>
             <ModalContent modal={context}>{props.children}</ModalContent>
             <Show when={props.showSwipeBanner || props.preventNavigationGestures}>
-              <div ref={element('swipeBanner')} class="vfm-swipe-banner-container">
+              <div ref={refOf('swipeBanner')} class="vfm-swipe-banner-container">
                 <Show
                   when={props.showSwipeBanner && props.swipeBanner}
                   fallback={(
@@ -188,23 +196,7 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
       </div>
     </Show>
   ))
-
   const inline = createMemo(() => place() ? undefined : root())
-  /** Stands where the modal is declared. Not the text node that the portal leaves there: Solid may use that for other text. */
-  const marker = createMemo(() => document.createComment(''), { ssrSource: 'client', loadingValue: undefined })
-  const placeholder = isServer ? undefined : document.createComment('')
-  watchPlace(marker, () => state().visible, {
-    /** Solid leaves what is in a portal on the page then, but does not update it. */
-    suspend() {
-      modal.suspend()
-      if (place())
-        (root() as Element).replaceWith(placeholder!)
-    },
-    mount() {
-      placeholder!.replaceWith(...root.toArray() as Element[])
-      modal.mount()
-    },
-  })
 
   /** The same whether it is open or not: Solid inserts what comes and goes beside a page only together with the next page, once that has loaded. */
   return (

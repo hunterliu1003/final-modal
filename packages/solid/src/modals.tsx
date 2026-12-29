@@ -1,10 +1,10 @@
-import type { Dialog, ModalCloseResult, ModalEntry, ModalId, ModalParent, Modals, ModalStatus, ModalsToggle } from '@final-modal/core'
+import type { ModalCloseResult, ModalEntry, ModalId, ModalParent, Modals, ModalStatus, ModalsToggle } from '@final-modal/core'
 import type { JSX } from '@solidjs/web'
 import type { Accessor, Component } from 'solid-js'
 import { createModals } from '@final-modal/core'
 import { isServer } from '@solidjs/web'
 import { createContext, createMemo, getOwner, isHydrating, Loading, onSettled, untrack, useContext } from 'solid-js'
-import { createSource, inOwnUpdate } from './rendering'
+import { createSource } from './rendering'
 
 /** What a modal opened from code renders. */
 export interface Content {
@@ -59,21 +59,11 @@ export function useModals(): UseModalsReturn {
   return { open, close, toggle, closeAll, opened: () => opened().map(modal => modal.id()) }
 }
 
-type ContextSource = Pick<Dialog, 'get' | 'subscribe' | 'toggle'>
-
 /** What the content of a modal gets from the modal it is in. */
 export interface ModalContextValue {
   /** Gives nothing to wait for: `onClosed` tells when it has closed. */
   close: () => void
   status: Accessor<ModalStatus>
-}
-
-/** Both apart from the update of the modal itself or of the page: what loads there or in the content would hold the others back. */
-export function contextOf({ get, subscribe, toggle }: ContextSource, initial?: Accessor<ModalStatus>): ModalContextValue {
-  return {
-    close: () => inOwnUpdate(() => toggle(false)),
-    status: createSource({ get: () => get().status, subscribe }, initial),
-  }
 }
 
 const ModalContext = createContext<ModalContextValue | null>(null)
@@ -94,13 +84,17 @@ export interface ModalContextProviderProps {
   children?: ModalChildren
 }
 
-/** Around the content of a modal of your own, for `useModalContext()`. Without it, a `useModal()` that opens your modal opens those inside it as well. */
+/** What tells a modal of the app that it is hidden together with the part of the page it is in. */
+export const markers = new WeakMap<ModalContextValue, Accessor<Node | undefined>>()
+
+/** Around the content of a modal of your own, for `useModalContext()`. Without it, a `useModal()` that opens your modal opens those inside it as well, and an open one covers the page while the part it is in is hidden. */
 export function ModalContextProvider(props: ModalContextProviderProps): JSX.Element {
   return (
     <EntryContext value={null}>
       <ModalContext value={props.modal}>
         <Children {...props} />
       </ModalContext>
+      {markers.get(untrack(() => props.modal))?.()}
     </EntryContext>
   )
 }

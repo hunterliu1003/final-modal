@@ -2,7 +2,7 @@ import type { FinalModalProps, ModalLifecycleProps } from '@final-modal/solid'
 import type { JSX } from '@solidjs/web'
 import type { Accessor } from 'solid-js'
 import type { ContentNode, Fixture, Name, Props } from '../../../shared/fixture'
-import { FinalDialog, FinalModal, useModal, useModalLifecycle, useModals } from '@final-modal/solid'
+import { FinalDialog, FinalModal, ModalContextProvider, useModal, useModalLifecycle, useModals } from '@final-modal/solid'
 import { dynamic } from '@solidjs/web'
 import { createEffect, For, merge, onSettled, Show, untrack } from 'solid-js'
 import { useFixture } from './fixture'
@@ -60,7 +60,7 @@ function OwnDialog(props: ModalLifecycleProps & { children: (close: () => void) 
       }}
       onClose={event => event.currentTarget.open || modal.reportClosed()}
     >
-      {props.children(modal.close)}
+      <ModalContextProvider modal={modal}>{props.children(modal.close)}</ModalContextProvider>
     </dialog>
   )
 }

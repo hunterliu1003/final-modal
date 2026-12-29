@@ -1,10 +1,10 @@
-import type { AfterRender, LifecycleConfig, ModalId, ModalLifecycleHooks, ModalToggle, StoppableEvent } from '@final-modal/core'
+import type { ModalId, ModalLifecycleHooks, ModalToggle, StoppableEvent } from '@final-modal/core'
 import type { Accessor } from 'solid-js'
 import type { ModalContextValue } from './modals'
 import { createHookTransitions, createLifecycle } from '@final-modal/core'
-import { createMemo, untrack, useContext } from 'solid-js'
-import { contextOf, EntryContext, ParentContext, useAppModals } from './modals'
-import { connect, createRendering } from './rendering'
+import { createMemo } from 'solid-js'
+import { markers } from './modals'
+import { createMarker, useCore } from './useCore'
 
 /** What every modal component takes, also one of your own. */
 export interface ModalLifecycleProps {
@@ -31,40 +31,6 @@ export interface ModalLifecycleProps {
 
 export const LIFECYCLE_PROPS = ['open', 'defaultOpen', 'onOpenChange', 'modalId', 'onBeforeOpen', 'onOpened', 'onBeforeClose', 'onClosed'] as const
 
-/** The modal opened from code that this one shows, unless it has an `open` of its own. */
-export function useEntry(props: ModalLifecycleProps) {
-  const entry = useContext(EntryContext)
-  return () => props.open === undefined ? entry : null
-}
-
-/** `given` are the props as `connect()` hands them over. */
-export function lifecycleConfig(given: ModalLifecycleProps, afterRender: AfterRender): Omit<LifecycleConfig, 'transitions'> {
-  const entry = useEntry(given)
-
-  return {
-    owner: () => given.open,
-    defaultOpen: () => given.defaultOpen,
-    controlled: true,
-    modals: useAppModals(),
-    id: () => given.modalId,
-    handle: () => entry()?.handle,
-    parent: useContext(ParentContext) ?? undefined,
-    afterRender,
-    /** Solid warns about what a listener reads when an effect opens the modal. */
-    events: {
-      openChange(open, bounced) {
-        /** A change that was stopped only concerns an owner that already made it. */
-        if (!bounced || given.open === !open)
-          untrack(() => given.onOpenChange?.(open))
-      },
-      beforeOpen: event => untrack(() => given.onBeforeOpen?.(event)),
-      opened: () => untrack(() => given.onOpened?.()),
-      beforeClose: event => untrack(() => given.onBeforeClose?.(event)),
-      closed: () => untrack(() => given.onClosed?.()),
-    },
-  }
-}
-
 export interface UseModalLifecycleReturn extends ModalContextValue {
   isOpen: Accessor<boolean>
   /** Opens or closes it from inside, after `onBeforeOpen` or `onBeforeClose` let it. */
@@ -78,7 +44,8 @@ export interface UseModalLifecycleReturn extends ModalContextValue {
 /**
  * Gives a modal of your own the props, events and promises of `FinalModal`, so that `useModal()` and `useModals()` open it too.
  * The hooks run once the new state has rendered. A promise they return holds `onOpened` and `onClosed` back until it settles.
- * `close` also runs, without any event, when an open modal is removed together with the part of the page it is in.
+ * They also run, without any event, when an open modal is hidden or removed together with the part of the page it is in, and
+ * when that is back.
  *
  * Focus, Esc, the scroll of the page and its place among other modals stay up to you: a native `<dialog>` brings most of that.
  * @example
@@ -98,26 +65,28 @@ export interface UseModalLifecycleReturn extends ModalContextValue {
  * ```
  */
 export function useModalLifecycle(props: ModalLifecycleProps, hooks: ModalLifecycleHooks): UseModalLifecycleReturn {
-  const given: ModalLifecycleProps = {}
-  const { afterRender, follow } = createRendering()
-  const transitions = createHookTransitions(hooks, afterRender)
-  const lifecycle = createLifecycle({ ...lifecycleConfig(given, afterRender), transitions })
-  const state = follow(lifecycle)
-  const isOpen = createMemo(() => state().open)
-  const context = contextOf(lifecycle)
-
-  connect(props, LIFECYCLE_PROPS, given, {
+  const { config, connect } = useCore(props, LIFECYCLE_PROPS)
+  const transitions = createHookTransitions(hooks, config.afterRender)
+  const lifecycle = createLifecycle({ ...config, transitions })
+  const marker = createMarker()
+  const { state, context } = connect({
+    ...lifecycle,
     mount() {
-      lifecycle.mount()
       transitions.mount()
+      lifecycle.mount()
     },
-    sync: lifecycle.sync,
+    suspend() {
+      transitions.hide()
+      lifecycle.suspend()
+    },
     unmount() {
       transitions.hide()
       lifecycle.unmount()
     },
-  })
+  }, { marker, place: () => marker()?.parentNode })
 
   const { setOpen, reportClosed, toggle } = lifecycle
-  return { ...context, isOpen, setOpen, reportClosed, toggle }
+  const modal = { ...context, isOpen: createMemo(() => state().open), setOpen, reportClosed, toggle }
+  markers.set(modal, marker)
+  return modal
 }
