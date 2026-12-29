@@ -21,7 +21,7 @@ With Tailwind CSS, declare the layer first: `@layer vfm;` above `@import "tailwi
 ## Declare a modal
 
 ```svelte
-<script lang='ts'>
+<script lang="ts">
   import { FinalModal } from '@final-modal/svelte'
 
   let open = $state(false)
@@ -29,8 +29,8 @@ With Tailwind CSS, declare the layer first: `@layer vfm;` above `@import "tailwi
 
 <button onclick={() => open = true}>Edit profile</button>
 
-<FinalModal bind:open class='center' contentClass='card' aria-labelledby='edit-profile'>
-  <h2 id='edit-profile'>Edit profile</h2>
+<FinalModal bind:open class="center" contentClass="card" aria-labelledby="edit-profile">
+  <h2 id="edit-profile">Edit profile</h2>
   <button onclick={() => open = false}>Done</button>
 </FinalModal>
 ```
@@ -57,13 +57,13 @@ Put `<ModalsContainer />` once at the root of the app. It renders the modals tha
 
 ```svelte
 <!-- DeleteFile.svelte -->
-<script lang='ts'>
+<script lang="ts">
   import { FinalModal } from '@final-modal/svelte'
 
   const { file, onDelete }: { file: string, onDelete: () => void } = $props()
 </script>
 
-<FinalModal class='center' contentClass='card' aria-label='Delete a file'>
+<FinalModal class="center" contentClass="card" aria-label="Delete a file">
   {#snippet children({ close })}
     <p>Delete {file}?</p>
     <button onclick={close}>Cancel</button>
@@ -74,7 +74,7 @@ Put `<ModalsContainer />` once at the root of the app. It renders the modals tha
 
 ```svelte
 <!-- FileMenu.svelte -->
-<script lang='ts'>
+<script lang="ts">
   import { useModal } from '@final-modal/svelte'
   import DeleteFile from './DeleteFile.svelte'
 

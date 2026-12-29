@@ -1,4 +1,4 @@
-<script lang='ts'>
+<script lang="ts">
   import type { Fixture } from '../../../shared/fixture'
   import { ModalsContainer } from '@final-modal/svelte'
   import { untrack } from 'svelte'
@@ -14,26 +14,26 @@
 </script>
 
 <main>
-  <button id='page-button' data-clicks={clicks} onclick={() => clicks++}>Page</button>
-  <input id='page-input'>
-  <button id='open-a' onclick={() => fixture.setShow('a', true)}>Open a</button>
-  <button id='open-d' onclick={() => fixture.setShow('d', true)}>Open d</button>
-  <button id='open-h' onclick={() => fixture.openHandle('h')}>Open h</button>
+  <button id="page-button" data-clicks={clicks} onclick={() => clicks++}>Page</button>
+  <input id="page-input">
+  <button id="open-a" onclick={() => fixture.setShow('a', true)}>Open a</button>
+  <button id="open-d" onclick={() => fixture.setShow('d', true)}>Open d</button>
+  <button id="open-h" onclick={() => fixture.openHandle('h')}>Open h</button>
   {#each ['scroller', 'relative'] as name (name)}
     <div id={name}>
       {#if place === name}
-        <NamedModal name='a' />
+        <NamedModal name="a" />
         {#if !inside}
-          <NamedModal name='b' />
+          <NamedModal name="b" />
         {/if}
       {/if}
-      <div class='filler'></div>
+      <div class="filler"></div>
     </div>
   {/each}
   {#if page.state.mounted.page}
     <PageModals />
   {/if}
-  <div class='tall'></div>
+  <div class="tall"></div>
 </main>
 {#if page.state.containers[0]}
   <ModalsContainer />

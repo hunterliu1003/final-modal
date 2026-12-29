@@ -1,4 +1,4 @@
-<script lang='ts'>
+<script lang="ts">
   import type { Name } from '../../../shared/fixture'
   import { useFixture } from './fixture'
   import NamedDialog from './NamedDialog.svelte'
@@ -13,8 +13,8 @@
 
 <Nodes nodes={fixture.content(name, text)} {close} />
 {#if name === 'a' && inside}
-  <NamedModal name='b' />
+  <NamedModal name="b" />
 {/if}
 {#if name === 'a' && dialogInside}
-  <NamedDialog name='d' />
+  <NamedDialog name="d" />
 {/if}

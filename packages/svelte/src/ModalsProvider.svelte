@@ -4,7 +4,7 @@ Keeps the modals opened below it apart from those of the rest of the app, and re
 it. A server also renders those that are open from the start. One that `useModal()` opens outside of a component belongs to
 the page: only a `ModalsContainer` outside of every provider renders it.
 -->
-<script lang='ts'>
+<script lang="ts">
   import type { Snippet } from 'svelte'
   import { createModals } from '@final-modal/core'
   import { BROWSER } from 'esm-env'

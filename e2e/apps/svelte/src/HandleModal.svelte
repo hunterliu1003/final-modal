@@ -1,4 +1,4 @@
-<script lang='ts'>
+<script lang="ts">
   import type { FinalModalProps } from '@final-modal/svelte'
   import type { Name } from '../../../shared/fixture'
   import { FinalModal } from '@final-modal/svelte'
@@ -8,7 +8,7 @@
 </script>
 
 {#snippet swipeBanner()}
-  <div id='banner'></div>
+  <div id="banner"></div>
 {/snippet}
 
 <FinalModal {...modal} swipeBanner={banner ? swipeBanner : undefined}>
