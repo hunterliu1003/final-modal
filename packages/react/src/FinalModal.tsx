@@ -127,7 +127,7 @@ export const FinalModal = forwardRef<HTMLDivElement, FinalModalProps>((props, re
   const root = (
     <div
       role="dialog"
-      aria-modal="true"
+      aria-modal={background === 'interactive' ? undefined : true}
       {...attributes}
       ref={setRoot}
       className={classNames(view.root.class, className)}

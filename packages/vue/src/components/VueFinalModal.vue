@@ -124,7 +124,7 @@ export default {
       :class="{ 'vfm--prevent-none': background === 'interactive' || state.leaving }"
       :style="{ zIndex }"
       role="dialog"
-      aria-modal="true"
+      :aria-modal="background === 'interactive' ? undefined : true"
     >
       <Transition v-if="!hideOverlay" v-bind="overlayTransition as object" v-on="overlayListeners">
         <VfmLayer
