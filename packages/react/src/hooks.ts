@@ -140,14 +140,15 @@ export function useStay(enter: () => void, leave: () => void) {
 
 /** Hands the element to the component and to the ref of its user. */
 export function useMergedRef<T>(own: (element: T | null) => void, ref: ForwardedRef<T>) {
-  const cleanup = useRef<void | (() => void)>(undefined)
+  const cleanup = useRef<unknown>(undefined)
   return useCallback((element: T | null) => {
     own(element)
     if (typeof ref !== 'function') {
       if (ref)
         ref.current = element
     }
-    else if (!element && cleanup.current) {
+    /** Like React, which takes `el => node = el` for one without a cleanup. */
+    else if (!element && typeof cleanup.current === 'function') {
       cleanup.current()
       cleanup.current = undefined
     }
