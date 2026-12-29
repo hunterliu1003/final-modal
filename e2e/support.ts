@@ -22,6 +22,7 @@ interface WindowFixture extends Omit<Manager, 'handles'> {
   mount: (name: Name | 'page', value: boolean) => void
   hide: (hidden: boolean) => void
   mountContainer: (index: 0 | 1, value: boolean) => void
+  trapFocus: () => { deactivate: () => void }
   lockCount: (selector: string) => number
 }
 

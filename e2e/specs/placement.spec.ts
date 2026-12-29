@@ -227,6 +227,26 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await app.expectLocked(false)
   })
 
+  test('a modal that is added to it open waits until it is back', async ({ app, page }) => {
+    await app.goto({ hideable: true })
+    await page.evaluate(() => fixture.mount('a', false))
+    await page.evaluate(() => fixture.hide(true))
+    await page.evaluate(() => {
+      fixture.setShow('a', true)
+      fixture.mount('a', true)
+    })
+    await page.click('#page-button')
+    await expect(page.locator('#page-button')).toHaveAttribute('data-clicks', '1')
+    await expect(app.root('a')).toBeHidden()
+    await app.expectLocked(false)
+    expect(await app.log()).not.toContain('a:opened')
+    await page.evaluate(() => fixture.hide(false))
+    await app.expectEvent('a', 'opened')
+    await expect(app.content('a')).toBeVisible()
+    await app.expectLocked()
+    await app.expectFocus('content of a')
+  })
+
   const orders: [title: string, below: 'a' | 'b', top: 'a' | 'b', config: Config][] = [
     ['opened in the order of their declaration', 'a', 'b', {}],
     ['opened against the order of their declaration', 'b', 'a', {}],
