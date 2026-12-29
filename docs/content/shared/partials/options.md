@@ -80,7 +80,7 @@ Gives the z-index of the modal. `index` is its place among the open modals of th
 
 ### swipeToClose
 
-Close the modal by swiping it in this direction. The content follows the finger or the mouse, and closes when it is let go far enough out, or quickly. Otherwise it goes back to its place. What can scroll in the content scrolls first. [Your styles can follow it](/get-started/guide/styling#the-overlay).
+Close the modal by swiping it in this direction. The content follows the finger or the mouse, and closes when it is let go far enough out, or quickly. Otherwise it goes back to its place. What can scroll in the content scrolls first. [Your styles can follow it](/get-started/guide/styling#the-overlay). It moves with `transform`, so [put it in its place with something else](/get-started/guide/styling#transitions).
 
 - Type: `'none' | 'up' | 'right' | 'down' | 'left'`
 - Default: `'none'`
