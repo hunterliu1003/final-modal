@@ -5,10 +5,13 @@
   import HandleModal from './HandleModal.svelte'
   import NamedDialog from './NamedDialog.svelte'
   import NamedModal from './NamedModal.svelte'
+  import Nodes from './Nodes.svelte'
+  import OwnDialog from './OwnDialog.svelte'
 
   const page = useFixture()
   const { fixture } = page
   const { place, inside, dialogInside } = fixture.config
+  const own = fixture.events('l')
 
   function createHandle(name: 'h' | 'k') {
     const events = fixture.events(name)
@@ -46,3 +49,15 @@
   <NamedDialog name='d' />
 {/if}
 <NamedDialog name='e' />
+<OwnDialog
+  open={page.state.shows.l}
+  onOpenChange={own.change}
+  onBeforeOpen={own.beforeOpen}
+  onOpened={own.opened}
+  onBeforeClose={own.beforeClose}
+  onClosed={own.closed}
+>
+  {#snippet children({ close })}
+    <Nodes nodes={fixture.content('l')} {close} />
+  {/snippet}
+</OwnDialog>
