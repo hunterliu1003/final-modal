@@ -185,7 +185,8 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
         return
       rememberFor(root)
       waiting = true
-      requestAnimationFrame(activate)
+      /** After the timer in which a modal that closed in the same moment gives the focus back: focus-trap 8 drops that once the next trap has started. */
+      requestAnimationFrame(() => setTimeout(activate))
     },
     blur() {
       /** What has the focus before the trap starts gives it back like any other: an input with `autofocus`, or what another modal gave it back to. */
