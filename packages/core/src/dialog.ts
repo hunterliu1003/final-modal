@@ -1,7 +1,8 @@
 import type { LifecycleConfig, LifecycleState, ModalParent } from './lifecycle'
-import type { Opener, StackEntry } from './page'
+import type { StackEntry } from './page'
 import type { ModalToggle } from './types'
-import { findOpener } from './focus'
+import { contains, getActiveElement } from './dom'
+import { findOpener, returnTarget } from './focus'
 import { createHookTransitions, createLifecycle } from './lifecycle'
 import { getPage } from './page'
 import { createScrollHold } from './scroll'
@@ -57,7 +58,7 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     transitions: {
       open(done) {
         if (!server)
-          opener = findOpener(element) ?? opener
+          entry.opener = findOpener(element) ?? entry.opener
         takePlace()
         hooks.open(done)
       },
@@ -95,8 +96,6 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
   }
   const scroll = createScrollHold(() => undefined)
   let element: HTMLDialogElement | undefined
-  /** The browser gives the focus back to it, but a modal opened from this dialog can close after it. */
-  let opener: Opener | undefined
   /** Shown and not closed by this one: a `close` event that comes later, when it opens again, is about the last time. */
   let showing = false
   let hidden = false
@@ -134,14 +133,14 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     if (goesUp && el.open) {
       silent++
       el.close()
-      const from = opener?.element as HTMLElement | undefined
+      const from = entry.opener?.element as HTMLElement | undefined
       /** The browser gives the focus back to what has it now, and the dialog lost it when it was moved. */
       from?.focus({ preventScroll: true })
     }
     if (!el.open)
       isModal() ? el.showModal() : el.show()
-    if (opener)
-      getPage().openers.set(el, opener)
+    if (entry.opener)
+      getPage().openers.set(el, entry.opener)
     if (isModal())
       dialogsChanged(dialogs => moveToLast(dialogs, el))
     if (options().lockScroll)
@@ -159,12 +158,25 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
   }
 
   function conceal() {
+    const wasShowing = showing
     showing = false
     moves?.disconnect()
     moves = undefined
     if (element?.open)
       element.close()
     dialogsChanged(dialogs => removeFrom(dialogs, element))
+    if (wasShowing)
+      giveFocusBack()
+  }
+
+  /** The browser does so itself, but not when the dialog has left the page, and not to a button that a click did not focus, as in Safari. */
+  function giveFocusBack() {
+    const focused = getActiveElement()
+    if (!(contains(element, focused) || (isModal() && (!focused || focused === document.body))))
+      return
+    const target = returnTarget(entry)
+    if (target)
+      target.focus({ preventScroll: true })
   }
 
   async function hide() {

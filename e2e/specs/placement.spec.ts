@@ -29,8 +29,10 @@ test.describe('where a modal is rendered', () => {
     await app.expectFocus('content of a')
     await app.setProps('a', { appendTo: '#scroller' })
     await expect(page.locator('#scroller > #a')).toBeVisible()
+    const hasFocus = () => page.evaluate(() => !!document.activeElement!.closest('#a'))
+    await expect.poll(hasFocus).toBe(true)
     await page.focus('#page-input')
-    await expect.poll(() => page.evaluate(() => !!document.activeElement!.closest('#a'))).toBe(true)
+    await expect.poll(hasFocus).toBe(true)
     await page.focus('#a .vfm__content')
     for (const where of ['a-open-b', 'a-input', 'a-close', 'content of a']) {
       await page.keyboard.press('Tab')
