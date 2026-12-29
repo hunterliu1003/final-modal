@@ -1,6 +1,7 @@
-import type { Options as FocusTrapOptions } from 'focus-trap'
+import type { Options } from 'focus-trap'
 
-export type { FocusTrapOptions }
+/** An interface of its own, because generated declarations name the package of an interface: this one, and not focus-trap, which the platform packages do not depend on. */
+export interface FocusTrapOptions extends Options {}
 
 export type ModalId = number | string | symbol
 
