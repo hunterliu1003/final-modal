@@ -15,7 +15,6 @@
   --danger: light-dark(#a3231f, #ff938a);
   --scrim: light-dark(rgb(30 24 17 / .42), rgb(0 0 0 / .62));
 
-  --radius: 1rem;
   --shadow: 0 0 0 1px var(--line), 0 2px 6px rgb(0 0 0 / .08), 0 24px 60px -12px rgb(0 0 0 / .35);
   --ease: cubic-bezier(.2, .9, .25, 1);
   /** For what leaves the screen: from the start, about as fast as the finger that sent it away. */

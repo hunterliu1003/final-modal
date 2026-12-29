@@ -1,4 +1,7 @@
-/** Writes examples/shared/src/icons.css from Lucide: icons as masks work in every framework without a component. */
+/**
+ * Writes examples/shared/src/icons.css from Lucide: icons as masks work in every framework without a component.
+ * `node scripts/example-icons.mjs <the icons folder of lucide-static> [names of further icons]`
+ */
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
