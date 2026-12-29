@@ -4,10 +4,10 @@ import type { ModalLifecycleProps } from './lifecycle'
 import type { ModalChildren } from './modals'
 import { createModal, createTransitions, getModalView, isClipped } from '@final-modal/core'
 import { isServer, Portal } from '@solidjs/web'
-import { children, createEffect, createMemo, createSignal, flush, isHydrating, merge, omit, onCleanup, Show } from 'solid-js'
+import { children, createEffect, createMemo, createSignal, flush, isHydrating, merge, omit, onCleanup, Show, untrack } from 'solid-js'
 import { LIFECYCLE_PROPS, lifecycleConfig, useEntry } from './lifecycle'
 import { contextOf, ModalContent, ParentContext } from './modals'
-import { connect, createRendering, untracked, watchPlace } from './rendering'
+import { connect, createRendering, watchPlace } from './rendering'
 
 export interface FinalModalProps extends ModalLifecycleProps, ViewOptions, Omit<ComponentProps<'div'>, 'children' | 'class' | 'style'> {
   children?: ModalChildren
@@ -38,28 +38,32 @@ export interface FinalModalProps extends ModalLifecycleProps, ViewOptions, Omit<
   onClickOutside?: (() => void) | undefined
 }
 
+const MODAL_PROPS = [
+  ...LIFECYCLE_PROPS,
+  'onClickOutside',
+  'hideOverlay',
+  'overlayBehavior',
+  'clickToClose',
+  'escToClose',
+  'background',
+  'focusTrap',
+  'lockScroll',
+  'reserveScrollBarGap',
+  'zIndexFn',
+  'swipeToClose',
+  'threshold',
+  'showSwipeBanner',
+  'preventNavigationGestures',
+  'appendTo',
+  'keepMounted',
+  'contentTransition',
+  'overlayTransition',
+] as const
+
 export function FinalModal(props: FinalModalProps): JSX.Element {
   const attributes = omit(
     props,
-    ...LIFECYCLE_PROPS,
-    'onClickOutside',
-    'hideOverlay',
-    'overlayBehavior',
-    'clickToClose',
-    'escToClose',
-    'background',
-    'focusTrap',
-    'lockScroll',
-    'reserveScrollBarGap',
-    'zIndexFn',
-    'swipeToClose',
-    'threshold',
-    'showSwipeBanner',
-    'preventNavigationGestures',
-    'appendTo',
-    'keepMounted',
-    'contentTransition',
-    'overlayTransition',
+    ...MODAL_PROPS,
     'contentClass',
     'contentStyle',
     'overlayClass',
@@ -71,7 +75,7 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
     'ref',
   )
 
-  const given = untracked(props)
+  const given: FinalModalProps = {}
   const { afterRender, follow } = createRendering()
   const { events, ...config } = lifecycleConfig(given, afterRender)
   const modal = createModal({
@@ -85,12 +89,18 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
     topLayer: root => !place() && isClipped(root),
   })
 
+  const isFromServer = () => isServer || isHydrating()
   /** A server cannot render into a portal. What it rendered moves there once it is hydrated. */
-  const hydrating = isServer || isHydrating()
-  const [inPlace, setInPlace] = createSignal(hydrating)
-  const initial = hydrating ? modal.getInitial() : modal.get()
+  const [inPlace, setInPlace] = createSignal(isFromServer())
+  const initial = createMemo(() => untrack(() => {
+    if (!isFromServer())
+      return modal.get()
+    given.open = props.open
+    given.defaultOpen = props.defaultOpen
+    return modal.getInitial()
+  }))
   const state = follow(modal, initial)
-  const context = contextOf(modal, initial.status)
+  const context = contextOf(modal, () => initial().status)
 
   const entry = useEntry(props)
   const options = merge(props, {
@@ -105,9 +115,9 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
   const target = createMemo(() => mounted() && !inPlace() && props.appendTo !== false ? targetOf(props.appendTo) : undefined)
   const place = createMemo(() => target() && (state().coveringDialog ?? target()))
 
-  connect({
+  connect(props, MODAL_PROPS, given, {
     mount() {
-      const rendered = hydrating && initial.visible
+      const rendered = initial().visible
       if (rendered && !isLoading(root() as Element)) {
         const restore = saveState(root() as Element)
         setInPlace(false)
@@ -118,7 +128,7 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
     },
     sync: modal.sync,
     unmount: modal.unmount,
-  }, () => [props.open, props.modalId, props.lockScroll])
+  })
 
   createEffect(() => state().visible, (visible) => {
     if (!visible)

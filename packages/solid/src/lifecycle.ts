@@ -2,9 +2,9 @@ import type { AfterRender, LifecycleConfig, ModalId, ModalLifecycleHooks, ModalT
 import type { Accessor } from 'solid-js'
 import type { ModalContextValue } from './modals'
 import { createHookTransitions, createLifecycle } from '@final-modal/core'
-import { createMemo, useContext } from 'solid-js'
+import { createMemo, untrack, useContext } from 'solid-js'
 import { contextOf, EntryContext, ParentContext, useAppModals } from './modals'
-import { connect, createRendering, untracked } from './rendering'
+import { connect, createRendering } from './rendering'
 
 /** What every modal component takes, also one of your own. */
 export interface ModalLifecycleProps {
@@ -37,29 +37,30 @@ export function useEntry(props: ModalLifecycleProps) {
   return () => props.open === undefined ? entry : null
 }
 
-/** `given` are the props as `untracked()`. */
+/** `given` are the props as `connect()` hands them over. */
 export function lifecycleConfig(given: ModalLifecycleProps, afterRender: AfterRender): Omit<LifecycleConfig, 'transitions'> {
   const entry = useEntry(given)
 
   return {
     owner: () => given.open,
-    defaultOpen: given.defaultOpen,
+    defaultOpen: () => given.defaultOpen,
     controlled: true,
     modals: useAppModals(),
     id: () => given.modalId,
     handle: () => entry()?.handle,
     parent: useContext(ParentContext) ?? undefined,
     afterRender,
+    /** Solid warns about what a listener reads when an effect opens the modal. */
     events: {
       openChange(open, bounced) {
         /** A change that was stopped only concerns an owner that already made it. */
         if (!bounced || given.open === !open)
-          given.onOpenChange?.(open)
+          untrack(() => given.onOpenChange?.(open))
       },
-      beforeOpen: event => given.onBeforeOpen?.(event),
-      opened: () => given.onOpened?.(),
-      beforeClose: event => given.onBeforeClose?.(event),
-      closed: () => given.onClosed?.(),
+      beforeOpen: event => untrack(() => given.onBeforeOpen?.(event)),
+      opened: () => untrack(() => given.onOpened?.()),
+      beforeClose: event => untrack(() => given.onBeforeClose?.(event)),
+      closed: () => untrack(() => given.onClosed?.()),
     },
   }
 }
@@ -97,14 +98,15 @@ export interface UseModalLifecycleReturn extends ModalContextValue {
  * ```
  */
 export function useModalLifecycle(props: ModalLifecycleProps, hooks: ModalLifecycleHooks): UseModalLifecycleReturn {
+  const given: ModalLifecycleProps = {}
   const { afterRender, follow } = createRendering()
   const transitions = createHookTransitions(hooks, afterRender)
-  const lifecycle = createLifecycle({ ...lifecycleConfig(untracked(props), afterRender), transitions })
+  const lifecycle = createLifecycle({ ...lifecycleConfig(given, afterRender), transitions })
   const state = follow(lifecycle)
   const isOpen = createMemo(() => state().open)
   const context = contextOf(lifecycle)
 
-  connect({
+  connect(props, LIFECYCLE_PROPS, given, {
     mount() {
       lifecycle.mount()
       transitions.mount()
@@ -114,7 +116,7 @@ export function useModalLifecycle(props: ModalLifecycleProps, hooks: ModalLifecy
       transitions.hide()
       lifecycle.unmount()
     },
-  }, () => [props.open, props.modalId])
+  })
 
   const { setOpen, reportClosed, toggle } = lifecycle
   return { ...context, isOpen, setOpen, reportClosed, toggle }

@@ -1,6 +1,6 @@
 import type { AfterRender } from '@final-modal/core'
 import type { Accessor } from 'solid-js'
-import { createEffect, createMemo, createSignal, getOwner, onCleanup, onFlush, onSettled, runWithOwner, untrack } from 'solid-js'
+import { createEffect, createMemo, createRenderEffect, createSignal, getOwner, onCleanup, onFlush, runWithOwner } from 'solid-js'
 
 interface Source<T> {
   get: () => T
@@ -15,9 +15,9 @@ export function inOwnUpdate(run: () => void) {
   runWithOwner(null, () => onFlush(run))
 }
 
-/** Something of core as a signal. */
-export function createSource<T>({ get, subscribe }: Source<T>, initial = get()): Accessor<T> {
-  const [value, setValue] = createSignal<T>(initial as never)
+/** Something of core as a signal, which has the `initial` value until core tells of a change. */
+export function createSource<T>({ get, subscribe }: Source<T>, initial = get): Accessor<T> {
+  const [value, setValue] = createSignal(() => initial())
   const stop = subscribe(() => inOwnUpdate(() => setValue(get)))
   if (getOwner())
     onCleanup(stop)
@@ -48,8 +48,8 @@ export function createRendering() {
     render()
   }
 
-  function follow<T>({ get, subscribe }: Source<T>, initial = get()): Accessor<T> {
-    const [state, setState] = createSignal<T>(initial as never)
+  function follow<T>({ get, subscribe }: Source<T>, initial = get): Accessor<T> {
+    const [state, setState] = createSignal(() => initial())
     const [due, setDue] = createSignal(0)
     write = () => {
       setState(get)
@@ -72,11 +72,26 @@ interface Connected {
   unmount: () => void
 }
 
-/** Ties something from core to the component: `sync` runs after each change of what `follows` reads. */
-export function connect({ mount, sync, unmount }: Connected, follows: () => unknown) {
+/**
+ * Hands the props to core as they were rendered last, and tells it of each change. One that still loads holds the modal back,
+ * as it would an element with that attribute: nothing can wait where core itself would read them.
+ */
+export function connect<Props extends object>(props: Props, names: readonly (keyof Props)[], given: Props, { mount, sync, unmount }: Connected) {
+  let mounted = false
   let gone = false
-  onSettled(() => inOwnUpdate(() => gone || mount()))
-  createEffect(follows, () => inOwnUpdate(sync), { defer: true })
+  createRenderEffect(() => names.map(name => props[name]), (values) => {
+    names.forEach((name, i) => {
+      given[name] = values[i]!
+    })
+    inOwnUpdate(() => {
+      if (gone)
+        return
+      sync()
+      if (!mounted)
+        mount()
+      mounted = true
+    })
+  }, { schedule: true })
   onCleanup(() => {
     gone = true
     unmount()
@@ -109,16 +124,5 @@ export function watchPlace(place: () => Node | undefined, shown: () => boolean, 
     for (const root of [document, node.getRootNode()])
       observer.observe(root, { childList: true, subtree: true })
     return () => observer.disconnect()
-  })
-}
-
-/** Props for core: it reads them, and calls the listeners among them, also in an effect, where Solid warns about a read that nothing follows. */
-export function untracked<T extends object>(props: T): T {
-  /** Not around the props themselves: the engine compares what a proxy gives with its target, which reads them once more. */
-  return new Proxy({} as T, {
-    get(_, name) {
-      const value: unknown = untrack(() => props[name as keyof T])
-      return typeof value === 'function' ? (...args: unknown[]) => untrack(() => value(...args)) : value
-    },
   })
 }

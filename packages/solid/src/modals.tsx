@@ -54,7 +54,7 @@ export function useModals(): UseModalsReturn {
       return modals.subscribe(listener)
     },
     /** Empty on a server: a part of the page can hydrate long after others, once a modal has opened. */
-  }, hydrating ? [] : undefined)
+  }, hydrating ? () => [] : undefined)
   const { open, close, toggle, closeAll } = modals
   return { open, close, toggle, closeAll, opened: () => opened().map(modal => modal.id()) }
 }
@@ -69,7 +69,7 @@ export interface ModalContextValue {
 }
 
 /** Both apart from the update of the modal itself or of the page: what loads there or in the content would hold the others back. */
-export function contextOf({ get, subscribe, toggle }: ContextSource, initial = get().status): ModalContextValue {
+export function contextOf({ get, subscribe, toggle }: ContextSource, initial?: Accessor<ModalStatus>): ModalContextValue {
   return {
     close: () => inOwnUpdate(() => toggle(false)),
     status: createSource({ get: () => get().status, subscribe }, initial),
