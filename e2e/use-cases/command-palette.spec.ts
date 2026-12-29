@@ -95,6 +95,8 @@ test('works by touch', { tag: '@phone' }, async ({ page }) => {
 
   await page.getByRole('button', { name: 'Search the collection' }).tap()
   await palette(page).getByRole('option', { name: 'Theme' }).tap()
+  await palette(page).getByRole('button', { name: 'Back from Theme' }).tap()
+  await palette(page).getByRole('option', { name: 'Theme' }).tap()
   await expect(page.getByRole('combobox')).toBeFocused()
   await palette(page).getByRole('option', { name: 'Dark' }).tap()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
