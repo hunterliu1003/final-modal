@@ -9,7 +9,7 @@ import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { getPage } from './page'
 import { createScrollHold } from './scroll'
-import { findPressed, leaveStack, pushToStack, removeFromStack, showTopOverlay } from './stack'
+import { findPressed, isUnderUntrapped, leaveStack, pushToStack, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
 import { createSwipe } from './swipe'
 import { enterTopLayer, isAboveTopLayer, leaveTopLayer } from './topLayer'
@@ -150,9 +150,11 @@ export function createModal(config: ModalConfig): Modal {
     element: () => elements.root,
     overlay: () => options().hideOverlay ? 'none' : options().overlayBehavior ?? 'auto',
     trapsFocus: () => options().focusTrap !== false,
+    covers: () => options().background !== 'interactive',
     setIndex: index => store.set({ index }),
     setOverlayVisible,
     dialogsChanged,
+    stackChanged: () => focus.setCovered(isCovered()),
   }
 
   const focus = createFocus({ root: () => elements.root, content: () => elements.content, focusTrap: () => options().focusTrap })
@@ -343,7 +345,7 @@ export function createModal(config: ModalConfig): Modal {
   /** A dialog that does not hold this modal makes it inert. */
   function isCovered() {
     const dialog = getPage().dialogs.at(-1)
-    return !!dialog && !!elements.root && !contains(dialog, elements.root)
+    return isUnderUntrapped(stack, entry) || (!!dialog && !!elements.root && !contains(dialog, elements.root))
   }
 
   function dialogsChanged() {

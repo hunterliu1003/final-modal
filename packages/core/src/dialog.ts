@@ -53,6 +53,7 @@ export function createDialog({ element, options, afterRender, registry, ...confi
     element,
     overlay: () => 'none',
     trapsFocus: () => options().modal ?? true,
+    covers: () => options().modal ?? true,
     setIndex: noop,
     setOverlayVisible: noop,
   }

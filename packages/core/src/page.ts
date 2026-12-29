@@ -8,10 +8,14 @@ export interface StackEntry {
   overlay: () => 'auto' | 'persist' | 'none'
   /** Whether the keyboard cannot reach the modals below it. */
   trapsFocus: () => boolean
+  /** Whether nothing below it can be used, also when it leaves the focus alone. */
+  covers: () => boolean
   setIndex: (index: number) => void
   setOverlayVisible: (visible: boolean) => void
   /** A modal `<dialog>` opened or closed: it makes everything outside it inert. */
   dialogsChanged?: () => void
+  /** A modal opened, started to leave or went away. */
+  stackChanged?: () => void
 }
 
 /** What a modal opened from, and the root of the modal that was in. */

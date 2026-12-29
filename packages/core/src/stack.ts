@@ -11,29 +11,42 @@ function reindex(stack: ModalStack) {
   stack.opened.filter(isOnPage).forEach((entry, index) => entry.setIndex(index))
 }
 
+function changed(stack: ModalStack) {
+  stack.opened.forEach(entry => entry.stackChanged?.())
+}
+
+/** Whether a modal on top of this one takes the keyboard from it without a trap of its own, which would pause the trap of this one. */
+export function isUnderUntrapped(stack: ModalStack, entry: StackEntry) {
+  const index = stack.active.indexOf(entry)
+  return index !== -1 && stack.active.slice(index + 1).some(above => above.covers() && !above.trapsFocus())
+}
+
 /** Puts a modal that opens on top of the others. */
 export function pushToStack(stack: ModalStack, entry: StackEntry) {
   moveToLast(stack.opened, entry)
   moveToLast(stack.active, entry)
   reindex(stack)
+  changed(stack)
 }
 
 /** A modal that leaves keeps its place until its transition ends, but gives Esc and the overlay back to the one below right away. */
 export function leaveStack(stack: ModalStack, entry: StackEntry) {
   removeFrom(stack.active, entry)
+  changed(stack)
 }
 
 export function removeFromStack(stack: ModalStack, entry: StackEntry) {
   removeFrom(stack.opened, entry)
   removeFrom(stack.active, entry)
   reindex(stack)
+  changed(stack)
 }
 
 /** The modal a key belongs to: the topmost one it was pressed in, unless one above it holds the focus. */
 export function findPressed(stack: ModalStack, event: Event): StackEntry | undefined {
   const path = event.composedPath()
   return stack.active.filter(isOnPage).reverse().find((entry, index, entries) =>
-    path.includes(entry.element()!) && !entries.slice(0, index).some(above => above.trapsFocus()))
+    path.includes(entry.element()!) && !entries.slice(0, index).some(above => above.trapsFocus() || above.covers()))
 }
 
 /** The root of the modal an element is in. */
