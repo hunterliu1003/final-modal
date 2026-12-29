@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const { app, name, entry, height = 480, title, bordered } = defineProps<{
   app: string
-  name: string
+  /** Which one of the app. Without it, the app is the example. */
+  name?: string
   /** The file that StackBlitz opens. */
   entry: string
   height?: number | string
@@ -14,8 +15,9 @@ const colorMode = useColorMode()
 const ready = ref(false)
 const narrow = ref(false)
 
-const src = `/examples/${app}/?example=${name}`
-const stackblitz = `https://stackblitz.com/github/hunterliu1003/final-modal/tree/master/examples/${app}?file=${encodeURIComponent(entry)}&initialPath=${encodeURIComponent(`/?example=${name}`)}`
+const path = name ? `/?example=${name}` : '/'
+const src = `/examples/${app}${path}`
+const stackblitz = `https://stackblitz.com/github/hunterliu1003/final-modal/tree/master/examples/${app}?file=${encodeURIComponent(entry)}&initialPath=${encodeURIComponent(path)}`
 
 function syncTheme() {
   frame.value!.contentDocument!.documentElement.dataset.theme = colorMode.value
@@ -39,7 +41,7 @@ watch(() => colorMode.value, syncTheme)
       <iframe
         ref="frame"
         :src="src"
-        :title="title ?? `The example ${name.replaceAll('-', ' ')}, running`"
+        :title="title ?? `The example ${(name ?? app).replaceAll('-', ' ')}, running`"
         :height="height"
         loading="lazy"
         class="mx-auto w-full transition-[max-width,opacity] duration-300 motion-reduce:transition-none"

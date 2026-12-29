@@ -2,7 +2,7 @@ import type { Platform } from '../../sites'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { site } from '../../site'
-import { exampleOf } from './examples'
+import { appOf, exampleOf } from './examples'
 import { namesOf } from './names'
 
 const CONTENT = path.resolve(import.meta.dirname, '../../content')
@@ -13,6 +13,7 @@ const CONTENT = path.resolve(import.meta.dirname, '../../content')
  * - `<!-- only vue react -->` or `<!-- except web -->`, up to `<!-- /only -->` or `<!-- /except -->`
  * - `$[modal]`, a name of names.ts
  * - `<!-- example confirm-modal -->`, the running example and its source
+ * - `<!-- app astro -->`, the same for an example that is an app of its own
  */
 export function compose(body: string): string {
   return body
@@ -20,7 +21,8 @@ export function compose(body: string): string {
     .replace(/<!-- (only|except) ([a-z ]+) -->\n?([\s\S]*?)<!-- \/\1 -->\n?/g, (_, kind, sites, text) =>
       sites.split(' ').includes(site) === (kind === 'only') ? text : '')
     .replace(/\$\[(\w+)\]/g, (_, name) => nameOf(name))
-    .replace(/^<!-- example (\S+)(.*) -->$/gm, (_, name, attributes) => example(name, attributes.trim()))
+    .replace(/^<!-- example (\S+)((?: \S+)*) -->$/gm, (_, name, attributes) => example(name, attributes.trim()))
+    .replace(/^<!-- app (\S+)((?: \S+)*) -->$/gm, (_, name, attributes) => app(name, attributes.trim()))
 }
 
 function nameOf(name: string) {
@@ -30,11 +32,30 @@ function nameOf(name: string) {
   return names[name]
 }
 
+interface File {
+  name: string
+  language: string
+  code: string
+}
+
+function codeOf(files: File[]) {
+  return files.map(({ name, language, code }) => [`\`\`\`\`${language} [${name}]`, code, '````'].join('\n')).join('\n\n')
+}
+
+function withTree(frame: string, entry: string, files: File[]) {
+  return `::${frame}\n::\n\n::code-tree{default-value="${entry}"}\n${codeOf(files)}\n::`
+}
+
+function app(name: string, attributes: string) {
+  const { entry, files } = appOf(name)
+  return withTree(`example-frame{app="${name}" entry="${entry}" ${attributes} bordered}`, entry, files)
+}
+
 function example(name: string, attributes: string) {
   const { app, entry, isUseCase, files } = exampleOf(site as Platform, name)
-  const code = files.map(({ name, short, language, code }) => [`\`\`\`\`${language} [${isUseCase ? name : short}]`, code, '````'].join('\n')).join('\n\n')
-  const frame = (more = '') => `example-frame{app="${app}" name="${name}" entry="${entry}" ${attributes} ${more}}`
-  return isUseCase
-    ? `::${frame('bordered')}\n::\n\n::code-tree{default-value="${entry}"}\n${code}\n::`
-    : `::code-preview{:ui='{"preview":"p-0 overflow-hidden"}'}\n  :::${frame()}\n  :::\n\n#code\n  :::code-group\n${code}\n  :::\n::`
+  const frame = `example-frame{app="${app}" name="${name}" entry="${entry}" ${attributes}`
+  if (isUseCase)
+    return withTree(`${frame} bordered}`, entry, files)
+  const code = codeOf(files.map(({ short, ...file }) => ({ ...file, name: short })))
+  return `::code-preview{:ui='{"preview":"p-0 overflow-hidden"}'}\n  :::${frame}}\n  :::\n\n#code\n  :::code-group\n${code}\n  :::\n::`
 }

@@ -8,5 +8,9 @@ const root = path.resolve(import.meta.dirname, '..')
 for (const name of process.argv.slice(2)) {
   const example = path.join(root, 'examples', name)
   execFileSync(process.execPath, [path.join(import.meta.dirname, 'link-example.mjs'), name], { stdio: 'inherit' })
-  execFileSync('npx', ['vite', 'build', '--outDir', path.join(root, 'docs/public/examples', name), '--emptyOutDir'], { cwd: example, stdio: 'inherit' })
+  const outDir = path.join(root, 'docs/public/examples', name)
+  const build = name === 'astro'
+    ? ['astro', 'build', '--base', `/examples/${name}/`, '--outDir', outDir]
+    : ['vite', 'build', '--outDir', outDir, '--emptyOutDir']
+  execFileSync('npx', build, { cwd: example, stdio: 'inherit' })
 }

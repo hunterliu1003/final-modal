@@ -30,6 +30,24 @@ function filesFrom(entry: string) {
   return files
 }
 
+/** Examples that are one page of an app: what the app loads by itself. */
+const APPS: Record<string, string[]> = {
+  astro: ['src/pages/index.astro', 'src/vue.ts', 'astro.config.mjs'],
+}
+
+export function appOf(name: string) {
+  const app = path.join(EXAMPLES, name)
+  const roots = APPS[name]!
+  return {
+    entry: roots[0]!,
+    files: [...new Set(roots.flatMap(root => filesFrom(path.join(app, root))))].map(file => read(app, file)),
+  }
+}
+
+function read(app: string, file: string) {
+  return { name: path.relative(app, file), language: path.extname(file).slice(1), code: readFileSync(file, 'utf8').trimEnd() }
+}
+
 export function exampleOf(platform: Platform, name: string) {
   const app = path.join(EXAMPLES, platform)
   const folder = ['basics', 'use-cases'].find(folder => existsSync(path.join(app, 'src', folder, name)))
@@ -46,10 +64,8 @@ export function exampleOf(platform: Platform, name: string) {
     entry: path.relative(app, entry),
     isUseCase: folder === 'use-cases',
     files: [...filesFrom(entry), theme].map(file => ({
-      name: path.relative(app, file),
+      ...read(app, file),
       short: file === theme ? 'theme.css' : path.relative(root, file),
-      language: path.extname(file).slice(1),
-      code: readFileSync(file, 'utf8').trimEnd(),
     })),
   }
 }

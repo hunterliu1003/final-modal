@@ -12,5 +12,15 @@ export default defineAppConfig({
       primary: 'emerald',
       neutral: 'stone',
     },
+    prose: {
+      codeIcon: {
+        astro: 'i-simple-icons-astro',
+      },
+      codeTree: {
+        slots: {
+          content: 'max-lg:max-h-112',
+        },
+      },
+    },
   },
 })
