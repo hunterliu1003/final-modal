@@ -35,6 +35,16 @@ test.describe('overlays', () => {
     await app.expectEvent('b', 'beforeClose')
   })
 
+  test('a modal gets its overlay back when it was set to persist while another one covered it', async ({ app }) => {
+    await app.goto()
+    await app.open('a')
+    await app.open('b')
+    await expect(app.overlay('a')).toBeHidden()
+    await app.setProps('a', { overlayBehavior: 'persist' })
+    await app.close('b')
+    await expect(app.overlay('a')).toBeVisible()
+  })
+
   test('a native dialog takes a place in the stack, and leaves the overlays alone', async ({ app }) => {
     await app.goto()
     await app.open('a')
