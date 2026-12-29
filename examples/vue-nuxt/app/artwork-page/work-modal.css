@@ -9,7 +9,6 @@
 
 .work-modal__overlay { background: var(--scrim); }
 
-/** It scrolls as a whole, and is a tab stop for the keys that do so. */
 .work-modal__content {
   position: relative;
   container: work-modal / size;
