@@ -10,3 +10,6 @@ dist
 
 # The example apps, built by scripts/build-examples.mjs
 public/examples
+
+# What nuxi generate writes for Vercel
+.vercel

@@ -31,6 +31,16 @@ export default defineNuxtConfig({
       },
     },
   },
+  icon: {
+    /** An icon that comes too late is missing in the static page. */
+    fetchTimeout: 20_000,
+  },
+  nitro: {
+    prerender: {
+      /** Apps of their own, which are built already. */
+      ignore: ['/examples/'],
+    },
+  },
   components: [
     {
       path: '~/components/content',
