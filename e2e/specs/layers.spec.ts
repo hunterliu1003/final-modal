@@ -35,6 +35,18 @@ test.describe('overlays', () => {
     await app.expectEvent('b', 'beforeClose')
   })
 
+  test('a covered modal shows its overlay as soon as it is set to persist, and hides it when that is over', async ({ app }) => {
+    await app.goto()
+    await app.open('a')
+    await app.open('b')
+    await expect(app.overlay('a')).toBeHidden()
+    await app.setProps('a', { overlayBehavior: 'persist' })
+    await expect(app.overlay('a')).toBeVisible()
+    await app.setProps('a', { overlayBehavior: 'auto' })
+    await expect(app.overlay('a')).toBeHidden()
+    await expect(app.overlay('b')).toBeVisible()
+  })
+
   test('a native dialog takes a place in the stack, and leaves the overlays alone', async ({ app }) => {
     await app.goto()
     await app.open('a')
@@ -110,6 +122,13 @@ test.describe('the root and its layers', () => {
     await expect(app.overlay('a')).toContainClass('my-overlay')
     await expect(app.overlay('a')).toHaveCSS('color', 'rgb(0, 0, 255)')
     await expect(app.overlay('a')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  test('a role of your own replaces the one of a dialog', async ({ app }) => {
+    await app.goto({ a: { attributes: { 'role': 'alertdialog', 'aria-modal': 'false' } } })
+    await app.open('a')
+    await expect(app.root('a')).toHaveRole('alertdialog')
+    await expect(app.root('a')).toHaveAttribute('aria-modal', 'false')
   })
 
   test('one that leaves the page usable does not hide it from assistive technology', async ({ app }) => {

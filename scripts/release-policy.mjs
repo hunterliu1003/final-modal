@@ -3,6 +3,8 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import semver from 'semver'
 
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
+
 /** Every package that is released from this repo, and its folder. */
 const PACKAGES = {
   '@final-modal/core': 'packages/core',
@@ -14,45 +16,88 @@ const PACKAGES = {
   '@hunterliu/scroll-lock': 'packages/hunterliu-scroll-lock',
 }
 
+const PRERELEASE_IDS = ['alpha', 'beta', 'rc']
+
 /**
  * Decides where a version is published, and refuses one that would spend a version number by mistake:
  * npm never takes a published version again, even after an unpublish.
+ * `from` is the version that a bump starts at; on a tag there is none.
  */
-export function planRelease({ name, version, confirm, registry }) {
+export function planRelease({ name, version, from, confirm, registry }) {
   const dir = dirOf(name)
   if (semver.valid(version) !== version)
     throw new Error(`${version} is not a version such as 5.0.0-beta.7`)
-  if (registry.versions.includes(version))
+  if (from && semver.lte(version, from))
+    throw new Error(`${name} is already at ${from}`)
+
+  const published = registry.versions.includes(version)
+  if (from && published)
     throw new Error(`${name}@${version} is already published`)
 
   const prereleaseIds = semver.prerelease(version)
+  if (prereleaseIds && !PRERELEASE_IDS.includes(prereleaseIds[0]))
+    throw new Error(`The prerelease id of ${version} is none of ${PRERELEASE_IDS.join(', ')}`)
+
   const { latest } = registry.distTags
   /** npm points latest at the first version of a new package, so until its first stable one that is a prerelease. */
-  const stable = latest && !semver.prerelease(latest) ? latest : undefined
+  const olderThanLatest = latest && !semver.prerelease(latest) && semver.lt(version, latest)
   const distTag = prereleaseIds
     ? prereleaseIds[0]
-    : stable && semver.lt(version, stable) ? `${semver.major(version)}.${semver.minor(version)}x` : 'latest'
-  if (prereleaseIds && (typeof distTag !== 'string' || !/^[a-z]+$/.test(distTag) || distTag === 'latest'))
-    throw new Error(`The prerelease id of ${version} must be a word such as beta or rc, other than latest`)
+    : olderThanLatest ? `${semver.major(version)}.${semver.minor(version)}x` : 'latest'
+  const tag = `${tagPrefix(name)}${version}`
 
   const current = registry.distTags[distTag]
   const reasons = []
-  if (distTag === 'latest' && (!stable || semver.major(version) > semver.major(stable)))
-    reasons.push(`it starts major ${semver.major(version)} on latest`)
+  if (!prereleaseIds)
+    reasons.push(`it is a stable version for ${distTag}`)
+  if (from && !isNext(version, from))
+    reasons.push(`it does not come next after ${from}`)
   if (current && semver.lte(version, current))
     reasons.push(`it moves ${distTag} back from ${current}`)
-  if (reasons.length > 0 && confirm !== version)
-    throw new Error(`${name}@${version} needs confirm set to ${version}, since ${reasons.join(' and ')}`)
+  if (!published && reasons.length > 0 && confirm !== version) {
+    const command = from
+      ? `RELEASE_CONFIRM=${version} pnpm bump ${name} ${version}`
+      : `gh workflow run release.yml --ref '${tag}' -f confirm=${version}`
+    throw new Error(`${name}@${version} has to be confirmed, since ${reasons.join(' and ')}:\n  ${command}`)
+  }
 
   return {
     name,
     dir,
     version,
     distTag,
+    published,
     prerelease: Boolean(prereleaseIds),
-    tag: `${tagPrefix(name)}${version}`,
+    tag,
     githubLatest: name === '@final-modal/vue' && distTag === 'latest',
   }
+}
+
+function isNext(version, from) {
+  const [id] = semver.prerelease(version) ?? []
+  const releases = id ? ['prerelease', 'prepatch', 'preminor', 'premajor'] : ['patch', 'minor', 'major']
+  return releases.some(release => semver.inc(from, release, id) === version)
+}
+
+/** The packages of this repo that a packed one asks for in a version that nobody can install. */
+export function missingDependencies({ dependencies = {} }, registries) {
+  return Object.entries(dependencies)
+    .filter(([name, range]) => Object.hasOwn(registries, name) && !semver.maxSatisfying(registries[name].versions, range))
+    .map(([name, range]) => `${name}@${range}`)
+}
+
+/** The folders of the packages of this repo that come with a package, its own first. */
+export function dirsOf(name) {
+  const dependencies = Object.keys(readManifest(name).dependencies ?? {}).filter(isOurs)
+  return [...new Set([dirOf(name), ...dependencies.flatMap(dirsOf)])]
+}
+
+function isOurs(name) {
+  return Object.hasOwn(PACKAGES, name)
+}
+
+function readManifest(name) {
+  return JSON.parse(readFileSync(`${ROOT}/${dirOf(name)}/package.json`, 'utf8'))
 }
 
 export function dirOf(name) {
@@ -100,6 +145,7 @@ function report(plan) {
     dir: plan.dir,
     version: plan.version,
     dist_tag: plan.distTag,
+    published: plan.published,
     prerelease: plan.prerelease,
     github_latest: plan.githubLatest,
     title: `${plan.name} ${plan.version}`,
@@ -107,25 +153,50 @@ function report(plan) {
   appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(outputs).map(([key, value]) => `${key}=${value}\n`).join(''))
 }
 
-async function check(name, version) {
-  report(planRelease({ name, version, confirm: process.env.RELEASE_CONFIRM, registry: await fetchRegistry(name) }))
+/** Run before a bump, on the package.json that still has the version before. */
+export async function check(name, version) {
+  const manifest = readManifest(name)
+  report(planRelease({
+    name,
+    version,
+    from: manifest.version,
+    confirm: process.env.RELEASE_CONFIRM,
+    registry: await fetchRegistry(name),
+  }))
+  for (const dependency of Object.keys(manifest.dependencies ?? {}).filter(isOurs)) {
+    const { version } = readManifest(dependency)
+    if (!(await fetchRegistry(dependency)).versions.includes(version))
+      process.stdout.write(`${dependency}@${version} is not on npm yet, and has to be released first\n`)
+  }
 }
 
 /** Run on the tag, which has to name the version in the package.json it points at. */
 async function publish(tag) {
   const { name, version } = packageFromTag(tag)
-  const manifest = JSON.parse(readFileSync(`${dirOf(name)}/package.json`, 'utf8'))
+  const manifest = readManifest(name)
   if (manifest.name !== name || manifest.version !== version)
     throw new Error(`${tag} points at ${manifest.name}@${manifest.version}`)
-  await check(name, version)
+  if (!readFileSync(`${ROOT}/${dirOf(name)}/CHANGELOG.md`, 'utf8').includes(`[${version}]`))
+    throw new Error(`The changelog of ${name} says nothing about ${version}`)
+  report(planRelease({ name, version, confirm: process.env.RELEASE_CONFIRM, registry: await fetchRegistry(name) }))
+}
+
+/** Run on the package.json of the tarball, in which pnpm has turned the workspace: ranges into versions. */
+async function packed(path) {
+  const manifest = JSON.parse(readFileSync(path, 'utf8'))
+  const names = Object.keys(manifest.dependencies ?? {}).filter(isOurs)
+  const registries = Object.fromEntries(await Promise.all(names.map(async name => [name, await fetchRegistry(name)])))
+  const missing = missingDependencies(manifest, registries)
+  if (missing.length > 0)
+    throw new Error(`${manifest.name}@${manifest.version} cannot be installed, since npm does not have ${missing.join(' and ')}`)
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [command, ...args] = process.argv.slice(2)
-  const commands = { check, publish }
+  const commands = { publish, packed }
   try {
     if (!commands[command])
-      throw new Error('Usage: release-policy.mjs check <package> <version> | publish <tag>')
+      throw new Error('Usage: release-policy.mjs publish <tag> | packed <package.json>')
     await commands[command](...args)
   }
   catch (error) {

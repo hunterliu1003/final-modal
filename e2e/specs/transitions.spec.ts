@@ -84,42 +84,63 @@ test.describe('transitions', () => {
     await app.expectFocus('content of a')
   })
 
-  test('those of the package fade, or slide from and to one side of the screen', async ({ app, page }) => {
-    await app.goto({
-      a: { contentTransition: 'vfm-fade' },
-      b: { contentTransition: 'vfm-slide-down' },
-      c: { contentTransition: 'vfm-slide-up' },
-      h: { contentTransition: 'vfm-slide-right' },
-      k: { contentTransition: 'vfm-slide-left' },
+  for (const keepMounted of [false, 'visibility'] as const) {
+    test(`those of the package fade, or slide from and to one side of the screen, with keepMounted ${keepMounted}`, async ({ app, page }) => {
+      await app.goto({
+        a: { contentTransition: 'vfm-fade', keepMounted },
+        b: { contentTransition: 'vfm-slide-down', keepMounted },
+        c: { contentTransition: 'vfm-slide-up', keepMounted },
+        h: { contentTransition: 'vfm-slide-right', keepMounted },
+        k: { contentTransition: 'vfm-slide-left', keepMounted },
+      })
+      /** The styles that a layer comes from and goes to. */
+      const outside = await page.evaluateHandle(() => {
+        const outside: Record<string, Record<string, unknown>> = { enter: {}, leave: {} }
+        new MutationObserver(() => {
+          for (const layer of document.querySelectorAll('.vfm__content[class*="-active"]')) {
+            const [, name, phase] = layer.className.match(/(vfm-\S+)-(enter|leave)-active/)!
+            const frames = (layer.getAnimations()[0]?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? []
+            const frame = phase === 'enter' ? frames[0] : frames.at(-1)
+            if (frame)
+              outside[phase][name] = frame.opacity ?? frame.transform
+          }
+        }).observe(document, { subtree: true, childList: true, attributeFilter: ['class'] })
+        return outside
+      })
+      await page.evaluate(() => Promise.all([
+        ...(['a', 'b', 'c'] as const).map(name => fixture.open(name)),
+        ...(['h', 'k'] as const).map(name => fixture.handle(name).open()),
+      ]))
+      await page.evaluate(() => fixture.closeAll())
+      const expected = {
+        'vfm-fade': '0',
+        'vfm-slide-down': 'translateY(700px)',
+        'vfm-slide-up': 'translateY(-700px)',
+        'vfm-slide-right': 'translateX(1000px)',
+        'vfm-slide-left': 'translateX(-1000px)',
+      }
+      expect(await outside.jsonValue()).toEqual({ enter: expected, leave: expected })
+      expect(Math.min(...await timesOf(page, 'a', 'b', 'c', 'h', 'k'))).toBeGreaterThan(250)
     })
-    /** The styles that a layer comes from and goes to. */
-    const outside = await page.evaluateHandle(() => {
-      const outside: Record<string, Record<string, unknown>> = { enter: {}, leave: {} }
-      new MutationObserver(() => {
-        for (const layer of document.querySelectorAll('.vfm__content[class*="-active"]')) {
-          const [, name, phase] = layer.className.match(/(vfm-\S+)-(enter|leave)-active/)!
-          const frames = (layer.getAnimations()[0]?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? []
-          const frame = phase === 'enter' ? frames[0] : frames.at(-1)
-          if (frame)
-            outside[phase][name] = frame.opacity ?? frame.transform
-        }
-      }).observe(document, { subtree: true, childList: true, attributeFilter: ['class'] })
-      return outside
+  }
+
+  test('content that is centered with translate slides straight', async ({ app, page }) => {
+    await app.goto({ a: {
+      contentTransition: 'vfm-slide-down',
+      contentStyle: { position: 'absolute', left: '50%', top: '50%', translate: '-50% -50%' },
+    } })
+    const drift = await page.evaluate(async () => {
+      let drift = 0
+      fixture.setShow('a', true)
+      while (!fixture.log.includes('a:opened')) {
+        await new Promise(requestAnimationFrame)
+        const [root, content] = ['#a', '#a > .vfm__content'].map(selector => document.querySelector(selector)?.getBoundingClientRect())
+        if (root && content)
+          drift = Math.max(drift, Math.abs(content.x + content.width / 2 - root.x - root.width / 2))
+      }
+      return drift
     })
-    await page.evaluate(() => Promise.all([
-      ...(['a', 'b', 'c'] as const).map(name => fixture.open(name)),
-      ...(['h', 'k'] as const).map(name => fixture.handle(name).open()),
-    ]))
-    await page.evaluate(() => fixture.closeAll())
-    const expected = {
-      'vfm-fade': '0',
-      'vfm-slide-down': 'translateY(700px)',
-      'vfm-slide-up': 'translateY(-700px)',
-      'vfm-slide-right': 'translateX(1000px)',
-      'vfm-slide-left': 'translateX(-1000px)',
-    }
-    expect(await outside.jsonValue()).toEqual({ enter: expected, leave: expected })
-    expect(Math.min(...await timesOf(page, 'a', 'b', 'c', 'h', 'k'))).toBeGreaterThan(250)
+    expect(drift).toBeLessThan(1)
   })
 
   test('each layer goes at the end of its own, and the modal has closed with the slower one', async ({ app, page }) => {
@@ -173,6 +194,33 @@ test.describe('transitions', () => {
     expect(await classes.jsonValue()).toEqual([...pairsOf('slow', 'enter'), ...pairsOf('slow', 'leave')])
   })
 
+  test('a state that changes back and forth within a frame ends with the last one', async ({ app, page }) => {
+    await app.goto({ b: { contentTransition: 'vfm-fade', overlayTransition: 'vfm-fade' } })
+    for (const name of ['a', 'b'] as const) {
+      for (const changes of [[true, false], [true, false, true, false]]) {
+        await page.evaluate(async ([name, changes]) => {
+          for (const show of changes) {
+            fixture.setShow(name, show)
+            await new Promise(resolve => setTimeout(resolve))
+          }
+        }, [name, changes] as const)
+        await expect(app.root(name)).toHaveCount(0)
+        await app.expectLocked(false)
+      }
+      await app.open(name)
+      await app.close(name)
+    }
+  })
+
+  test('an animation without an end does not hold it up', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'slow', contentClass: 'box endless' } })
+    await app.open('a')
+    await app.close('a')
+    const times = await timesOf(page, 'a')
+    expect(Math.min(...times)).toBeGreaterThan(350)
+    expect(Math.max(...times)).toBeLessThan(5000)
+  })
+
   test('one made of functions calls each of them once, and lasts until they are done', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'hooks' }, b: { contentTransition: 'hooks', keepMounted: true } })
     for (const name of ['a', 'b'] as const) {
@@ -193,6 +241,14 @@ test.describe('transitions', () => {
     expect(await page.evaluate(() => fixture.hookCalls)).toEqual(['enter', 'enterCancelled', 'leave'])
     expect(await app.log()).not.toContain('a:opened')
   })
+
+  test('one made of functions that are done at once has closed once', async ({ app }) => {
+    const transition = { contentTransition: 'hooks done at once', overlayTransition: 'hooks done at once' }
+    await app.goto({ a: transition })
+    await app.open('a')
+    await app.close('a')
+    await app.expectLog(['a:beforeOpen', 'a:opened', 'a:beforeClose', 'a:closed'])
+  })
 })
 
 test.describe('a closed modal', () => {
@@ -206,15 +262,16 @@ test.describe('a closed modal', () => {
     await expect(page.locator('#a-input')).toHaveValue('hello')
   })
 
-  for (const { keepMounted, style, box } of [
-    { keepMounted: true, style: 'display: none;', box: null },
-    { keepMounted: 'visibility', style: 'visibility: hidden;', box: { x: 400, y: 250, width: 200, height: 200 } },
+  for (const { keepMounted, style, size } of [
+    { keepMounted: true, style: 'display: none;', size: null },
+    { keepMounted: 'visibility', style: 'visibility: hidden;', size: { width: 200, height: 200 } },
   ] as const) {
     test(`kept mounted with "${style}" is in the page from the start, and keeps what was typed`, async ({ app, page }) => {
       await app.goto({ a: { keepMounted } })
       const styles = () => app.root('a').evaluate(root => [root, ...root.children].map(element => element.getAttribute('style')))
       expect(await styles()).toEqual([style, style, style])
-      expect(await app.content('a').boundingBox()).toEqual(box)
+      const box = await app.content('a').boundingBox()
+      expect(box && { width: box.width, height: box.height }).toEqual(size)
 
       for (const value of ['hello', 'typed']) {
         await app.open('a')

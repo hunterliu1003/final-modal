@@ -36,7 +36,7 @@ export interface ModalOptions {
    */
   hideOverlay?: boolean | undefined
   /**
-   * With `auto`, only the topmost open modal of the page shows its overlay.
+   * Of the open modals with `auto`, only the topmost shows its overlay. One with `persist` always does.
    * @default 'auto'
    */
   overlayBehavior?: 'auto' | 'persist' | undefined

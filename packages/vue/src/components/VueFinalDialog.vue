@@ -2,8 +2,8 @@
 import type { VfmInternal } from '~/plugin'
 import type { ModalComponentEmits } from '~/types'
 import { createDialog } from '@final-modal/core'
-import { computed, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, ssrContextKey, useAttrs, watch } from 'vue'
-import { afterRender, lifecycleEvents, useCoreState } from '~/composables/useCore'
+import { computed, inject, onBeforeUnmount, onMounted, ref, ssrContextKey, useAttrs, watch } from 'vue'
+import { afterRender, lifecycleEvents, useCoreState, useMount } from '~/composables/useCore'
 import { useInternalExposed } from '~/composables/useInternalExposed'
 import { resolveVfm } from '~/plugin'
 import { vueFinalDialogProps } from '~/types'
@@ -49,21 +49,9 @@ const { modalExposed } = useInternalExposed(props, {
 
 watch([() => props.modelValue, () => props.lockScroll], () => dialog.sync())
 
-dialog.mount()
-
-onMounted(() => {
-  if (vfm)
-    arrayMoveItemToLast(vfm.modals, modalExposed)
-})
-
-onActivated(() => dialog.mount())
-onDeactivated(() => dialog.suspend())
-
-onBeforeUnmount(() => {
-  dialog.unmount()
-  if (vfm)
-    arrayRemoveItem(vfm.modals, modalExposed)
-})
+useMount(dialog)
+onMounted(() => vfm && arrayMoveItemToLast(vfm.modals, modalExposed))
+onBeforeUnmount(() => vfm && arrayRemoveItem(vfm.modals, modalExposed))
 
 const setElement = (el: unknown) => dialog.setElement(el as HTMLDialogElement)
 

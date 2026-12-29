@@ -146,6 +146,66 @@ test.describe('a dialog', () => {
     await app.expectLocked(false)
   })
 
+  test('is still modal after it was moved, as with its item in a list that is sorted', async ({ app, page }) => {
+    await app.goto()
+    await page.click('#open-d')
+    await app.expectEvent('d', 'opened')
+    await app.root('d').evaluate(dialog => dialog.parentElement!.append(dialog))
+    await expect(page.locator('#d:modal')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await app.expectEvent('d', 'closed')
+    await app.expectFocus('open-d')
+  })
+
+  test('stays closed when the page changes before the browser tells that it has closed', async ({ app, page }) => {
+    await app.goto()
+    await app.open('d')
+    await page.evaluate(() => {
+      document.querySelector<HTMLDialogElement>('#d')!.close()
+      document.body.append(document.createElement('p'))
+    })
+    await app.expectEvent('d', 'closed')
+    await expect(app.root('d')).toBeHidden()
+  })
+
+  test('stays below the one that opened over it when it is moved', async ({ app, page }) => {
+    await app.goto()
+    await app.open('d')
+    await app.open('e')
+    await app.root('d').evaluate(dialog => dialog.parentElement!.append(dialog))
+    await app.expectOnTop('e')
+    await page.click('#e-close')
+    await app.expectEvent('e', 'closed')
+    await app.expectOnTop('d')
+  })
+
+  for (const how of ['from the start', 'at once', 'one after the other']) {
+    test(`is above the one it is declared in, opened ${how}`, async ({ app, page }) => {
+      await app.goto({ inside: 'e-in-d', open: how === 'from the start' ? ['d', 'e'] : [] })
+      if (how === 'at once') {
+        await page.evaluate(() => {
+          fixture.setShow('d', true)
+          fixture.setShow('e', true)
+        })
+      }
+      if (how === 'one after the other') {
+        await app.open('d')
+        await app.open('e')
+      }
+      await app.expectEvent('d', 'opened')
+      await app.expectEvent('e', 'opened')
+      await app.expectOnTop('e')
+      await app.expectFocus('e-open-a')
+      await page.click('#e-close')
+      await app.expectEvent('e', 'closed')
+      await app.expectOnTop('d')
+      await page.click('#d-close')
+      await app.expectEvent('d', 'closed')
+      await page.click('#page-button')
+      expect((await app.log()).filter(entry => /closed|:close\(/.test(entry)).sort()).toEqual(['d:close()', 'd:closed', 'e:close()', 'e:closed'])
+    })
+  }
+
   test('stays open when a file picker in it is cancelled', async ({ app, page, browserName }) => {
     await app.goto()
     await app.open('d')
@@ -294,4 +354,36 @@ test.describe('a dialog over a modal', () => {
       await app.expectEvent('a', 'closed')
     })
   }
+
+  test('declared in the modal it stays on top of it, when that closes and opens again at once', async ({ app, page }) => {
+    await app.goto({ dialogInside: true, a: { contentTransition: 'slow' } })
+    await app.openByClick('a')
+    await app.open('d')
+    await page.evaluate(async () => {
+      fixture.setShow('a', false)
+      await new Promise(resolve => setTimeout(resolve))
+      fixture.setShow('a', true)
+    })
+    await app.expectEvent('a', 'opened')
+    await page.click('#d-close')
+    await app.expectEvent('d', 'closed')
+    await page.click('#a-close')
+    await app.expectEvent('a', 'closed')
+  })
+
+  test('declared in the modal it can still be used, when that moves out of a dialog that closes', async ({ app, page }) => {
+    await app.goto({ dialogInside: true })
+    await app.open('e')
+    await page.click('#e-open-a')
+    await app.expectFocus('content of a')
+    await app.open('d')
+    await page.evaluate(() => fixture.setShow('e', false))
+    await app.expectEvent('e', 'closed')
+    await expect(page.locator('body > #a #d:modal')).toBeVisible()
+    await page.click('#d-input')
+    await page.click('#d-close')
+    await app.expectEvent('d', 'closed')
+    await page.click('#a-close')
+    await app.expectEvent('a', 'closed')
+  })
 })

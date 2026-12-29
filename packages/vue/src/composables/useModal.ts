@@ -4,7 +4,7 @@ import type { ResolvedTemplate } from '../components/UseModal'
 import type { VfmInternal } from '../plugin'
 import type { UseModalOptions, UseModalReturnType, Vfm } from '../types'
 import { createModalHandle } from '@final-modal/core'
-import { computed, getCurrentInstance, hasInjectionContext, inject, nextTick, onUnmounted, ssrContextKey, toValue, unref, warn } from 'vue'
+import { computed, getCurrentInstance, hasInjectionContext, inject, nextTick, onUnmounted, shallowRef, ssrContextKey, toValue, unref, warn } from 'vue'
 import { createUseTemplate, isBrowser } from 'vue-use-template'
 import { UseModal } from '../components/UseModal'
 import VueFinalModal from '../components/VueFinalModal.vue'
@@ -41,7 +41,7 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, f
 
   const modalTemplate = {
     component: UseModal,
-    attrs: () => ({ modelValue: state.value.open, template: template.value, ...listeners }),
+    attrs: () => ({ modelValue: shouldOpen.value, template: template.value, ...listeners }),
   }
 
   function show(vfm: Vfm): boolean {
@@ -75,9 +75,31 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, f
   const state = useCoreState(handle)
   const { report } = handle
 
+  /** The modal learns by a render what to do: closed and opened again before the next one, it would never hear of it. */
+  const shouldOpen = shallowRef(false)
+  let closing = false
+  function follow() {
+    const { open } = handle.get()
+    if (closing)
+      return
+    closing = shouldOpen.value && !open
+    shouldOpen.value = open
+    if (closing) {
+      void nextTick(() => {
+        closing = false
+        follow()
+      })
+    }
+  }
+  handle.subscribe(follow)
+
   /** Defined once, so a re-render of the container hands every other open modal the same listeners and skips it. */
   const listeners = {
-    'onUpdate:modelValue': report.openChange,
+    'onUpdate:modelValue': (open: boolean) => {
+      /** A close was stopped: the modal still holds the `false` that it was given, and would not hear of the next close. */
+      shouldOpen.value ||= open
+      report.openChange(open)
+    },
     'onOpened': report.opened,
     'onClosed': report.closed,
     'onStopped': report.stopped,

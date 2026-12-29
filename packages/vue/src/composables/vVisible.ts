@@ -1,4 +1,5 @@
 import type { Directive } from 'vue'
+import { skipTransitions } from '@final-modal/core'
 
 interface VVisibleElement extends HTMLElement {
   // _vov = vue original visibility
@@ -22,8 +23,12 @@ export const vVisible: Directive = {
       return
     if (transition) {
       if (value) {
+        /** Not when it still leaves: then it turns around where it is. */
+        const wasHidden = el.style.visibility === 'hidden'
         transition.beforeEnter(el)
         setVisibility(el, true)
+        if (wasHidden)
+          skipTransitions(el)
         transition.enter(el)
       }
       else {

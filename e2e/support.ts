@@ -22,6 +22,7 @@ interface WindowFixture extends Omit<Manager, 'handles'> {
   mount: (name: Name | 'page', value: boolean) => void
   hide: (hidden: boolean) => void
   mountContainer: (index: 0 | 1, value: boolean) => void
+  trapFocus: () => { deactivate: () => void }
   lockCount: (selector: string) => number
 }
 
@@ -123,6 +124,11 @@ export class App {
 
   async expectFocus(where: string) {
     await expect.poll(() => this.focused()).toBe(where)
+  }
+
+  /** Of the dialogs, which are all in the middle of the window. */
+  async expectOnTop(name: 'd' | 'e') {
+    await expect.poll(() => this.page.evaluate(() => document.elementFromPoint(500, 350)!.closest('dialog')?.id)).toBe(name)
   }
 
   async expectLocked(locked = true) {

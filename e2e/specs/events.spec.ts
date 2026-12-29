@@ -122,6 +122,28 @@ test.describe('events and results', () => {
     await app.expectLocked(false)
   })
 
+  test('opened from code: closed and opened again in one tick, it leaves and comes back', async ({ app, page }) => {
+    await app.goto({ h: { contentTransition: 'slow' } })
+    expect(await page.evaluate(async () => {
+      const { open, close } = fixture.handle('h')
+      return [await open(), ...await Promise.all([close(), open()])]
+    })).toEqual(['opened', 'toggled-again', 'opened'])
+    await expect(app.content('h')).toBeVisible()
+    await app.expectFocus('content of h')
+    expect(await page.evaluate(() => fixture.handle('h').close())).toBe('closed')
+    await app.expectLocked(false)
+  })
+
+  test('opened from code: opened again as soon as it has closed, it is asked once', async ({ app, page }) => {
+    await app.goto()
+    expect(await page.evaluate(async () => {
+      const { open, close } = fixture.handle('h')
+      return [await open(), await close(), await open()]
+    })).toEqual(['opened', 'closed', 'opened'])
+    await expect(app.content('h')).toBeVisible()
+    expect(await app.log()).toEqual(['h:beforeOpen', 'h:opened', 'h:beforeClose', 'h:closed', 'h:beforeOpen', 'h:opened'])
+  })
+
   test('opened from code: a close asked for while it opens waits', async ({ app, page }) => {
     await app.goto({ h: { contentTransition: 'slow' } })
     const results = page.evaluate(() => Promise.all([fixture.handle('h').open(), fixture.handle('h').close()]))
@@ -220,6 +242,18 @@ test.describe('events and results', () => {
       expect(await ask('open', true)).toBe('stopped')
       await expect(app.root(name)).toBeHidden()
       await expect.poll(() => page.evaluate(name => fixture.statuses(name), name)).toEqual(['opening', 'opened', 'closing', 'closed'])
+    }
+  })
+
+  test('opened from code: right after a stopped open or close, the next one is not lost', async ({ app, page }) => {
+    await app.goto()
+    for (const name of ['h', 'k'] as const) {
+      for (const [change, result] of [['open', 'opened'], ['close', 'closed']] as const) {
+        expect(await page.evaluate(async ([name, change]) => {
+          fixture.stopNext(name, change)
+          return [await fixture.handle(name)[change](), await fixture.handle(name)[change]()]
+        }, [name, change] as const)).toEqual(['stopped', result])
+      }
     }
   })
 
