@@ -40,6 +40,8 @@ export class FinalAttributes {
 /** What `<final-modal>` and `<final-dialog>` have in common. Their own element only marks the place: what is written on it goes to the element that shows the modal. */
 @Directive({
   host: {
+    /** For the custom elements of `@final-modal/web`, which have the same names, to leave these alone. */
+    'data-angular': '',
     '[attr.id]': 'null',
     '[attr.class]': 'null',
     '[attr.role]': 'null',
