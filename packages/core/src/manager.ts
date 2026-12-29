@@ -7,6 +7,7 @@ import { trackPresses } from './focus'
 import { createModalHandle } from './handle'
 import { createStack, getPage } from './page'
 import { createStore } from './store'
+import { removeFrom } from './utils'
 
 /** A modal of the app, as whoever did not render it sees it. */
 export interface ModalInstance {
@@ -90,7 +91,7 @@ export function createModals<Content>({ server = false, shared = false }: Modals
     add(modal) {
       modals.push(modal)
       return () => {
-        modals.splice(modals.indexOf(modal), 1)
+        removeFrom(modals, modal)
         store.set({ opened: without(store.get().opened, modal) })
       }
     },
@@ -108,7 +109,7 @@ export function createModals<Content>({ server = false, shared = false }: Modals
       containers.push(container)
       store.set({ container: containers[0] })
       return () => {
-        containers.splice(containers.indexOf(container), 1)
+        removeFrom(containers, container)
         store.set({ container: containers[0] })
       }
     },
