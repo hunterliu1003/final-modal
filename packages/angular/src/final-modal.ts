@@ -125,7 +125,7 @@ export class FinalModal extends ModalElement {
    */
   readonly zIndexFn = input<(context: { index: number }) => number | undefined>()
   /**
-   * Close by swiping in this direction.
+   * Close by swiping in this direction. It moves the content with `transform`: place that with flex, grid, `inset` or `translate`.
    * @default 'none'
    */
   readonly swipeToClose = input<SwipeDirection>()
