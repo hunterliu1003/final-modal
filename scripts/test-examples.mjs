@@ -16,6 +16,10 @@ function run(command, args, cwd) {
   execFileSync(command, args, { cwd, stdio: 'inherit' })
 }
 
+/** CI has just built them in its install step. */
+if (!process.env.CI)
+  run('pnpm', ['build'], root)
+
 const work = mkdtempSync(path.join(tmpdir(), 'final-modal-examples-'))
 const tarballs = path.join(work, 'tarballs')
 mkdirSync(tarballs)
