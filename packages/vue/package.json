@@ -3,13 +3,14 @@
   "type": "module",
   "version": "5.0.1",
   "private": false,
+  "description": "Modals and dialogs for Vue 3 and Nuxt",
   "author": "Hunter Liu",
   "source": "src/index.ts",
   "license": "MIT",
-  "homepage": "https://vue-final-modal.org/",
+  "homepage": "https://vue.final-modal.org/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hunterliu1003/final-modal.git",
+    "url": "git+https://github.com/hunterliu1003/final-modal.git",
     "directory": "packages/vue"
   },
   "bugs": {
@@ -21,6 +22,9 @@
     "modal",
     "dialog",
     "popup"
+  ],
+  "sideEffects": [
+    "*.css"
   ],
   "exports": {
     ".": {
