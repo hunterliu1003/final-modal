@@ -3,7 +3,7 @@ import type { FocusTrapOptions, ModalOptions, ModalTransition, SwipeDirection, V
 import type { Attributes, BooleanInput, StyleInput } from './modal-element'
 import { NgTemplateOutlet } from '@angular/common'
 import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, contentChild, DestroyRef, inject, input, NgZone, output, signal, untracked, viewChild } from '@angular/core'
-import { createModal, createTransitions, getModalView, moveInto } from '@final-modal/core'
+import { createModal, createTransitions, getModalView, isClipped, moveInto } from '@final-modal/core'
 import { FinalModalSwipeBanner } from './content'
 import { injectLifecycle, setElementOf } from './lifecycle'
 import { FinalAttributes, ModalElement, toBoolean } from './modal-element'
@@ -193,6 +193,7 @@ export class FinalModal extends ModalElement {
         content: () => untracked(this.contentTransition),
         overlay: () => untracked(this.overlayTransition),
       }),
+      topLayer: root => untracked(this.appendTo) === false && isClipped(root),
     })
     return {
       ...modal,
