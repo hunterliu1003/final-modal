@@ -1,6 +1,7 @@
 import type { ModalTransition } from '@final-modal/core'
 import type { TransitionConfig } from 'svelte/transition'
 import { untrack } from 'svelte'
+import { report } from './lifecycle.svelte.js'
 
 /** A function such as `fade` of `svelte/transition`, or one of your own. */
 export type SvelteTransition = (node: HTMLElement, params: any, options: { direction: 'in' | 'out' }) => TransitionConfig | (() => TransitionConfig)
@@ -18,20 +19,24 @@ export function readTransition(get: () => ModalTransition | SvelteTransition | u
   let current: Run | undefined
 
   async function play(transition: SvelteTransition, node: HTMLElement, target: 0 | 1, done: () => void) {
-    /** One that turns around goes on from where it is. */
     const previous = current?.node === node ? current : undefined
-    let config = previous?.config ?? transition(node, {}, { direction: target ? 'in' : 'out' })
-    if (typeof config === 'function') {
-      /** `crossfade` looks for its counterpart then. */
-      await undefined
-      config = config()
+    try {
+      let config = previous?.config ?? transition(node, {}, { direction: target ? 'in' : 'out' })
+      if (typeof config === 'function') {
+        /** `crossfade` looks for its counterpart then. */
+        await undefined
+        config = config()
+      }
+      /** As in Svelte, a function that returns nothing means no transition. */
+      const run = animate(node, config ?? {}, target, previous)
+      previous?.cancel()
+      current = run
+      await run.finished
     }
-    const run = animate(node, config, previous?.progress() ?? 1 - target, target, previous ? 0 : config.delay)
-    previous?.cancel()
-    current = run
-    await run.finished
-    if (current === run)
-      done()
+    catch (error) {
+      report(error)
+    }
+    done()
   }
 
   function clear() {
@@ -52,12 +57,17 @@ export function readTransition(get: () => ModalTransition | SvelteTransition | u
   }
 }
 
-function animate(node: HTMLElement, config: TransitionConfig, from: number, target: 0 | 1, delay = 0): Run & { finished: Promise<unknown> } {
+function animate(node: HTMLElement, config: TransitionConfig, target: 0 | 1, previous: Run | undefined): Run & { finished: Promise<unknown> } {
   const { duration = 0, easing = t => t, css, tick } = config
-  const length = duration * Math.abs(target - from)
+  /** One that turns around goes on from where it is. */
+  const from = previous?.progress() ?? 1 - target
+  const delay = previous ? 0 : config.delay ?? 0
+  /** A size of zero can make it `NaN`. */
+  const length = duration * Math.abs(target - from) || 0
   const at = (part: number) => from + (target - from) * easing(part)
   const steps = Math.max(Math.ceil(length / (1000 / 60)), 1)
   const frames = css ? Array.from({ length: steps + 1 }, (_, step) => toKeyframe(css(at(step / steps), 1 - at(step / steps)))) : []
+  tick?.(from, 1 - from)
   const animation = node.animate(frames, { duration: length, delay, fill: 'both' })
   const progress = () => at(length ? Math.min(Math.max((Number(animation.currentTime) - delay) / length, 0), 1) : 1)
 
@@ -68,10 +78,8 @@ function animate(node: HTMLElement, config: TransitionConfig, from: number, targ
     tick!(t, 1 - t)
     requestAnimationFrame(follow)
   }
-  if (tick) {
-    tick(from, 1 - from)
+  if (tick)
     requestAnimationFrame(follow)
-  }
 
   return { node, config, progress, cancel: () => animation.cancel(), finished: animation.finished.then(() => tick?.(target, 1 - target), () => {}) }
 }
