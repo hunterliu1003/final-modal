@@ -15,6 +15,9 @@ jobs:
       - name: Lint
         run: pnpm exec eslint .
 
+      - name: Shared files of the examples
+        run: node scripts/sync-examples.mjs --check
+
       - name: Release policy tests
         run: node --test scripts/release-policy.test.mjs
 
@@ -47,6 +50,39 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: behavior-${{ matrix.platform }}
+          path: e2e/test-results
+
+  # The use cases and the basic examples, which every platform has with the same markup, in the app that the docs show
+  use-cases:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: vue
+            build: |
+              node scripts/link-example.mjs vue vue-nuxt
+              npm --prefix examples/vue run build
+              NUXT_APP_BASE_URL=/vue-nuxt/ npm --prefix examples/vue-nuxt run generate
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+
+      - name: Install the browsers
+        run: pnpm --filter e2e exec playwright install --with-deps chromium webkit
+
+      - name: Build the examples with the packages of this repo
+        run: ${{ matrix.build }}
+
+      - name: Tests
+        run: pnpm --filter e2e run test:use-cases
+        env:
+          PLATFORM: ${{ matrix.platform }}
+
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: use-cases-${{ matrix.platform }}
           path: e2e/test-results
 
   components:
@@ -89,7 +125,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [vue3, nuxt]
+        example: [vue3, nuxt, vue, vue-nuxt]
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
