@@ -46,9 +46,6 @@
   mask: linear-gradient(transparent, #000 .5rem);
 }
 
-/** Sideways it is the panel that moves, also from what scrolls in it. */
-.panel__content, .panel__body { touch-action: pan-y; }
-
 .panel__footer {
   display: grid;
   gap: .75rem;
