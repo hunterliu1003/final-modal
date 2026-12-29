@@ -1,7 +1,9 @@
+import type { ModalCloseResult, ModalId, ModalOpenResult, ModalStatus, ModalToggle } from '@final-modal/core'
 import type { Component, CSSProperties, MaybeRef, MaybeRefOrGetter, Ref } from 'vue'
 import type { Template, TemplateAttrs, TemplateProps } from 'vue-use-template'
 
-export type ModalId = number | string | symbol
+export type { ModalCloseResult, ModalId, ModalOpenResult, ModalStatus, ModalToggle }
+
 export type StyleValue = string | CSSProperties | (string | CSSProperties)[]
 
 /** A string slot is rendered as raw HTML, like `v-html`: never pass user-provided content as a string. */
@@ -19,22 +21,6 @@ export type UseModalOptions<T extends Component, K extends keyof TemplateAttrs<T
   emits?: ModalTemplate<T>['emits']
   slots?: { [K in keyof ModalSlots<T>]?: MaybeRef<ModalSlots<T>[K] | ModalSlot> }
 } & TemplateProps<T, K>
-
-/** Where a modal is: `opening` and `closing` last until its transitions have finished. */
-export type ModalStatus = 'closed' | 'opening' | 'opened' | 'closing'
-
-/** What opening a modal resolves with: `opened` once its enter transition has finished, otherwise why it did not get there. */
-export type ModalOpenResult = 'opened' | 'already-opened' | 'stopped' | 'toggled-again' | 'destroyed' | 'skipped-on-server'
-
-/** What closing a modal resolves with: `closed` once its leave transition has finished, otherwise why it did not get there. */
-export type ModalCloseResult = 'closed' | 'already-closed' | 'stopped' | 'toggled-again' | 'destroyed'
-
-/** Opens or closes a modal, or does the opposite of where it is heading without `show`. */
-export interface ModalToggle {
-  (show: true): Promise<ModalOpenResult>
-  (show: false): Promise<ModalCloseResult>
-  (show?: boolean): Promise<ModalOpenResult | ModalCloseResult>
-}
 
 export interface UseModalReturnType {
   /** Called while the modal is opening, it settles with that opening. */

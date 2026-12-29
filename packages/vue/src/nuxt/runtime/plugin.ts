@@ -1,5 +1,5 @@
 import type { Plugin } from 'nuxt/app'
-import { createVfm } from 'vue-final-modal'
+import { createVfm } from '@final-modal/vue'
 import { defineNuxtPlugin } from '#imports'
 
 /** Annotated, because `#imports` only resolves inside a Nuxt app and the declaration build would type the plugin as any. */

@@ -2,21 +2,17 @@
 import type { ModalComponentEmits } from '../types/ModalComponent'
 import type { VueFinalModalEmits } from '../types/VueFinalModalEmits'
 import type { VfmInternal } from '~/plugin'
-import { computed, getCurrentInstance, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useAttrs } from 'vue'
+import { createModal } from '@final-modal/core'
+import { computed, getCurrentInstance, h, onBeforeUnmount, onMounted, useAttrs, watch } from 'vue'
 import { VfmLayer } from '~/components/VfmLayer'
-import { useFocusTrap } from '~/composables/useFocusTrap'
+import { afterRender, lifecycleEvents, useCoreState } from '~/composables/useCore'
 import { useInternalExposed } from '~/composables/useInternalExposed'
-import { useLockScroll } from '~/composables/useLockScroll'
-import { createModalLifecycle } from '~/composables/useModalLifecycle'
-import { useSwipeToClose } from '~/composables/useSwipeToClose'
-import { useToClose } from '~/composables/useToClose'
-import { useTransition } from '~/composables/useTransition'
+import { layerListeners, mergeTransition } from '~/composables/useTransition'
 import { useVfm } from '~/composables/useVfm'
-import { useZIndex } from '~/composables/useZIndex'
 import { vVisible } from '~/composables/vVisible'
 import { useVfmRequest } from '~/plugin'
 import { vueFinalModalProps } from '~/types'
-import { arrayMoveItemToLast, arrayRemoveItem, noop } from '~/utils'
+import { arrayMoveItemToLast, arrayRemoveItem } from '~/utils'
 
 /** ModalComponentEmits adds the internal events useModal() listens to, which VueFinalModalEmits leaves out for wrappers. */
 interface Emits extends VueFinalModalEmits, ModalComponentEmits {}
@@ -35,95 +31,76 @@ const request = useVfmRequest(vfm)
 const { modals } = vfm
 const { openedModals, openedModalOverlays } = request ?? vfm
 
-const vfmRootEl = ref<HTMLDivElement>()
-/** A modal dialog makes everything outside it inert, so a modal opened over one is rendered inside it. */
-const coveringDialog = shallowRef<HTMLDialogElement>()
-const teleportTarget = computed(() => props.teleportTo && (coveringDialog.value ?? props.teleportTo))
-const contentLayer = ref<{ el?: HTMLDivElement }>()
-const vfmContentEl = computed(() => contentLayer.value?.el)
-
-const { focus, blur } = useFocusTrap(props, { focusEl: vfmRootEl })
-/** Reports the open or close whose transition is running as done. */
-let transitionEnded: () => void = noop
-const { isOpen: modelValueLocal, status, toggle } = createModalLifecycle(props, emit, { open, close })
-const { disableScroll, enableScroll } = useLockScroll(props, { rootEl: vfmRootEl, modelValueLocal })
-
-const {
-  visible,
-  leaving,
-  contentVisible,
-  contentListeners,
-  contentTransition,
-  overlayVisible,
-  overlayShown,
-  overlayListeners,
-  overlayTransition,
-  enter,
-  leave,
-} = useTransition(props, {
+const modal = createModal({
+  options: () => props,
+  owner: () => props.modelValue,
+  events: { ...lifecycleEvents(emit), clickOutside: () => emit('clickOutside') },
+  afterRender,
+  registry: {
+    opened() {
+      arrayMoveItemToLast(openedModals, modalExposed)
+      arrayMoveItemToLast(openedModalOverlays, modalExposed)
+    },
+    leaving: () => arrayRemoveItem(openedModalOverlays, modalExposed),
+    closed: () => arrayRemoveItem(openedModals, modalExposed),
+  },
+  stack: request?.stack,
+  server: !!request,
   /** Hydration points the vnode at the server-rendered node, still in the page, before setup; a vnode mounted again on the client still points at its old, detached node. */
-  hydrating: !!getCurrentInstance()?.vnode.el?.isConnected,
-  onOpening,
-  onOpen,
-  onClosed,
+  hydrating: props.modelValue && !!getCurrentInstance()?.vnode.el?.isConnected,
+})
+const state = useCoreState(modal)
+
+const { modalExposed } = useInternalExposed(props, {
+  overlayVisible: computed({ get: () => state.value.overlayVisible, set: modal.setOverlayVisible }),
+  status: computed(() => state.value.status),
+  toggle: modal.toggle,
 })
 
-const { modalExposed } = useInternalExposed(props, { overlayVisible, status, toggle })
-const { zIndex } = useZIndex(props, { visible, modalExposed, openedModals })
-const { onEsc, onMouseupRoot, onMousedown } = useToClose(props, emit, { vfmRootEl, vfmContentEl, visible, modelValueLocal })
-const swipeBannerEl = ref<HTMLDivElement>()
-const { bindSwipe, onTouchStartSwipeBanner } = useSwipeToClose(props, { vfmContentEl, swipeBannerEl, modelValueLocal })
+const visible = computed(() => state.value.visible)
+/** Falsy to render in place. The server renderer drops a Teleport without `to` even when it is disabled, so the template still gives it one. */
+const teleportTarget = computed(() => props.teleportTo && (state.value.coveringDialog ?? props.teleportTo))
+/** Computed rather than watched, so a modal opened in setup carries its z-index in the server HTML. */
+const zIndex = computed(() => visible.value ? props.zIndexFn?.({ index: state.value.index }) : undefined)
+const contentTransition = computed(() => mergeTransition(props.contentTransition, state.value.appear))
+const overlayTransition = computed(() => mergeTransition(props.overlayTransition, state.value.appear))
+const contentListeners = layerListeners(modal.layers.content)
+const overlayListeners = layerListeners(modal.layers.overlay)
+
+const bindSwipe = computed(() => {
+  if (props.swipeToClose === 'none')
+    return
+  const { swiping, swipeOffset, status } = state.value
+  const translate = props.swipeToClose === 'up' || props.swipeToClose === 'down' ? 'translateY' : 'translateX'
+  return {
+    /** Not while it opens or closes: its duration would count as the one of a transition. */
+    class: { 'vfm-bounce-back': !swiping && status === 'opened' },
+    style: { transform: `${translate}(${-swipeOffset}px)` },
+  }
+})
+
+const setRoot = (el: unknown) => modal.setElement('root', el as HTMLElement)
+const setContent = (el: unknown) => modal.setElement('content', el as HTMLElement)
+const setSwipeBanner = (el: unknown) => modal.setElement('swipeBanner', el as HTMLElement)
+
+watch([() => props.modelValue, () => props.lockScroll], () => modal.sync())
 
 if (props.modelValue)
-  modelValueLocal.value = true
+  modal.setOpen(true)
 
 onMounted(() => {
   arrayMoveItemToLast(modals, modalExposed)
 })
 
 onBeforeUnmount(() => {
+  modal.unmount()
   arrayRemoveItem(modals, modalExposed)
   arrayRemoveItem(openedModals, modalExposed)
   arrayRemoveItem(openedModalOverlays, modalExposed)
-  blur()
-  openLastOverlay()
 })
 
-function onOpening() {
-  disableScroll()
-  focus()
-}
-
-function onOpen() {
-  transitionEnded()
-}
-
-function onClosed() {
-  arrayRemoveItem(openedModals, modalExposed)
-  enableScroll()
-  transitionEnded()
-}
-
-function open(done: () => void) {
-  transitionEnded = done
-  coveringDialog.value = vfm._dialogs.at(-1)
-  arrayMoveItemToLast(openedModals, modalExposed)
-  arrayMoveItemToLast(openedModalOverlays, modalExposed)
-  overlayVisible.value = true
-  openLastOverlay()
-  enter()
-}
-
-function close(done: () => void) {
-  transitionEnded = done
-  arrayRemoveItem(openedModalOverlays, modalExposed)
-  openLastOverlay()
-  blur()
-  leave()
-}
-
 function closeFromSlot() {
-  modelValueLocal.value = false
+  modal.setOpen(false)
 }
 
 function SwipeBanners() {
@@ -131,15 +108,6 @@ function SwipeBanners() {
     h('div', { class: 'vfm-swipe-banner-back', onTouchstart: (e: TouchEvent) => props.swipeToClose === 'left' && e.preventDefault() }),
     h('div', { class: 'vfm-swipe-banner-forward', onTouchstart: (e: TouchEvent) => props.swipeToClose === 'right' && e.preventDefault() }),
   ]
-}
-
-/** With overlayBehavior 'auto', only the topmost open modal shows its overlay. */
-async function openLastOverlay() {
-  await nextTick()
-  const autoOverlays = openedModalOverlays.filter(modal => modal.value.overlayBehavior.value === 'auto' && !modal.value.hideOverlay.value)
-  autoOverlays.forEach((modal, index) => {
-    modal.value.overlayVisible.value = index === autoOverlays.length - 1
-  })
 }
 </script>
 
@@ -150,26 +118,22 @@ export default {
 </script>
 
 <template>
-  <!-- The server renderer drops a Teleport without `to` even when it is disabled, so a disabled one still gets a target. -->
   <Teleport :to="teleportTarget || 'body'" :disabled="!teleportTarget">
     <div
       v-if="displayDirective !== 'if' || visible"
       v-show="displayDirective !== 'show' || visible"
       v-bind="attrs"
-      ref="vfmRootEl"
+      :ref="setRoot"
       v-visible="displayDirective !== 'visible' || visible"
       class="vfm vfm--fixed vfm--inset"
-      :class="{ 'vfm--prevent-none': background === 'interactive' || leaving }"
+      :class="{ 'vfm--prevent-none': background === 'interactive' || state.leaving }"
       :style="{ zIndex }"
       role="dialog"
       aria-modal="true"
-      @keydown.esc="onEsc"
-      @mouseup.self="onMouseupRoot"
-      @mousedown.self="onMousedown"
     >
       <Transition v-if="!hideOverlay" v-bind="overlayTransition as object" v-on="overlayListeners">
         <VfmLayer
-          :shown="overlayShown"
+          :shown="state.overlayShown"
           :keep-layout="displayDirective === 'visible'"
           class="vfm__overlay vfm--overlay vfm--absolute vfm--inset vfm--prevent-none"
           :class="overlayClass"
@@ -179,23 +143,21 @@ export default {
       </Transition>
       <Transition v-bind="contentTransition as object" v-on="contentListeners">
         <VfmLayer
-          ref="contentLayer"
-          :shown="contentVisible"
+          :set-element="setContent"
+          :shown="state.open"
           :keep-layout="displayDirective === 'visible'"
           class="vfm__content vfm--outline-none"
-          :class="[contentClass, { 'vfm--prevent-auto': background === 'interactive' && !leaving }]"
+          :class="[contentClass, { 'vfm--prevent-auto': background === 'interactive' && !state.leaving }]"
           :style="contentStyle"
           tabindex="0"
           v-bind="bindSwipe"
-          @mousedown="onMousedown"
         >
           <slot :close="closeFromSlot" />
 
           <div
             v-if="showSwipeBanner || preventNavigationGestures"
-            ref="swipeBannerEl"
+            :ref="setSwipeBanner"
             class="vfm-swipe-banner-container"
-            @touchstart="onTouchStartSwipeBanner"
           >
             <slot v-if="showSwipeBanner" name="swipe-banner">
               <SwipeBanners />

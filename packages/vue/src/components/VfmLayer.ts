@@ -1,4 +1,5 @@
-import { defineComponent, h, ref, vShow, withDirectives } from 'vue'
+import type { PropType } from 'vue'
+import { defineComponent, h, vShow, withDirectives } from 'vue'
 import { vVisible } from '~/composables/vVisible'
 
 /**
@@ -11,12 +12,11 @@ export const VfmLayer = defineComponent({
   props: {
     shown: { type: Boolean, required: true },
     keepLayout: { type: Boolean, default: false },
+    setElement: { type: Function as PropType<(el: unknown) => void>, default: undefined },
   },
-  setup(props, { attrs, slots, expose }) {
-    const el = ref<HTMLDivElement>()
-    expose({ el })
+  setup(props, { attrs, slots }) {
     return () => withDirectives(
-      h('div', { ...attrs, ref: el }, slots.default?.()),
+      h('div', { ...attrs, ref: props.setElement }, slots.default?.()),
       [[props.keepLayout ? vVisible : vShow, props.shown]],
     )
   },

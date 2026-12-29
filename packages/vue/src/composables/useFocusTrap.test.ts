@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { lastPress } from './useFocusTrap'
+import { lastPress } from '@final-modal/core'
 
 function press(button: Element) {
   button.dispatchEvent(new Event('pointerdown', { bubbles: true }))
@@ -47,7 +47,7 @@ describe('lastPress()', () => {
   it('knows the press that opens the first modal once a vfm is created', async () => {
     vi.resetModules()
     const { createVfm } = await import('../plugin')
-    const { lastPress: freshLastPress } = await import('./useFocusTrap')
+    const { lastPress: freshLastPress } = await import('@final-modal/core')
     createVfm()
     const [button] = buttons(1)
 

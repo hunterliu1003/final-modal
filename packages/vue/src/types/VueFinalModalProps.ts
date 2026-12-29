@@ -1,4 +1,4 @@
-import type { Options } from 'focus-trap'
+import type { FocusTrapOptions } from '@final-modal/core'
 import type { PropType, RendererElement, TransitionProps } from 'vue'
 import type { ModalId, StyleValue } from '~/types'
 
@@ -163,7 +163,7 @@ export const vueFinalModalProps = {
    * @default `{}`
    */
   focusTrap: {
-    type: [Boolean, Object] as PropType<false | Options>,
+    type: [Boolean, Object] as PropType<false | FocusTrapOptions>,
     default: () => ({}),
   },
   /**
