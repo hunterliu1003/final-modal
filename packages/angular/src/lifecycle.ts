@@ -181,7 +181,7 @@ export interface InjectModalLifecycleReturn {
  * ```ts
  * @Component({
  *   selector: 'app-drawer',
- *   template: `<dialog #dialog (close)="modal.reportClosed()"><ng-content /></dialog>`,
+ *   template: `<dialog #dialog (close)="dialog.open || modal.reportClosed()"><ng-content /></dialog>`,
  * })
  * export class Drawer {
  *   readonly open = input<boolean>()
