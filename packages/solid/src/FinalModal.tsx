@@ -142,8 +142,8 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
     if (!visible)
       setInPlace(false)
   })
-  createEffect(place, (next, before) => {
-    if (next && before)
+  createEffect(() => mounted() && !inPlace() && { place: place() }, (now, before) => {
+    if (now && before)
       moved()
   })
 
