@@ -45,16 +45,27 @@ export function trackPresses() {
 
 /** What is opening a modal or a dialog, unless that is something inside of it. */
 export function findOpener(root: Element | undefined): Opener | undefined {
+  const { stack } = getPage()
   const element = lastPress() ?? getActiveElement()
-  return element && !contains(root, element) ? { element, modal: findContaining(getPage().stack, element) } : undefined
+  if (!element || contains(root, element))
+    return undefined
+  return (element === document.body && findReplaced()) || { element, modal: findContaining(stack, element) }
+}
+
+/** Nothing has the focus when a modal is taken away and another one opens in the same change. That one is opened by what opened the first one. */
+function findReplaced(): Opener | undefined {
+  const { stack, returning } = getPage()
+  /** React only tells a moment later that the first one is gone. */
+  return returning ?? stack.active.findLast(entry => !entry.element()?.isConnected)?.opener
 }
 
 /**
  * Where the focus goes back to: what opened the modal, or when that is gone with its own modal, what opened that one.
  * Never behind a modal that stays open, where Esc and Tab would not reach it.
  */
-function returnTarget(entry: StackEntry, opener: Opener | undefined): HTMLElement | SVGElement | false {
+export function returnTarget(entry: StackEntry): HTMLElement | SVGElement | false {
   const { stack, openers } = getPage()
+  let { opener } = entry
   /** Modals kept mounted can have opened each other in turn, which makes a circle. */
   const passed = new Set<Element | null>()
   while (opener && !(opener.element.isConnected && isActive(stack, opener.modal))) {
@@ -107,7 +118,6 @@ function treeOf(root: HTMLElement) {
 export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTrapOptions | undefined) {
   let trap: FocusTrap | undefined
   let trapped: HTMLElement | undefined
-  let opener: Opener | undefined
   /** What had the focus in this modal when another one opened on top. */
   let left: Element | null = null
   let covered = false
@@ -135,7 +145,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       /** focus-trap falls back to this when an initialFocus selector matches nothing, and throws without it. */
       fallbackFocus: () => entry.content?.() ?? root,
       setReturnFocus(previous) {
-        const target = returnTarget(entry, opener) || previous
+        const target = returnTarget(entry) || previous
         /** Asked for the target of this one, long before it gets the focus. */
         return others.checkCanReturnFocus ? target : giveBack(target, others)
       },
@@ -163,8 +173,8 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   }
 
   function rememberFor(root: HTMLElement) {
-    if (opener)
-      getPage().openers.set(root, opener)
+    if (entry.opener)
+      getPage().openers.set(root, entry.opener)
   }
 
   return {
@@ -177,7 +187,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       const next = findOpener(root)
       /** Two that stay mounted and open each other in turn: the way back to the page is the one of the first time. */
       if (next && !(root && leadsTo(next.modal, root)))
-        opener = next
+        entry.opener = next
     },
     focus() {
       const root = entry.element()
@@ -196,10 +206,17 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       waiting = false
       if (!trap)
         return
+      const page = getPage()
+      const { opener } = entry
       returning = true
+      page.returning = opener
       trap.deactivate()
       trap = undefined
-      setTimeout(() => returning = false)
+      setTimeout(() => {
+        returning = false
+        if (page.returning === opener)
+          page.returning = undefined
+      })
     },
     /** An app that moves the focus once the modal has closed would lose it again to what opened the modal. */
     afterReturn(callback: () => void) {
