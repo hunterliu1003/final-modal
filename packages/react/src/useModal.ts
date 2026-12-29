@@ -2,9 +2,9 @@ import type { ModalCloseResult, ModalOpenResult, ModalStatus, Store } from '@fin
 import type { ComponentProps, JSXElementConstructor } from 'react'
 import type { AppModals, Content } from './modals'
 import { createStore } from '@final-modal/core'
-import { useContext, useMemo, useState } from 'react'
+import { useContext, useMemo, useRef, useState } from 'react'
 import { FinalModal } from './FinalModal'
-import { useIsomorphicLayoutEffect, useMount, useSource } from './hooks'
+import { useIsomorphicLayoutEffect, useSource, useStay } from './hooks'
 import { ModalsContext, pageModals } from './modals'
 
 export type ModalComponent = JSXElementConstructor<any>
@@ -89,10 +89,13 @@ export function useModal<C extends ModalComponent = typeof FinalModal>(...[optio
     if (current.component !== component || !isSame(current.props, props))
       content.set({ component, props })
   })
-  useMount(() => {
-    if (defaultOpen)
+  /** An `<Activity>` that hides the page takes the modal along, and brings it back when it was open. */
+  const opens = useRef(defaultOpen)
+  useStay(() => {
+    if (opens.current)
       handle.start()
   }, () => {
+    opens.current = !keepMounted && handle.get().open
     if (!keepMounted)
       handle.destroy()
   })

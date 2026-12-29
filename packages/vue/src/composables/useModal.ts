@@ -66,7 +66,11 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, f
       const vfm = findVfm()
       return vfm ? show(vfm) : attachLater()
     },
-    detach: () => shown?.hide(),
+    /** The next one starts anew, also when it opens before Vue has rendered this one away. */
+    detach() {
+      shown?.hide()
+      shown = undefined
+    },
   })
   const state = useCoreState(handle)
   const { report } = handle

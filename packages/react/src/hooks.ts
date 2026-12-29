@@ -43,36 +43,74 @@ interface Source<T> {
 }
 
 export function useSource<T>({ get, subscribe }: Source<T>, getInitial = get): T {
-  return useSyncExternalStore(subscribe, get, getInitial)
+  const listen = useCallback((listener: () => void) => {
+    const stop = subscribe(listener)
+    /** React 19.2 misses what changed before it listens again to a tree that was hidden. */
+    listener()
+    return stop
+  }, [subscribe])
+  return useSyncExternalStore(listen, get, getInitial)
 }
 
 const nothingToSubscribe = () => () => {}
 
 /** True on a server and while the client takes its HTML over, false from the first render of anything mounted later. */
 export function useHydrating() {
-  return useSyncExternalStore(nothingToSubscribe, () => false, () => true)
+  /** Preact 10 does not ask for the server value on a server. */
+  return useSyncExternalStore(nothingToSubscribe, () => isServer, () => true)
+}
+
+interface Mount {
+  /** Before the browser paints. */
+  mount: () => void
+  /** The part of the page it is in is hidden, by an `<Activity>` or because something in it loads again. `mount` comes again. */
+  suspend: () => void
+  unmount: () => void
 }
 
 /**
- * Mounts something that must not be mounted twice. React in development runs every effect a second time right after it cleaned
- * up the first, so `unmount` waits a moment to see whether it does.
+ * React also cleans up the layout effects of what it only hides. The ones of an insertion effect it cleans up when the
+ * component is gone, or right before it runs them again after a hot reload.
  */
-export function useMount(mount: () => void, unmount: () => void) {
-  const latest = useLatest({ mount, unmount })
-  const [state] = useState({ attached: false, mounted: false })
-  useIsomorphicLayoutEffect(() => {
-    state.attached = true
-    if (!state.mounted) {
-      state.mounted = true
-      latest.current.mount()
-    }
+export function useMount({ mount, suspend, unmount }: Mount) {
+  const latest = useLatest({ mount, suspend, unmount })
+  const [state] = useState({ present: false })
+  useInsertionEffect(() => {
+    state.present = true
     return () => {
-      state.attached = false
+      state.present = false
+      queueMicrotask(() => state.present || latest.current.unmount())
+    }
+  }, [latest, state])
+  useIsomorphicLayoutEffect(() => {
+    latest.current.mount()
+    return () => latest.current.suspend()
+  }, [latest])
+}
+
+/**
+ * For what belongs to a page: `leave` runs once the component is gone or an `<Activity>` hides it, not when something in it
+ * loads again. In development React runs every effect a second time right after it cleaned up the first.
+ */
+export function useStay(enter: () => void, leave: () => void) {
+  const latest = useLatest({ enter, leave })
+  const [state] = useState({ present: false, entered: false })
+  useIsomorphicLayoutEffect(() => {
+    state.present = true
+    if (state.entered)
+      return
+    state.entered = true
+    latest.current.enter()
+  }, [latest, state])
+  useEffect(() => {
+    state.present = true
+    return () => {
+      state.present = false
       queueMicrotask(() => {
-        if (state.attached || !state.mounted)
+        if (state.present)
           return
-        state.mounted = false
-        latest.current.unmount()
+        state.entered = false
+        latest.current.leave()
       })
     }
   }, [latest, state])

@@ -1,5 +1,6 @@
 import type { ModalStack, StackEntry } from './page'
 import { contains } from './dom'
+import { getPage } from './page'
 import { moveToLast, removeFrom } from './utils'
 
 function isOnPage(entry: StackEntry) {
@@ -57,6 +58,12 @@ export function findPressed(stack: ModalStack, event: Event): StackEntry | undef
 /** The root of the modal an element is in. */
 export function findContaining(stack: ModalStack, element: Element): Element | null {
   return stack.opened.map(entry => entry.element()).findLast(root => contains(root, element)) ?? null
+}
+
+/** The dialog that makes a modal above it inert, unless that is rendered inside. */
+export function findDialogBelow(stack: ModalStack, entry: StackEntry): HTMLDialogElement | undefined {
+  const below = stack.opened.slice(0, stack.opened.indexOf(entry)).map(({ element }) => element())
+  return getPage().dialogs.findLast(dialog => below.includes(dialog))
 }
 
 /** Among the modals whose overlay is `auto`, only the topmost one shows it. */

@@ -20,6 +20,8 @@ export interface ModalHandle {
   subscribe: (listener: () => void) => () => void
   /** For the modal it opens: calls back when that has to open or close. Not when it is destroyed, which takes the modal away without asking it. */
   follow: (sync: () => void) => () => void
+  /** What followed it last: only that modal reports. */
+  follower: () => (() => void) | undefined
   /** Opens it from the start: unlike `open()`, it is rendered open by a server without asking `beforeOpen` first. */
   start: () => void
   /** Called while the modal is opening, it settles with that opening. */
@@ -44,6 +46,7 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
   let closing: Pending<ModalCloseResult> | undefined
   /** A close() requested while the modal was still opening: applied once it has opened, so the modal mounts open and both lifecycles complete. */
   let closeOnceOpened = false
+  let follower: (() => void) | undefined
 
   function settleOpen(result: ModalOpenResult) {
     const settled = opening
@@ -77,18 +80,22 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
     setTimeout(() => {
       const { open, status } = store.get()
       if (open && status === 'closed')
-        console.warn('[Final Modal] A modal opened from code does not show up: no ModalsContainer renders it, or its component does not contain a modal.')
+        console.warn('[Final Modal] A modal opened from code does not show up. Either no ModalsContainer of this copy of the package renders it, or its component renders no modal, or one that sets `open` itself.')
     }, 1000)
   }
 
   return {
     get: store.get,
     subscribe: store.subscribe,
-    follow: sync => store.subscribe(() => {
-      const { open, status } = store.get()
-      if (open || status !== 'closed')
-        sync()
-    }),
+    follow(sync) {
+      follower = sync
+      return store.subscribe(() => {
+        const { open, status } = store.get()
+        if (open || status !== 'closed')
+          sync()
+      })
+    },
+    follower: () => follower,
 
     start() {
       store.set({ open: true })
@@ -182,6 +189,11 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
         }
       },
       closed() {
+        /** Opened again by a listener of that event. */
+        if (store.get().open) {
+          settleClose('closed')
+          return
+        }
         /** Closed before it finished opening, by Esc, a click outside or anything else than close(). */
         settleOpen('toggled-again')
         settleClose('closed')

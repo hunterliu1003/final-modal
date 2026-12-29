@@ -26,18 +26,15 @@ export function useModalLifecycle(props: { modelValue?: boolean }, emit: ModalCo
   const lifecycle = createLifecycle({
     owner: () => props.modelValue,
     events: lifecycleEvents(emit),
+    afterRender,
     transitions,
   })
   const state = useCoreState(lifecycle)
 
+  lifecycle.mount()
   onMounted(transitions.mount)
-  onBeforeUnmount(() => {
-    transitions.unmount()
-    lifecycle.unmount()
-  })
+  onBeforeUnmount(lifecycle.unmount)
   watch(() => props.modelValue, lifecycle.sync)
-  if (props.modelValue)
-    lifecycle.setOpen(true)
 
   return {
     isOpen: computed({ get: () => state.value.open, set: lifecycle.setOpen }),
