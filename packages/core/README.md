@@ -11,7 +11,7 @@ You probably want the package for your framework, which comes with it:
 
 Install the core itself to write a package like those. It holds no elements and writes no classes: an adapter renders what `getModalView()` describes, hands over the elements, and tells the core when a change is in the DOM. The [React package](https://github.com/hunterliu1003/final-modal/tree/master/packages/react/src) is the shortest example.
 
-Modals of different frameworks on one page share one stack, one scroll lock and one focus trap, as long as their packages are of the same major version.
+Modals of different frameworks on one page share one stack, one scroll lock and one focus trap, as long as their packages use the same major version of this one.
 
 ## License
 

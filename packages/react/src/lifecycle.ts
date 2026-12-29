@@ -93,7 +93,7 @@ export interface UseModalLifecycleReturn extends ModalContextValue {
  *     close: () => dialog.current!.close(),
  *   })
  *   return (
- *     <dialog ref={dialog} onClose={modal.reportClosed}>
+ *     <dialog ref={dialog} onClose={event => event.currentTarget.open || modal.reportClosed()}>
  *       <ModalContextProvider modal={modal}>{children}</ModalContextProvider>
  *     </dialog>
  *   )

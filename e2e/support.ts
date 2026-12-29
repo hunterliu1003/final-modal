@@ -126,6 +126,11 @@ export class App {
     await expect.poll(() => this.focused()).toBe(where)
   }
 
+  /** Of the dialogs, which are all in the middle of the window. */
+  async expectOnTop(name: 'd' | 'e') {
+    await expect.poll(() => this.page.evaluate(() => document.elementFromPoint(500, 350)!.closest('dialog')?.id)).toBe(name)
+  }
+
   async expectLocked(locked = true) {
     await expect.poll(() => this.page.evaluate(() => document.body.style.overflowY)).toBe(locked ? 'hidden' : '')
   }

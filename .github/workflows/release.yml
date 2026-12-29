@@ -1,26 +1,23 @@
 name: Release
 
-# To release a package, run `pnpm bump <package> <version>` on a branch, merge its version and changelog, and tag the merge commit:
-#   git tag '@final-modal/vue@5.1.0-beta.1' <commit>
-#   git push origin '@final-modal/vue@5.1.0-beta.1'
-# Push the tags one by one: GitHub starts nothing when more than three arrive together.
+# The steps of a release are in RELEASING.md.
 on:
+  # Prereleases only. A stable version waits until this workflow is started on its tag.
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+*'
-      - 'vue-use-template@[0-9]+.[0-9]+.[0-9]+*'
-      - '@final-modal/*@[0-9]+.[0-9]+.[0-9]+*'
-      - '@hunterliu/scroll-lock@[0-9]+.[0-9]+.[0-9]+*'
+      - 'v[0-9]+.[0-9]+.[0-9]+-*'
+      - 'vue-use-template@[0-9]+.[0-9]+.[0-9]+-*'
+      - '@final-modal/*@[0-9]+.[0-9]+.[0-9]+-*'
+      - '@hunterliu/scroll-lock@[0-9]+.[0-9]+.[0-9]+-*'
   # Lets GitHub check and list this workflow before it reaches the default branch; every job skips a pull request.
   pull_request:
     paths:
       - .github/workflows/release.yml
       - scripts/release-policy.mjs
-  # Run it on the tag, with `gh workflow run release.yml --ref <tag>`, for a release that needs one of these.
   workflow_dispatch:
     inputs:
       confirm:
-        description: Only for a release that starts a new major on latest or moves a dist-tag back; type the version again
+        description: The version again, for a stable release or one that moves a dist-tag back
         required: false
         type: string
         default: ''
@@ -50,6 +47,11 @@ jobs:
       title: ${{ steps.plan.outputs.title }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check that the tagged commit is merged
+        run: git merge-base --is-ancestor HEAD origin/master
 
       - uses: ./.github/actions/setup
 
@@ -62,17 +64,20 @@ jobs:
           RELEASE_CONFIRM: ${{ inputs.confirm }}
 
       # Only pnpm turns the workspace: ranges into versions, and npm is what publishes through trusted publishing.
-      - working-directory: ${{ steps.plan.outputs.dir }}
+      - if: steps.plan.outputs.published == 'false'
+        working-directory: ${{ steps.plan.outputs.dir }}
         run: pnpm pack --pack-destination "$RUNNER_TEMP/pack"
 
+      - if: steps.plan.outputs.published == 'false'
+        run: |
+          tar -xOzf "$RUNNER_TEMP"/pack/*.tgz package/package.json > "$RUNNER_TEMP/package.json"
+          node scripts/release-policy.mjs packed "$RUNNER_TEMP/package.json"
+
       # bash, unlike the default shell, fails the pipe when npm fails
-      - shell: bash
+      - if: steps.plan.outputs.published == 'false'
+        shell: bash
         run: |
           tarball=$(ls "$RUNNER_TEMP"/pack/*.tgz)
-          if tar -xOzf "$tarball" package/package.json | grep -q '"workspace:'; then
-            echo "The packed package.json still has workspace: ranges"
-            exit 1
-          fi
           if [ "$STAGE" != true ]; then
             npm publish "$tarball" --tag "$DIST_TAG" --access public
             exit 0
@@ -105,7 +110,7 @@ jobs:
       - name: Extract this version's notes from the package changelog
         run: awk -v version="[$VERSION]" '/^#+ \[/ { if (found) exit; if (index($0, version)) { found = 1; next } } found' "$DIR/CHANGELOG.md" > "$RUNNER_TEMP/notes.md"
 
-      - run: gh release create "$GITHUB_REF_NAME" --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --latest="$LATEST" $([ "$PRERELEASE" = true ] && echo --prerelease) $([ "$STAGE" = true ] && echo --draft)
+      - run: gh release view "$GITHUB_REF_NAME" --json url || gh release create "$GITHUB_REF_NAME" --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --latest="$LATEST" $([ "$PRERELEASE" = true ] && echo --prerelease) $([ "$STAGE" = true ] && echo --draft)
         env:
           GH_TOKEN: ${{ github.token }}
 
