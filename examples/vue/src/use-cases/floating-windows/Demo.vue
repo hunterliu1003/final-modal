@@ -41,10 +41,12 @@ function comeToRest() {
   message.value = describePlace(work.value, works.value)
 }
 
+const stops = new WeakMap<HTMLElement, () => void>()
+
 const vDrag = {
   mounted(element: HTMLElement, { value: { slug } }: { value: HungWork }) {
     let from: HungWork
-    onDrag(element, {
+    stops.set(element, onDrag(element, {
       start({ event }) {
         /** A finger scrolls the wall, until it has selected a work. */
         if (event.pointerType === 'touch' && slug !== selected.value)
@@ -61,8 +63,9 @@ const vDrag = {
         dragging.value = false
         move(Math.round(work.value.x), Math.round(work.value.y))
       },
-    })
+    }))
   },
+  beforeUnmount: (element: HTMLElement) => stops.get(element)!(),
 }
 
 function onKeydown(event: KeyboardEvent, slug: string) {
