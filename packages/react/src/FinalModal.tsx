@@ -110,7 +110,7 @@ export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalP
   if (inPlace && !hydrating && !state.visible)
     setInPlace(false)
 
-  useRegistered(instance, entry, modal.sync)
+  useRegistered(instance, props.modalId, entry, modal.sync)
   useIsomorphicLayoutEffect(() => {
     modal.mount(inPlace && state.visible)
     return () => modal.suspend(true)

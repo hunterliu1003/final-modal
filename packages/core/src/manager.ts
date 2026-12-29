@@ -40,6 +40,8 @@ export interface Modals<Content = unknown> {
   server: boolean
   /** Makes a modal known by its id. Gives back how to forget it. */
   add: (modal: ModalInstance) => () => void
+  /** After its id changed: `opened` becomes a new list, for whoever reads ids from it. */
+  renamed: (modal: ModalInstance) => void
   /** Keeps `opened`, for the `registry` of a modal. */
   registryOf: (modal: ModalInstance) => ModalRegistry
   addContainer: (container: object) => () => void
@@ -91,6 +93,11 @@ export function createModals<Content>({ server = false, shared = false }: Modals
         modals.splice(modals.indexOf(modal), 1)
         store.set({ opened: without(store.get().opened, modal) })
       }
+    },
+    renamed(modal) {
+      const { opened } = store.get()
+      if (opened.includes(modal))
+        store.set({ opened: [...opened] })
     },
     registryOf: modal => ({
       opened: () => store.set({ opened: [...without(store.get().opened, modal), modal] }),

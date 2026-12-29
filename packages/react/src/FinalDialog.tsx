@@ -64,7 +64,7 @@ export const FinalDialog = /* @__PURE__ */ forwardRef<HTMLDialogElement, FinalDi
   })
   const { status } = useSource(dialog)
 
-  useRegistered(instance, entry, dialog.sync)
+  useRegistered(instance, props.modalId, entry, dialog.sync)
   useIsomorphicLayoutEffect(() => {
     dialog.mount()
     return () => dialog.suspend(true)

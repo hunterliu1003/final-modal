@@ -72,7 +72,7 @@ export function lifecycleConfig(latest: RefObject<Rendered>, afterRender: AfterR
 }
 
 /** Makes a modal known to `useModals()`, and follows the handle that opens it without waiting for a render. */
-export function useRegistered(modal: ModalInstance, entry: AppModalEntry | undefined, sync: () => void) {
+export function useRegistered(modal: ModalInstance, modalId: ModalId | undefined, entry: AppModalEntry | undefined, sync: () => void) {
   const modals = useContext(ModalsContext)
   useIsomorphicLayoutEffect(() => {
     const forget = modals.add(modal)
@@ -82,6 +82,7 @@ export function useRegistered(modal: ModalInstance, entry: AppModalEntry | undef
       forget()
     }
   }, [modals, modal, entry, sync])
+  useIsomorphicLayoutEffect(() => modals.renamed(modal), [modals, modal, modalId])
 }
 
 export interface UseModalLifecycleReturn extends ModalContextValue {
@@ -146,7 +147,7 @@ export function useModalLifecycle(props: ModalLifecycleProps, hooks: ModalLifecy
   })
   const { open, status } = useSource(lifecycle)
 
-  useRegistered(instance, entry, lifecycle.sync)
+  useRegistered(instance, props.modalId, entry, lifecycle.sync)
   useMount(() => {
     lifecycle.mount()
     transitions.mount()
