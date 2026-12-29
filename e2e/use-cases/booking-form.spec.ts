@@ -104,6 +104,32 @@ test('takes a double tap for one', { tag: '@phone' }, async ({ page }) => {
   await expect(steps).toHaveText('See you on Saturday, June 13')
 })
 
+test('has times that are still to come, and one to eight tickets', { tag: '@desktop' }, async ({ page }) => {
+  const times = booking(page).getByRole('radiogroup', { name: /day, June/ }).getByRole('radio')
+  await page.getByRole('button', { name: 'Book tickets' }).click()
+  await page.getByRole('radio', { name: 'Friday, June 12' }).check()
+  await expect(times.first()).toHaveAccessibleName('11:00')
+  await page.keyboard.press('Escape')
+  await question(page).getByRole('button', { name: 'Discard' }).click()
+
+  await goToTickets(page)
+  await button(page, 'Fewer Adults').press('Enter')
+  await button(page, 'Fewer Under 18').press('Enter')
+  await expect(booking(page)).toContainText(/€18\s*1 ticket/)
+  for (let press = 0; press < 8; press++)
+    await button(page, 'More Adults').press('Enter')
+  await expect(booking(page)).toContainText(/€144\s*8 tickets/)
+
+  await page.keyboard.press('Escape')
+  await question(page).getByRole('button', { name: 'Keep for later' }).click()
+  await expect(booking(page)).toBeHidden()
+  await page.clock.setSystemTime('2026-06-13T10:30:00Z')
+  await page.getByRole('button', { name: 'Continue booking' }).click()
+  await arrived(page, 'When would you like to come?')
+  await expect(page.getByRole('radio', { checked: true })).toHaveAccessibleName('Saturday, June 13')
+  await expect(times.first()).toHaveAccessibleName('13:00')
+})
+
 test('asks before it drops what was entered', { tag: '@desktop' }, async ({ page }) => {
   await goToDetails(page)
   const email = page.getByLabel('Email')
@@ -115,6 +141,7 @@ test('asks before it drops what was entered', { tag: '@desktop' }, async ({ page
   await page.keyboard.press('Escape')
   await expect(question(page)).toBeHidden()
   await expect(email).toBeFocused()
+  await expect(email).toHaveAccessibleDescription('We send the tickets here.')
   await page.keyboard.type('exam')
   await button(page, 'Close').click()
   await question(page).getByRole('button', { name: 'Go on booking' }).click()
@@ -211,12 +238,12 @@ test('is a sheet on a phone, and a swipe asks too', { tag: '@phone' }, async ({ 
 test('keeps the field above the keyboard of a phone', { tag: '@phone' }, async ({ page }) => {
   await goToDetails(page)
   await page.getByLabel('Email').tap()
-  const bottom = await page.evaluate(() => {
-    const height = innerHeight - 380
+  /** So little that the sheet has to scroll as well. */
+  const bottom = 320
+  await page.evaluate((height) => {
     Object.defineProperty(visualViewport, 'height', { get: () => height })
     visualViewport!.dispatchEvent(new Event('resize'))
-    return height
-  })
+  }, bottom)
   const field = (await page.getByLabel('Email').boundingBox())!
   const go = (await button(page, 'Continue').boundingBox())!
   expect(field.y + field.height).toBeLessThan(go.y)
