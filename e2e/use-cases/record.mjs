@@ -79,7 +79,6 @@ function prepare() {
 async function record(browser, theme) {
   const context = await browser.newContext({
     ...(phone && devices['iPhone 15']),
-    hasTouch: false,
     viewport: size,
     deviceScaleFactor: phone ? 2 : 1,
     colorScheme: theme,
