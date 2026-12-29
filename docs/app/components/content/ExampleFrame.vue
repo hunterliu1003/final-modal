@@ -1,11 +1,12 @@
 <script setup lang="ts">
-const { app, name, entry, height = 480, title } = defineProps<{
+const { app, name, entry, height = 480, title, bordered } = defineProps<{
   app: string
   name: string
   /** The file that StackBlitz opens. */
   entry: string
   height?: number | string
   title?: string
+  bordered?: boolean
 }>()
 
 const frame = useTemplateRef<HTMLIFrameElement>('frame')
@@ -33,7 +34,7 @@ watch(() => colorMode.value, syncTheme)
 </script>
 
 <template>
-  <figure class="not-prose my-5 w-full overflow-hidden rounded-xl border border-default">
+  <figure class="not-prose w-full" :class="{ 'my-5 overflow-hidden rounded-xl border border-default': bordered }">
     <div class="flex bg-elevated/50">
       <iframe
         ref="frame"

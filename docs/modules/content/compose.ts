@@ -33,8 +33,8 @@ function nameOf(name: string) {
 function example(name: string, attributes: string) {
   const { app, entry, isUseCase, files } = exampleOf(site as Platform, name)
   const code = files.map(({ name, short, language, code }) => [`\`\`\`\`${language} [${isUseCase ? name : short}]`, code, '````'].join('\n')).join('\n\n')
-  const frame = `example-frame{app="${app}" name="${name}" entry="${entry}" ${attributes}}`
+  const frame = (more = '') => `example-frame{app="${app}" name="${name}" entry="${entry}" ${attributes} ${more}}`
   return isUseCase
-    ? `::${frame}\n::\n\n::code-tree{default-value="${entry}"}\n${code}\n::`
-    : `::code-preview\n  :::${frame}\n  :::\n\n#code\n  :::code-group\n${code}\n  :::\n::`
+    ? `::${frame('bordered')}\n::\n\n::code-tree{default-value="${entry}"}\n${code}\n::`
+    : `::code-preview{:ui='{"preview":"p-0 overflow-hidden"}'}\n  :::${frame()}\n  :::\n\n#code\n  :::code-group\n${code}\n  :::\n::`
 }

@@ -9,7 +9,7 @@ const sections = computed(() => navigation.value.flatMap((section) => {
   if (!basics.length)
     return section
   return [
-    { ...section, children: section.children!.filter(page => !page.basic) },
+    { ...section, children: section.children!.filter(page => !page.basic).map(page => ({ ...page, exact: true })) },
     { title: 'Basics', path: `${section.path}#basics`, icon: 'i-lucide-shapes', page: false, children: basics },
   ]
 }))
