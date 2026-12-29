@@ -1,13 +1,14 @@
 <script setup lang="ts">
+import type { BagLine } from './bag'
 import type { Address, Card, Order, Payment, Shipping } from './checkout'
 import { computed, nextTick, reactive, ref, useId, useTemplateRef } from 'vue'
+import { subtotalOf } from './bag'
 import { day, money } from './checkout'
 import Panel from './Panel.vue'
 import './checkout.css'
 
-const { subtotal, address, shipping, cards, charge } = defineProps<{
-  /** In cents. */
-  subtotal: number
+const { lines, address, shipping, cards, charge } = defineProps<{
+  lines: readonly BagLine[]
   address: Address
   shipping: Shipping[]
   cards: Card[]
@@ -15,10 +16,7 @@ const { subtotal, address, shipping, cards, charge } = defineProps<{
   charge: (payment: Payment) => Promise<Order>
 }>()
 
-const emit = defineEmits<{
-  paid: [order: Order]
-  closed: []
-}>()
+const emit = defineEmits<{ paid: [order: Order] }>()
 
 const id = useId()
 const payButton = useTemplateRef('payButton')
@@ -27,7 +25,9 @@ const alert = useTemplateRef('alert')
 const sendTo = reactive({ ...address })
 const speed = ref(shipping[0]!)
 const card = ref(cards[0]!)
-const total = computed(() => subtotal + speed.value.price)
+/** As they are when it opens: the bag is empty before this panel has left. */
+const bought = lines
+const total = computed(() => subtotalOf(bought) + speed.value.price)
 
 /** Meanwhile everything in the form is disabled, and a keyboard scrolls it by the form itself. */
 const paying = ref(false)
@@ -41,12 +41,12 @@ async function pay() {
   paying.value = true
   problem.value = ''
   try {
-    emit('paid', await charge({ address: sendTo, shipping: speed.value, card: card.value, total: total.value }))
+    emit('paid', await charge({ lines: bought, address: sendTo, shipping: speed.value, card: card.value, total: total.value }))
   }
   catch (error) {
     problem.value = (error as Error).message
     await nextTick()
-    alert.value!.scrollIntoView({ block: 'nearest' })
+    alert.value?.scrollIntoView({ block: 'nearest' })
   }
   finally {
     paying.value = false
@@ -55,7 +55,7 @@ async function pay() {
 </script>
 
 <template>
-  <Panel title="Payment" :busy="paying" :status="paying ? 'Paying. One moment, please.' : ''" @closed="emit('closed')">
+  <Panel title="Payment" :busy="paying" :status="paying ? 'Paying. One moment, please.' : ''">
     <form :id class="payment" :tabindex="paying ? 0 : -1" @submit.prevent="pay">
       <fieldset :disabled="paying">
         <legend>Send to</legend>

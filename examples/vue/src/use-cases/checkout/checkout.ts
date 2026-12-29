@@ -22,6 +22,7 @@ export interface Card {
 }
 
 export interface Payment {
+  lines: readonly BagLine[]
   address: Address
   shipping: Shipping
   card: Card
@@ -31,7 +32,6 @@ export interface Payment {
 
 export interface Order extends Payment {
   number: string
-  lines: readonly BagLine[]
 }
 
 const euros = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' })

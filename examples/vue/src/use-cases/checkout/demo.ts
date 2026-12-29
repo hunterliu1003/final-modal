@@ -1,6 +1,7 @@
-import type { BagLine, Product } from './bag'
+import type { Product } from './bag'
 import type { Address, Card, Order, Payment, Shipping } from './checkout'
 import { artImage, artwork } from '../../art'
+import { bag } from './bag'
 
 function print(slug: string, name: string, frame: Product['frame'], size: string, price: number): Product {
   return { id: slug, name, note: `Framed print, ${size}`, price, kind: 'print', works: [artwork(slug)], frame }
@@ -40,10 +41,12 @@ export const cards: Card[] = [
   { ending: DECLINED, hint: 'Is declined', image: artImage('great-wave') },
 ]
 
-/** Stands for a payment service: it takes two seconds, and declines one of the cards. */
-export async function charge(payment: Payment, lines: readonly BagLine[]): Promise<Order> {
+/** Stands for the server of the shop: it takes two seconds, and declines one of the cards. */
+export async function charge(payment: Payment): Promise<Order> {
   await new Promise(resolve => setTimeout(resolve, 2000))
   if (payment.card.ending === DECLINED)
     throw new Error('This card was declined, and nothing was charged. Try the other one.')
-  return { ...payment, lines, number: `AT-${String(Date.now()).slice(-6)}` }
+  /** Here, and not once the page hears of it: somebody may have left the page meanwhile. */
+  bag.clear()
+  return { ...payment, number: `AT-${String(Date.now()).slice(-6)}` }
 }
