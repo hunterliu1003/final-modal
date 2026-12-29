@@ -4,9 +4,11 @@
   "private": true,
   "scripts": {
     "test": "playwright test",
+    "test:use-cases": "playwright test --config use-cases",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@final-modal/scroll-lock": "workspace:^",
     "@playwright/test": "^1.66.1"
   }
