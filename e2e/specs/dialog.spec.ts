@@ -107,6 +107,28 @@ test.describe('a dialog', () => {
       expect(at['d:closed'] - at['d:beforeClose']).toBeGreaterThan(350)
   })
 
+  test('gives the focus back to what opened it, also when it is removed or replaced by another one', async ({ app, page }) => {
+    await app.goto()
+    await page.evaluate(() => fixture.mount('e', false))
+    await page.evaluate(() => fixture.setShow('e', true))
+    const openByClick = async () => {
+      await page.click('#open-d')
+      await app.expectFocus('d-input')
+    }
+    await openByClick()
+    await page.keyboard.press('Escape')
+    await app.expectFocus('open-d')
+
+    await openByClick()
+    await page.evaluate(() => {
+      fixture.mount('d', false)
+      fixture.mount('e', true)
+    })
+    await app.expectFocus('e-open-a')
+    await page.evaluate(() => fixture.mount('e', false))
+    await app.expectFocus('open-d')
+  })
+
   test('stays open when the browser reports its last closing only after it was opened again', async ({ app, page }) => {
     await app.goto()
     await app.open('d')

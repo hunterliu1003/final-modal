@@ -1,7 +1,8 @@
 import type { LifecycleConfig, LifecycleState, ModalParent } from './lifecycle'
 import type { StackEntry } from './page'
 import type { ModalToggle } from './types'
-import { findOpener } from './focus'
+import { contains, getActiveElement } from './dom'
+import { findOpener, returnTarget } from './focus'
 import { createHookTransitions, createLifecycle } from './lifecycle'
 import { getPage } from './page'
 import { createScrollHold } from './scroll'
@@ -156,12 +157,25 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
   }
 
   function conceal() {
+    const wasShowing = showing
     showing = false
     moves?.disconnect()
     moves = undefined
     if (element?.open)
       element.close()
     dialogsChanged(dialogs => removeFrom(dialogs, element))
+    if (wasShowing)
+      giveFocusBack()
+  }
+
+  /** The browser does so itself, but not when the dialog has left the page, and not to a button that a click did not focus, as in Safari. */
+  function giveFocusBack() {
+    const focused = getActiveElement()
+    if (!(contains(element, focused) || (isModal() && (!focused || focused === document.body))))
+      return
+    const target = returnTarget(entry)
+    if (target)
+      target.focus({ preventScroll: true })
   }
 
   async function hide() {
