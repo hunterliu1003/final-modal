@@ -23,6 +23,9 @@ const targets = {
 /** Not for an example without a router: its works have addresses. */
 const ROUTED = 'use-cases/artwork-page/'
 
+/** What the examples have of their own in these folders. Everything else is a copy. */
+const OWN = /\.vue$|(?:^|\/)(?:main|use[A-Z]\w*)\.ts$/
+
 function filesIn(source) {
   return statSync(source).isFile()
     ? ['']
@@ -30,20 +33,30 @@ function filesIn(source) {
 }
 
 const check = process.argv.includes('--check')
+
+function complain(text) {
+  process.stderr.write(`${text}\n`)
+  process.exitCode = 1
+}
+
 for (const [example, sources] of Object.entries(targets)) {
   for (const [from, to] of Object.entries(sources)) {
     const source = path.join(examples, 'shared', from)
-    for (const file of filesIn(source).filter(file => !file.startsWith(ROUTED))) {
+    const target = path.join(examples, example, to)
+    const files = filesIn(source).filter(file => !file.startsWith(ROUTED))
+    for (const file of files) {
       const original = path.join(source, file)
-      const copy = path.join(examples, example, to, file)
+      const copy = path.join(target, file)
       if (existsSync(copy) && readFileSync(original).equals(readFileSync(copy)))
         continue
-      if (!check) {
+      if (check)
+        complain(`${path.relative(examples, copy)} differs from ${path.relative(examples, original)}: run node scripts/sync-examples.mjs`)
+      else
         cpSync(original, copy)
-        continue
-      }
-      process.stderr.write(`${path.relative(examples, copy)} differs from ${path.relative(examples, original)}: run node scripts/sync-examples.mjs\n`)
-      process.exitCode = 1
+    }
+    for (const file of existsSync(target) ? filesIn(target) : []) {
+      if (!files.includes(file) && !OWN.test(file))
+        complain(`${path.join(example, to, file)} has no original in ${path.join('shared', from)}: delete it`)
     }
   }
 }
