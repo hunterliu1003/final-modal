@@ -20,7 +20,15 @@ export function toState<T>({ get, subscribe }: Source<T>) {
   return state.asReadonly()
 }
 
-/** The modals of the app: `inject(FinalModals)` opens and closes them by their `modalId`, from anywhere. */
+/**
+ * The modals of the app, to open and close by their `modalId`. `inject(FinalModals)` gives them to a component, a service, a
+ * guard or an interceptor. Other code asks the application:
+ * ```ts
+ * bootstrapApplication(App, appConfig).then((app) => {
+ *   window.addEventListener('logout', () => app.injector.get(FinalModals).closeAll())
+ * })
+ * ```
+ */
 @Injectable({ providedIn: 'root' })
 export class FinalModals {
   private readonly modals = inject(MODALS)

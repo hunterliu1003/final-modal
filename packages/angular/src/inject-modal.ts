@@ -9,7 +9,7 @@ import { Slot } from './slot'
 export interface InjectModalOptions<C, Inputs extends object = ComponentInputs<C>, Outputs extends object = ComponentOutputs<C>> {
   /** What to render: a component that renders one modal, others only inside that one, or uses `injectModalLifecycle()`. */
   component: Type<C>
-  /** Its inputs. A function of signals keeps them up to date while the modal is open. */
+  /** Its inputs, as far as they are known before it opens: `open()` takes the others. A function of signals keeps them up to date while the modal is open. */
   inputs?: Inputs | (() => Inputs)
   /** Listeners for its outputs. */
   outputs?: Outputs
