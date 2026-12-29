@@ -223,7 +223,8 @@ test.describe('events and results', () => {
     expect(await page.evaluate(() => {
       fixture.stopNext('h', 'open')
       return Promise.all([fixture.handle('h').open(), fixture.handle('h').close()])
-    })).toEqual(['stopped', 'closed'])
+      /** Where `open()` renders it, it has been stopped when `close()` is called. */
+    })).toEqual(['stopped', expect.stringMatching(/^(already-)?closed$/)])
 
     for (const name of ['h', 'k'] as const) {
       const ask = (change: 'open' | 'close', stop = false) => page.evaluate(([name, change, stop]) => {
