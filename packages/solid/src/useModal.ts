@@ -61,8 +61,16 @@ const nothing = {}
  * Creates a modal to open from code, in a component or outside of one, such as in a module that several components import. The
  * one of a module takes a `ModalsContainer` outside of every `ModalsProvider` to render it.
  *
- * Give `props` that change as getters, or all of them as a function: while it is open, it follows them. `onSettled` is too late
- * to create a modal, but not to open it.
+ * Give `props` that change as getters, or all of them as a function: while it is open, it follows them. JSX in them belongs in a
+ * function as well. Created right away, it makes Solid warn of missing elements while a page from a server hydrates.
+ *
+ * `onSettled` is too late to create a modal, but not to open it.
+ * @example
+ * ```tsx
+ * const { open } = useModal({
+ *   props: { 'aria-label': 'Saved', 'children': () => <p>Saved {count()} files.</p> },
+ * })
+ * ```
  */
 export function useModal<C extends ModalComponent = typeof FinalModal, Given extends PropName<C> = never>(options: UseModalOptions<C, Given> = {}): UseModalReturn<C, NoInfer<Given>> {
   const { component = FinalModal, props = {}, keepMounted = false, defaultOpen = false }: LooseOptions = options

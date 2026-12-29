@@ -97,6 +97,8 @@ export function FileMenu(props: { file: string }) {
 }
 ```
 
+Props that change go in as getters, as `file` does here. JSX goes in as a function: `children: () => <p>Deleted</p>`.
+
 `FinalDialog` is the same for the native `<dialog>`.
 
 ## License
