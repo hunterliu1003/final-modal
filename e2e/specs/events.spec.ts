@@ -452,6 +452,7 @@ test.describe('events and results', () => {
   })
 
   test('opened from code: one that starts open shows by itself', async ({ app }) => {
+    test.skip(!!app.platform.inPlace, 'None starts open: a page calls open().')
     await app.goto({ h: { defaultOpen: true } })
     await app.expectLog(['h:beforeOpen', 'h:opened'])
     await expect(app.content('h')).toBeVisible()
