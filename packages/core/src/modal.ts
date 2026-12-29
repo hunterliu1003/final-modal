@@ -8,7 +8,7 @@ import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
 import { createScrollHold } from './scroll'
-import { findDialogBelow, findPressed, isUnderUntrapped, leaveStack, pushToStack, removeFromStack, showTopOverlay } from './stack'
+import { findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
 import { createSwipe } from './swipe'
 import { enterTopLayer, isAboveTopLayer, leaveTopLayer } from './topLayer'
@@ -294,7 +294,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   /** A dialog that does not hold this modal makes it inert. */
   function isCovered() {
     const dialog = getPage().dialogs.at(-1)
-    return isUnderUntrapped(stack, entry) || (!!dialog && !!elements.root && !contains(dialog, elements.root))
+    return isUnder(stack, entry) || (!!dialog && !!elements.root && !contains(dialog, elements.root))
   }
 
   function dialogsChanged() {

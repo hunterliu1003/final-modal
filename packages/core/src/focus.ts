@@ -98,6 +98,8 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       return
     rememberFor(root)
     trapped = root
+    const { initialFocus, ...others } = focusTrap() || {}
+    let asked = false
     trap = createFocusTrap(root, {
       trapStack: getPage().traps,
       /** Outside clicks must still reach clickToClose and an interactive background. */
@@ -109,7 +111,16 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       setReturnFocus: previous => returnTarget(entry, opener) || previous,
       /** Controls inside a web component of the content are tab stops too. */
       tabbableOptions: { getShadowRoot: true },
-      ...focusTrap(),
+      ...others,
+      /** Also asked when the modal above has closed: the focus stays where it is in this one then. */
+      initialFocus() {
+        if (covered)
+          return false
+        if (asked && contains(root, getActiveElement()))
+          return
+        asked = true
+        return typeof initialFocus === 'function' ? initialFocus() : initialFocus
+      },
     })
     trap.activate()
     if (covered)

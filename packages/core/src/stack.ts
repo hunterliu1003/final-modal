@@ -17,10 +17,11 @@ function changed(stack: ModalStack) {
   stack.opened.forEach(entry => entry.stackChanged?.())
 }
 
-/** Whether a modal on top of this one takes the keyboard from it without a trap of its own, which would pause the trap of this one. */
-export function isUnderUntrapped(stack: ModalStack, entry: StackEntry) {
+/** Whether a modal on top of this one takes the keyboard from it: as soon as that opens, while its own trap only starts a frame later. */
+export function isUnder(stack: ModalStack, entry: StackEntry) {
   const index = stack.active.indexOf(entry)
-  return index !== -1 && stack.active.slice(index + 1).some(above => above.covers() && !above.trapsFocus())
+  return index !== -1 && stack.active.slice(index + 1).some(above =>
+    (above.trapsFocus() || above.covers()) && !contains(above.element(), entry.element() ?? null))
 }
 
 /** Puts a modal that opens on top of the others. */
