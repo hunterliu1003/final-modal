@@ -510,11 +510,13 @@ export function createModal({ options, events, transitions, topLayer, ...config 
         return
       attached[name] = new AbortController()
       listeners[name](element, attached[name].signal)
-      /** Rendered again in another place. */
-      if (name === 'root' && lifecycle.get().open) {
-        raise()
-        focus.follow()
-        focus.regain()
+      /** Rendered again in another place. Vue tells before it has put it there. */
+      if (name === 'root' && lifecycle.get().open && startedRun === run) {
+        afterRender(() => {
+          raise()
+          focus.follow()
+          focus.regain()
+        })
       }
     },
     report,
