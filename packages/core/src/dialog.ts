@@ -119,6 +119,9 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
   }
 
   function display() {
+    /** Later, by `resume()`. */
+    if (hidden)
+      return
     showing = true
     if (enter())
       reenterAbove(stack, entry)
@@ -128,7 +131,7 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
   function enter(again = false): boolean {
     const el = element
     /** The part of the page it is in can be gone a little before `suspend()` tells. */
-    if (hidden || !el?.isConnected)
+    if (!el?.isConnected)
       return false
     const goesUp = isModal() && (again || !el.matches(':modal'))
     if (goesUp && el.open) {
