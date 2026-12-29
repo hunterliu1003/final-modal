@@ -88,6 +88,15 @@ test('modal-await-confirm waits for the answer, and goes on with a yes and a no'
   await expect(page.getByRole('listitem')).toHaveCount(3)
 })
 
+test('modal-await-confirm does not lose a yes when it asks again before the last question is gone', async ({ page }) => {
+  const question = await open(page, 'modal-await-confirm')
+  await page.addStyleTag({ content: '.confirm-leave-active { transition-duration: 60s !important }' })
+  await button(question, 'Remove').press('Enter')
+  await expect(button(page, 'Remove Irises')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toHaveText('Irises is off your list.')
+})
+
 test('modal-login-form checks the fields, and keeps them when the server says no', async ({ page }) => {
   const form = await open(page, 'modal-login-form')
   const email = form.getByLabel('Email')
