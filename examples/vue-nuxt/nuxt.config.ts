@@ -8,6 +8,8 @@ export default defineNuxtConfig({
     '~/theme.css',
     '~/icons.css',
   ],
+  /** With the styles in a file, Chrome at times draws a button in its own gray first, and fades from there. */
+  features: { inlineStyles: true },
   app: {
     head: {
       htmlAttrs: { lang: 'en' },
