@@ -1,15 +1,9 @@
+import { arrowStep } from '../../lib/arrow-step'
 import { onDrag } from '../../lib/drag'
 
 interface Place {
   x: number
   y: number
-}
-
-const steps: Record<string, Place> = {
-  ArrowLeft: { x: -16, y: 0 },
-  ArrowRight: { x: 16, y: 0 },
-  ArrowUp: { x: 0, y: -16 },
-  ArrowDown: { x: 0, y: 16 },
 }
 
 /** Moves the window around a title bar, with a pointer or the arrow keys. Returns a function that stops that. */
@@ -25,7 +19,7 @@ export function makeMovable(bar: HTMLElement, moveTo: (place: Place) => void) {
   }
 
   function onKeydown(event: KeyboardEvent) {
-    const step = steps[event.key]
+    const step = arrowStep(event, 16)
     if (!step)
       return
     event.preventDefault()
