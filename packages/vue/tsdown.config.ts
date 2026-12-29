@@ -22,6 +22,7 @@ export default defineConfig([
   {
     ...library(),
     format: ['esm', 'cjs'],
+    copy: ['../core/src/style.css', '../core/src/style.css.d.ts'],
     dts: { vue: true },
     publint: true,
     attw: {
@@ -33,23 +34,19 @@ export default defineConfig([
   },
   {
     ...library(),
+    platform: 'browser',
     format: ['umd'],
-    /** Neither ships a browser build that defines a global, so the UMD build carries them. */
-    deps: { alwaysBundle: ['vue-use-template', '@hunterliu/scroll-lock'] },
+    /** A page that loads this build has no other way to get them. */
+    deps: { alwaysBundle: ['vue-use-template', '@final-modal/core', '@final-modal/scroll-lock', 'focus-trap', 'tabbable'] },
     /** Only CDN users load it, and they have no build step of their own to minify it. */
     minify: true,
     outputOptions: {
       name: 'VueFinalModal',
-      globals: {
-        'vue': 'Vue',
-        '@vueuse/core': 'VueUse',
-        /** The VueUse integrations IIFE builds add their functions to the VueUse global. */
-        '@vueuse/integrations/useFocusTrap': 'VueUse',
-      },
+      globals: { vue: 'Vue' },
     },
   },
   {
-    /** The Nuxt module and its runtime plugin, served as `vue-final-modal/nuxt`. The plugin must import the package itself, not the sources, so the app and the plugin share one vfm. */
+    /** The Nuxt module and its runtime plugin, served as `@final-modal/vue/nuxt`. The plugin must import the package itself, not the sources, so the app and the plugin share one vfm. */
     entry: {
       'nuxt/module': './src/nuxt/module.ts',
       'nuxt/runtime/plugin': './src/nuxt/runtime/plugin.ts',
@@ -58,7 +55,7 @@ export default defineConfig([
     platform: 'node',
     format: ['esm'],
     /** `@nuxt/schema` is only reached through the inferred module type; left external, its declarations are not inlined. */
-    deps: { neverBundle: [/^@nuxt\//, /^nuxt(\/|$)/, /^#/, 'vue-final-modal'] },
+    deps: { neverBundle: [/^@nuxt\//, /^nuxt(\/|$)/, /^#/, '@final-modal/vue'] },
     dts: true,
     /** Both builds write into dist; the package build script empties it first. */
     clean: false,

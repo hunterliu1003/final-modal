@@ -3,8 +3,8 @@ import type { App, Component, ComputedRef, Ref } from 'vue'
 import type { TemplateState } from 'vue-use-template'
 import type { ModalExposed, ModalId, Vfm, VfmToggle } from './types'
 import { createStack, trackPresses } from '@final-modal/core'
-import { inject, markRaw, ref, shallowReactive, ssrContextKey } from 'vue'
-import { createInstanceResolver, createTemplateOutlet, createTemplateState } from 'vue-use-template'
+import { hasInjectionContext, inject, markRaw, ref, shallowReactive, ssrContextKey } from 'vue'
+import { createTemplateOutlet, createTemplateState, isBrowser } from 'vue-use-template'
 import { vfmSymbol } from './injectionSymbols'
 
 /** What modals and containers register while one server request renders. */
@@ -38,7 +38,14 @@ export function useVfmRequest(vfm: VfmInternal): VfmRequest | undefined {
   return request
 }
 
-export const vfmResolver = /* @__PURE__ */ createInstanceResolver(vfmSymbol)
+/** The vfm created last, for code that runs outside a component. On `globalThis` for the same reason as the symbol. */
+const active = globalThis as { [vfmSymbol]?: Vfm }
+
+export function resolveVfm(): Vfm | undefined {
+  const injected = hasInjectionContext() ? inject(vfmSymbol, undefined) : undefined
+  /** On a server it would hand one request the vfm of another. */
+  return injected ?? (isBrowser() ? active[vfmSymbol] : undefined)
+}
 
 export function missingVfmError() {
   return new Error(
@@ -50,7 +57,7 @@ export function missingVfmError() {
 
 export function createVfm(): Vfm {
   const vfm = createVfmInstance()
-  vfmResolver.setActive(vfm)
+  active[vfmSymbol] = vfm
   return vfm
 }
 

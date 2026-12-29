@@ -12,9 +12,10 @@ export interface ModuleOptions {
 const composables = ['useModal', 'useModalSlot', 'useModalLifecycle', 'useVfm', 'useVfmAttrs', 'defineModal', 'defineTemplate'] satisfies (keyof typeof vfm)[]
 const components = ['VueFinalModal', 'VueFinalDialog', 'ModalsContainer'] satisfies (keyof typeof vfm)[]
 
-export default defineNuxtModule<ModuleOptions>({
+/** The app may only see the package it depends on, so that is the name its generated imports use: `vue-final-modal` has this module too. */
+export const defineVfmModule = (packageName: string) => defineNuxtModule<ModuleOptions>({
   meta: {
-    name: 'vue-final-modal',
+    name: packageName,
     configKey: 'vueFinalModal',
     compatibility: {
       nuxt: '>=3.8.0',
@@ -29,7 +30,7 @@ export default defineNuxtModule<ModuleOptions>({
     nuxt.options.build.transpile.push(resolve('./runtime'))
 
     nuxt.hook('prepare:types', ({ references }) => {
-      references.push({ types: 'vue-final-modal/nuxt' })
+      references.push({ types: `${packageName}/nuxt` })
     })
 
     // Added after the other modules so the plugin runs before the router plugin
@@ -40,12 +41,14 @@ export default defineNuxtModule<ModuleOptions>({
     })
 
     // First, so the vfm layer is declared before the app's layers and Tailwind utilities override it
-    nuxt.options.css.unshift('vue-final-modal/style.css')
+    nuxt.options.css.unshift(`${packageName}/style.css`)
 
     if (options.autoImports) {
-      addImports(composables.map(name => ({ name, from: 'vue-final-modal' })))
+      addImports(composables.map(name => ({ name, from: packageName })))
       for (const name of components)
-        addComponent({ name, export: name, filePath: 'vue-final-modal' })
+        addComponent({ name, export: name, filePath: packageName })
     }
   },
 })
+
+export default defineVfmModule('@final-modal/vue')

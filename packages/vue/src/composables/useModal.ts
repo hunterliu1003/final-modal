@@ -3,13 +3,13 @@ import type { Template, TemplateAttrs, UseTemplate } from 'vue-use-template'
 import type { ResolvedTemplate } from '../components/UseModal'
 import type { VfmInternal } from '../plugin'
 import type { UseModalOptions, UseModalReturnType, Vfm } from '../types'
-import { createModalHandle } from '@final-modal/core'
+import { createModalHandle, warnWithoutContainer } from '@final-modal/core'
 import { computed, getCurrentInstance, hasInjectionContext, inject, nextTick, onUnmounted, ssrContextKey, toValue, unref, warn } from 'vue'
 import { createUseTemplate, isBrowser } from 'vue-use-template'
 import { UseModal } from '../components/UseModal'
 import VueFinalModal from '../components/VueFinalModal.vue'
 import { vfmSymbol } from '../injectionSymbols'
-import { missingVfmError, vfmResolver } from '../plugin'
+import { missingVfmError, resolveVfm } from '../plugin'
 import { useCoreState } from './useCore'
 
 /**
@@ -18,10 +18,10 @@ import { useCoreState } from './useCore'
 export function useModal<T extends Component = typeof VueFinalModal, K extends keyof TemplateAttrs<T> = never>(options: UseModalOptions<T, K>): UseModalReturnType {
   /** Only an injected vfm is captured: outside setup the plugin may not be installed yet, so it is resolved when the modal opens. */
   const injectedVfm = hasInjectionContext() ? inject(vfmSymbol, undefined) : undefined
-  return useModalImpl(options as UseModalOptions<T>, () => injectedVfm ?? vfmResolver.resolve())
+  return useModalImpl(options as UseModalOptions<T>, () => injectedVfm ?? resolveVfm())
 }
 
-export function useModalImpl<T extends Component>(options: UseModalOptions<T>, resolveVfm: () => Vfm | undefined): UseModalReturnType {
+export function useModalImpl<T extends Component>(options: UseModalOptions<T>, findVfm: () => Vfm | undefined): UseModalReturnType {
   /** A modal created outside a component may outlive the request, and its open state with it: the server never renders it. */
   const ssr = !!getCurrentInstance()
   let shown: ReturnType<UseTemplate> | undefined
@@ -56,6 +56,8 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, r
       return false
     }
     shown.show()
+    if (isBrowser())
+      warnWithoutContainer(() => (vfm as VfmInternal)._containers.value.length > 0)
     return true
   }
 
@@ -63,7 +65,7 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, r
     keepAlive: () => options.keepAlive,
     server: hasInjectionContext() && inject(ssrContextKey, null) !== null,
     attach() {
-      const vfm = resolveVfm()
+      const vfm = findVfm()
       return vfm ? show(vfm) : attachLater()
     },
     detach: () => shown?.hide(),
@@ -82,7 +84,7 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, r
 
   async function attachLater() {
     await nextTick()
-    const vfm = resolveVfm()
+    const vfm = findVfm()
     if (vfm)
       return show(vfm)
     if (isBrowser())

@@ -3,12 +3,12 @@ import type { ModuleOptions } from './module'
 import { fileURLToPath } from 'node:url'
 import { loadNuxt } from '@nuxt/kit'
 import { describe, expect, it } from 'vitest'
-import vueFinalModal from './module'
+import { defineVfmModule } from './module'
 
 async function autoImported(options?: ModuleOptions) {
   const nuxt = await loadNuxt({
     cwd: fileURLToPath(new URL('../..', import.meta.url)),
-    overrides: { modules: [vueFinalModal], vueFinalModal: options, telemetry: false } as NuxtConfig,
+    overrides: { modules: [defineVfmModule('vue-final-modal')], vueFinalModal: options, telemetry: false } as NuxtConfig,
   })
   const imports: Parameters<NuxtHooks['imports:extend']>[0] = []
   const components: Component[] = []

@@ -33,7 +33,10 @@
         "default": "./dist/index.cjs"
       }
     },
-    "./style.css": "./dist/style.css",
+    "./style.css": {
+      "types": "./dist/style.css.d.ts",
+      "default": "./dist/style.css"
+    },
     "./nuxt": {
       "types": "./dist/nuxt/module.d.mts",
       "import": "./dist/nuxt/module.mjs"

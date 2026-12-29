@@ -2,10 +2,10 @@
 import type { VfmInternal } from '~/plugin'
 import type { ModalComponentEmits } from '~/types'
 import { createDialog } from '@final-modal/core'
-import { computed, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, useAttrs, watch } from 'vue'
 import { afterRender, lifecycleEvents, useCoreState } from '~/composables/useCore'
 import { useInternalExposed } from '~/composables/useInternalExposed'
-import { vfmResolver } from '~/plugin'
+import { resolveVfm } from '~/plugin'
 import { vueFinalDialogProps } from '~/types'
 import { arrayMoveItemToLast, arrayRemoveItem } from '~/utils'
 
@@ -29,7 +29,7 @@ const attrs = useAttrs()
 const dialogAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter(([name]) => name !== 'displayDirective')))
 
 /** Only vfm.open(modalId), vfm.close(modalId) and closeAll() need a vfm: a dialog works without one. */
-const vfm = vfmResolver.resolve() as VfmInternal | undefined
+const vfm = resolveVfm() as VfmInternal | undefined
 
 const dialog = createDialog({
   element: () => dialogEl.value,
@@ -59,6 +59,9 @@ onMounted(() => {
   if (vfm)
     arrayMoveItemToLast(vfm.modals, modalExposed)
 })
+
+onActivated(() => dialog.mount())
+onDeactivated(() => dialog.suspend())
 
 onBeforeUnmount(() => {
   dialog.unmount()

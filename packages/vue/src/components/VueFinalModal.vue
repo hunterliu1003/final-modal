@@ -3,7 +3,7 @@ import type { ModalComponentEmits } from '../types/ModalComponent'
 import type { VueFinalModalEmits } from '../types/VueFinalModalEmits'
 import type { VfmInternal } from '~/plugin'
 import { createModal } from '@final-modal/core'
-import { computed, getCurrentInstance, h, onBeforeUnmount, onMounted, useAttrs, watch } from 'vue'
+import { computed, getCurrentInstance, onActivated, onBeforeUnmount, onDeactivated, onMounted, useAttrs, watch } from 'vue'
 import { VfmLayer } from '~/components/VfmLayer'
 import { afterRender, lifecycleEvents, useCoreState } from '~/composables/useCore'
 import { useInternalExposed } from '~/composables/useInternalExposed'
@@ -92,23 +92,18 @@ onMounted(() => {
   arrayMoveItemToLast(modals, modalExposed)
 })
 
+onActivated(() => modal.mount())
+onDeactivated(() => modal.suspend())
+
 onBeforeUnmount(() => {
   modal.unmount()
   arrayRemoveItem(modals, modalExposed)
-  arrayRemoveItem(openedModals, modalExposed)
-  arrayRemoveItem(openedModalOverlays, modalExposed)
 })
 
 function closeFromSlot() {
   modal.setOpen(false)
 }
 
-function SwipeBanners() {
-  return [
-    h('div', { class: 'vfm-swipe-banner-back', onTouchstart: (e: TouchEvent) => props.swipeToClose === 'left' && e.preventDefault() }),
-    h('div', { class: 'vfm-swipe-banner-forward', onTouchstart: (e: TouchEvent) => props.swipeToClose === 'right' && e.preventDefault() }),
-  ]
-}
 </script>
 
 <script lang="ts">
@@ -160,113 +155,16 @@ export default {
             class="vfm-swipe-banner-container"
           >
             <slot v-if="showSwipeBanner" name="swipe-banner">
-              <SwipeBanners />
+              <div class="vfm-swipe-banner-back" />
+              <div class="vfm-swipe-banner-forward" />
             </slot>
-            <SwipeBanners v-else />
+            <template v-else>
+              <div class="vfm-swipe-banner-back" />
+              <div class="vfm-swipe-banner-forward" />
+            </template>
           </div>
         </VfmLayer>
       </Transition>
     </div>
   </Teleport>
 </template>
-
-<style>
-/* Layered, so that any unlayered style or a later layer such as Tailwind utilities overrides it. */
-@layer vfm {
-  .vfm--fixed {
-    position: fixed;
-  }
-  .vfm--absolute {
-    position: absolute;
-  }
-  .vfm--inset {
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-  }
-  .vfm--overlay {
-    z-index: -1;
-    background-color: rgba(0, 0, 0, 0.5);
-  }
-  /* iOS 26 colors a home screen web app's status bar from a fixed overlay at the top, but not from one with a backdrop filter. */
-  .vfm__overlay {
-    backdrop-filter: blur(0px);
-  }
-  .vfm--prevent-none {
-    pointer-events: none;
-  }
-  .vfm--prevent-auto {
-    pointer-events: auto;
-  }
-  .vfm--outline-none:focus {
-    outline: none;
-  }
-
-  @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-
-  @keyframes fade-out {
-    from { opacity: 1 }
-    to { opacity: 0 }
-  }
-
-  .vfm-fade-enter-active {
-    animation: fade-in .3s ease;
-  }
-  .vfm-fade-leave-active {
-    animation: fade-out .3s ease;
-  }
-  .vfm-bounce-back {
-    transition-property: transform;
-    transition-duration: .3s;
-  }
-
-  .vfm-slide-up-enter-active,
-  .vfm-slide-up-leave-active,
-  .vfm-slide-down-enter-active,
-  .vfm-slide-down-leave-active {
-    transition: transform .3s ease;
-  }
-  .vfm-slide-down-enter-from,
-  .vfm-slide-down-leave-to {
-    transform: translateY(100vh) !important;
-  }
-  .vfm-slide-up-enter-from,
-  .vfm-slide-up-leave-to {
-    transform: translateY(-100vh) !important;
-  }
-
-  .vfm-slide-right-enter-active,
-  .vfm-slide-right-leave-active,
-  .vfm-slide-left-enter-active,
-  .vfm-slide-left-leave-active {
-    transition: transform .3s ease;
-  }
-  .vfm-slide-right-enter-from,
-  .vfm-slide-right-leave-to {
-    transform: translateX(100vw) !important;
-  }
-  .vfm-slide-left-enter-from,
-  .vfm-slide-left-leave-to {
-    transform: translateX(-100vw) !important;
-  }
-
-  .vfm-swipe-banner-back,
-  .vfm-swipe-banner-forward {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    width: 27px;
-    z-index: 10;
-  }
-  .vfm-swipe-banner-back {
-    left: 0;
-  }
-  .vfm-swipe-banner-forward {
-    right: 0;
-  }
-}
-</style>
