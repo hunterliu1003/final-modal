@@ -112,6 +112,20 @@ test.describe('focus while a modal is open', () => {
     await app.expectFocus('open-a')
   })
 
+  test('content that comes in from outside does not scroll the page around its frame', async ({ app, page }) => {
+    const config = { a: { contentTransition: 'vfm-slide-down', contentStyle: { position: 'absolute', inset: 'auto 0 0', height: '300px' } } }
+    await page.route('**/around', route => route.fulfill({
+      contentType: 'text/html',
+      body: `<iframe src="/?config=${encodeURIComponent(JSON.stringify(config))}" style="width: 100%; height: 600px"></iframe><div style="height: 2000px"></div>`,
+    }))
+    await page.goto('/around')
+    const frame = page.frames()[1]
+    await frame.click('#open-a')
+    await expect(frame.locator('#a .vfm__content')).toBeFocused()
+    await expect.poll(() => frame.evaluate(() => fixture.log.at(-1))).toBe('a:opened')
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+
   test('focusTrap: false leaves the focus alone', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'vfm-fade', focusTrap: false } })
     await page.press('#open-a', 'Enter')

@@ -132,12 +132,23 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
         if (last instanceof HTMLElement && contains(root, last))
           return giveBack(last, others)
         asked = true
+        if (initialFocus === undefined && !contains(root, getActiveElement()))
+          focusContent(others)
         const target = typeof initialFocus === 'function' ? initialFocus() : initialFocus
         /** focus-trap itself looks for a selector in the whole page. */
         return typeof target === 'string' ? root.querySelector<HTMLElement>(target) ?? target : target
       },
     })
     trap.activate()
+  }
+
+  /** By default it is the first stop of the Tab key. While it still comes in from outside of the screen, WebKit would scroll the page around an iframe to there. */
+  function focusContent({ preventScroll }: FocusTrapOptions) {
+    const content = entry.content?.()
+    if (!content)
+      return
+    const { top, right, bottom, left } = content.getBoundingClientRect()
+    content.focus({ preventScroll: !!preventScroll || top < 0 || left < 0 || bottom > innerHeight || right > innerWidth })
   }
 
   function rememberFor(root: HTMLElement) {
