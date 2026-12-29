@@ -214,7 +214,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     const { root } = elements
     if (!root?.showPopover || !root.isConnected || suspended || !lifecycle.get().open)
       return
-    if (topLayer?.(root) || isAboveTopLayer(stack, entry)) {
+    /** Moved out of the top layer, it is hidden, and nothing tells any more that it would be clipped. */
+    if (raised === root || topLayer?.(root) || isAboveTopLayer(stack, entry)) {
       raised = root
       enterTopLayer(root)
     }

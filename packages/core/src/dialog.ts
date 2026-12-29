@@ -122,6 +122,9 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     if (isModal() && el.open && !el.matches(':modal')) {
       silent++
       el.close()
+      /** Whatever has the focus now is where the browser gives it back to. */
+      if (opener?.element instanceof HTMLElement)
+        opener.element.focus({ preventScroll: true })
     }
     if (!el.open)
       isModal() ? el.showModal() : el.show()
