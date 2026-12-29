@@ -44,7 +44,7 @@ export function trackPresses() {
  * Where the focus goes back to: what opened the modal, or when that is gone with its own modal, what opened that one.
  * Never behind a modal that stays open, where Esc and Tab would not reach it.
  */
-function returnTarget(opener: Opener | undefined): HTMLElement | SVGElement | false {
+function returnTarget(entry: StackEntry, opener: Opener | undefined): HTMLElement | SVGElement | false {
   const { stack, openers } = getPage()
   /** Modals kept mounted can have opened each other in turn, which makes a circle. */
   const passed = new Set<Element | null>()
@@ -53,7 +53,8 @@ function returnTarget(opener: Opener | undefined): HTMLElement | SVGElement | fa
     opener = modal && !passed.has(modal) ? openers.get(modal) : undefined
     passed.add(modal)
   }
-  const top = stack.active.findLast(entry => entry.trapsFocus())
+  /** Its own trap can end before it closes, with `escapeDeactivates`. */
+  const top = stack.active.findLast(other => other !== entry && other.trapsFocus())
   const candidates = top
     ? [opener?.element, getActiveElement()].filter(el => el && contains(top.element(), el) && isActive(stack, findContaining(stack, el)))
     : [opener?.element]
@@ -105,7 +106,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       escapeDeactivates: false,
       /** focus-trap falls back to this when an initialFocus selector matches nothing, and throws without it. */
       fallbackFocus: () => entry.content?.() ?? root,
-      setReturnFocus: previous => returnTarget(opener) || previous,
+      setReturnFocus: previous => returnTarget(entry, opener) || previous,
       /** Controls inside a web component of the content are tab stops too. */
       tabbableOptions: { getShadowRoot: true },
       ...focusTrap(),
@@ -164,7 +165,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     },
     /** An element that is moved in the page loses the focus. */
     regain() {
-      if (trap && !trap.paused && !contains(entry.element(), getActiveElement()))
+      if (trap?.active && !trap.paused && !contains(entry.element(), getActiveElement()))
         entry.content?.()?.focus()
     },
     /** The trap of a modal under a dialog would keep Tab from moving inside the dialog. */
