@@ -15,6 +15,8 @@ export default defineNuxtConfig({
       viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
     },
   },
+  /** The pages fetch nothing. Their payload would be a file that a browser loads for no use, as Safari then says. */
+  experimental: { payloadExtraction: false },
   runtimeConfig: {
     public: {
       /** Canonical links and Open Graph images have to be absolute. Set NUXT_PUBLIC_SITE_URL to where yours is. */
