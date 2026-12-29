@@ -45,7 +45,11 @@ export function removeFromStack(stack: ModalStack, entry: StackEntry) {
 /** The modal a key belongs to: the topmost one it was pressed in, unless one above it holds the focus. */
 export function findPressed(stack: ModalStack, event: Event): StackEntry | undefined {
   const path = event.composedPath()
-  return stack.active.filter(isOnPage).reverse().find((entry, index, entries) =>
+  const entries = stack.active.filter(isOnPage).reverse()
+  /** The control that had the focus got disabled: until the next Tab nothing has it, and the trap does not notice. */
+  if (event.target === document.body && entries[0]?.trapsFocus())
+    return entries[0]
+  return entries.find((entry, index) =>
     path.includes(entry.element()!) && !entries.slice(0, index).some(above => above.trapsFocus() || above.covers()))
 }
 
