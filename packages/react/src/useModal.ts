@@ -1,0 +1,105 @@
+import type { ModalCloseResult, ModalOpenResult, ModalStatus, Store } from '@final-modal/core'
+import type { ComponentProps, JSXElementConstructor } from 'react'
+import type { AppModals, Content } from './modals'
+import { createStore } from '@final-modal/core'
+import { useContext, useMemo, useState } from 'react'
+import { FinalModal } from './FinalModal'
+import { useIsomorphicLayoutEffect, useMount, useSource } from './hooks'
+import { ModalsContext, pageModals } from './modals'
+
+export type ModalComponent = JSXElementConstructor<any>
+
+/** What to render the modal with. Whether it is open is up to `open()` and `close()`. */
+export type ModalComponentProps<C extends ModalComponent> = Omit<ComponentProps<C>, 'open' | 'defaultOpen'>
+
+type NoProps = Record<never, never>
+type PropsOption<Props> = NoProps extends Props ? { props?: Props } : { props: Props }
+type Arguments<C extends ModalComponent, Options> = NoProps extends ModalComponentProps<C> ? [options?: Options] : [options: Options]
+
+export type CreateModalOptions<C extends ModalComponent = typeof FinalModal> = PropsOption<ModalComponentProps<C>> & {
+  /** What to render: `FinalModal`, or a component that renders one or uses `useModalLifecycle()`. */
+  component?: C
+  /** Keep it mounted after it has closed, and after the component that called `useModal()` is gone. Call `destroy()` when it is no longer needed. */
+  keepAlive?: boolean
+}
+
+export type UseModalOptions<C extends ModalComponent = typeof FinalModal> = CreateModalOptions<C> & {
+  /** Open right away. */
+  defaultOpen?: boolean
+}
+
+export interface CreateModalReturn<C extends ModalComponent = typeof FinalModal> {
+  /** Resolves once it has opened, or with why it did not. The props given here go over the ones in the options until the next `open()`. */
+  open: (props?: Partial<ModalComponentProps<C>>) => Promise<ModalOpenResult>
+  /** Resolves once it has closed, or with why it did not. */
+  close: () => Promise<ModalCloseResult>
+  /** Takes it away at once, without its transition and its events. It can be opened again. */
+  destroy: () => void
+  readonly status: ModalStatus
+}
+
+export type UseModalReturn<C extends ModalComponent = typeof FinalModal> = CreateModalReturn<C>
+
+interface LooseOptions {
+  component?: ModalComponent
+  props?: Record<string, unknown>
+  keepAlive?: boolean
+  defaultOpen?: boolean
+}
+
+function create(modals: AppModals, { component = FinalModal, props = {}, keepAlive = false }: LooseOptions) {
+  const content: Store<Content> = createStore({ component, props, opened: {} })
+  const handle = modals.createHandle(content, { keepAlive })
+  const { close, destroy } = handle
+  return {
+    handle,
+    content,
+    methods: {
+      open(opened: Record<string, unknown> = {}) {
+        content.set({ opened })
+        return handle.open()
+      },
+      close,
+      destroy,
+    },
+  }
+}
+
+/** Creates a modal to open from code, in a component. While it is open, it renders with the props of the latest render. */
+export function useModal<C extends ModalComponent = typeof FinalModal>(...[options]: Arguments<C, UseModalOptions<C>>): UseModalReturn<C> {
+  const { component = FinalModal, props = {}, keepAlive, defaultOpen }: LooseOptions = options ?? {}
+  const modals = useContext(ModalsContext)
+  const [{ handle, content, methods }] = useState(() => create(modals, { component, props, keepAlive }))
+  const { status } = useSource(handle)
+
+  useIsomorphicLayoutEffect(() => {
+    const current = content.get()
+    if (current.component !== component || !isSame(current.props, props))
+      content.set({ component, props })
+  })
+  useMount(() => {
+    if (defaultOpen)
+      handle.start()
+  }, () => {
+    if (!keepAlive)
+      handle.destroy()
+  })
+
+  return useMemo(() => ({ ...methods, status }), [methods, status])
+}
+
+/** Creates a modal to open from code outside of a component, such as in a module that several components import. A `ModalsContainer` has to be mounted. */
+export function createModal<C extends ModalComponent = typeof FinalModal>(...[options]: Arguments<C, CreateModalOptions<C>>): CreateModalReturn<C> {
+  const { handle, methods } = create(pageModals, options ?? {})
+  return {
+    ...methods,
+    get status() {
+      return handle.get().status
+    },
+  }
+}
+
+function isSame(one: Record<string, unknown>, other: Record<string, unknown>) {
+  const names = Object.keys(one)
+  return names.length === Object.keys(other).length && names.every(name => name in other && Object.is(one[name], other[name]))
+}

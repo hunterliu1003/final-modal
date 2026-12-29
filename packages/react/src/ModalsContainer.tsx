@@ -1,0 +1,66 @@
+import type { ReactNode } from 'react'
+import type { AppModalEntry, AppModals } from './modals'
+import { createModals } from '@final-modal/core'
+import { Component, Suspense, useContext, useState } from 'react'
+import { isServer, useIsomorphicLayoutEffect, useSource } from './hooks'
+import { EntryContext, ModalsContext } from './modals'
+
+/** Renders the modals that `useModal()` and `createModal()` open. Of several, the first one does. */
+export function ModalsContainer() {
+  const modals = useContext(ModalsContext)
+  const { entries, container } = useSource(modals)
+  const [self] = useState({})
+  useIsomorphicLayoutEffect(() => modals.addContainer(self), [modals, self])
+
+  if (container !== self)
+    return null
+  return (
+    <>
+      {entries.map(entry => (
+        <EntryBoundary key={entry.key} entry={entry}>
+          <Suspense fallback={null}>
+            <Entry entry={entry} />
+          </Suspense>
+        </EntryBoundary>
+      ))}
+    </>
+  )
+}
+
+function Entry({ entry }: { entry: AppModalEntry }) {
+  const { component: Content, props, opened } = useSource(entry.content)
+  return (
+    <EntryContext.Provider value={entry}>
+      <Content {...props} {...opened} />
+    </EntryContext.Provider>
+  )
+}
+
+/** Without it, a modal whose content throws would take the whole page along. */
+class EntryBoundary extends Component<{ entry: AppModalEntry, children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  componentDidCatch(error: unknown) {
+    this.props.entry.handle.destroy()
+    reportError(error)
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+/** Keeps the modals opened below it apart from those of the rest of the app, and renders them where they get the context around it. */
+export function ModalsProvider({ children }: { children?: ReactNode }) {
+  const [modals] = useState<AppModals>(() => createModals({ server: isServer }))
+  return (
+    <ModalsContext.Provider value={modals}>
+      {children}
+      <ModalsContainer />
+    </ModalsContext.Provider>
+  )
+}
