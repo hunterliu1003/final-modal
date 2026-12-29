@@ -97,6 +97,26 @@ for (const framework of ['React', 'Vue']) {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
+
+  for (const name of [`${framework} of a module`, `${framework} that is kept`]) {
+    test(`closes ${name} before Astro changes the page, which it would outlive`, async ({ page }) => {
+      await visit(page, 'closing/a')
+      await page.getByRole('link').click()
+      await expect(page).toHaveURL('closing/b')
+      await opener(page, name).click()
+      await arrived(page, name)
+
+      await page.goBack()
+      await expect(page).toHaveURL('closing/a')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      expect(await isLocked(page)).toBe(false)
+
+      await opener(page, name).click()
+      await arrived(page, name)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    })
+  }
 }
 
 test.describe('without scripts', () => {
