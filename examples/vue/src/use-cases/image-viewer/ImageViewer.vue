@@ -73,6 +73,8 @@ const transition: TransitionProps = {
   },
   onLeave(_, done) {
     stopSliding()
+    /** It can be out of sight again: turning a phone moves everything. */
+    showPlace()
     flyTo('out', done)
   },
   onAfterLeave() {

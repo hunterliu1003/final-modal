@@ -135,12 +135,12 @@ test('follows a finger sideways, and goes down with it into the place of the wor
   const flyTo = await holdFlights(page)
   const down = await touch(page, { x: 200, y: 300 })
   await down.move(10, 200)
+  await expect(place).toBeInViewport({ ratio: 1 })
   const letGo = await box(picture(page))
   await down.up()
   await expect(place).toBeFocused()
   expect(await box(picture(page))).toEqual(letGo)
   await flyTo(350)
-  await expect(place).toBeInViewport({ ratio: 1 })
   expect(await box(picture(page))).toEqual(await box(place))
 })
 
@@ -207,6 +207,14 @@ test('opens another work while one still flies home', async ({ page }) => {
   await expect(viewer(page, 'Cypresses')).toBeVisible()
   await settled(page)
   expect(await box(picture(page))).toEqual(rest)
+})
+
+test('finds its place on the page after the phone was turned', { tag: '@phone' }, async ({ page }) => {
+  await open(page, 'Cypresses')
+  await page.setViewportSize({ width: 844, height: 340 })
+  await page.keyboard.press('Escape')
+  await expect(thumbnail(page, 'Cypresses')).toBeFocused()
+  await expect(thumbnail(page, 'Cypresses')).toBeInViewport({ ratio: 1 })
 })
 
 test('lets one finger look around once two have zoomed in', { tag: '@phone' }, async ({ page, browserName }) => {
