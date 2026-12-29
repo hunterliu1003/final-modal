@@ -84,43 +84,45 @@ test.describe('transitions', () => {
     await app.expectFocus('content of a')
   })
 
-  test('those of the package fade, or slide from and to one side of the screen', async ({ app, page }) => {
-    await app.goto({
-      a: { contentTransition: 'vfm-fade' },
-      b: { contentTransition: 'vfm-slide-down' },
-      c: { contentTransition: 'vfm-slide-up' },
-      h: { contentTransition: 'vfm-slide-right' },
-      k: { contentTransition: 'vfm-slide-left' },
+  for (const keepMounted of [false, 'visibility'] as const) {
+    test(`those of the package fade, or slide from and to one side of the screen, with keepMounted ${keepMounted}`, async ({ app, page }) => {
+      await app.goto({
+        a: { contentTransition: 'vfm-fade', keepMounted },
+        b: { contentTransition: 'vfm-slide-down', keepMounted },
+        c: { contentTransition: 'vfm-slide-up', keepMounted },
+        h: { contentTransition: 'vfm-slide-right', keepMounted },
+        k: { contentTransition: 'vfm-slide-left', keepMounted },
+      })
+      /** The styles that a layer comes from and goes to. */
+      const outside = await page.evaluateHandle(() => {
+        const outside: Record<string, Record<string, unknown>> = { enter: {}, leave: {} }
+        new MutationObserver(() => {
+          for (const layer of document.querySelectorAll('.vfm__content[class*="-active"]')) {
+            const [, name, phase] = layer.className.match(/(vfm-\S+)-(enter|leave)-active/)!
+            const frames = (layer.getAnimations()[0]?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? []
+            const frame = phase === 'enter' ? frames[0] : frames.at(-1)
+            if (frame)
+              outside[phase][name] = frame.opacity ?? frame.transform
+          }
+        }).observe(document, { subtree: true, childList: true, attributeFilter: ['class'] })
+        return outside
+      })
+      await page.evaluate(() => Promise.all([
+        ...(['a', 'b', 'c'] as const).map(name => fixture.open(name)),
+        ...(['h', 'k'] as const).map(name => fixture.handle(name).open()),
+      ]))
+      await page.evaluate(() => fixture.closeAll())
+      const expected = {
+        'vfm-fade': '0',
+        'vfm-slide-down': 'translateY(700px)',
+        'vfm-slide-up': 'translateY(-700px)',
+        'vfm-slide-right': 'translateX(1000px)',
+        'vfm-slide-left': 'translateX(-1000px)',
+      }
+      expect(await outside.jsonValue()).toEqual({ enter: expected, leave: expected })
+      expect(Math.min(...await timesOf(page, 'a', 'b', 'c', 'h', 'k'))).toBeGreaterThan(250)
     })
-    /** The styles that a layer comes from and goes to. */
-    const outside = await page.evaluateHandle(() => {
-      const outside: Record<string, Record<string, unknown>> = { enter: {}, leave: {} }
-      new MutationObserver(() => {
-        for (const layer of document.querySelectorAll('.vfm__content[class*="-active"]')) {
-          const [, name, phase] = layer.className.match(/(vfm-\S+)-(enter|leave)-active/)!
-          const frames = (layer.getAnimations()[0]?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? []
-          const frame = phase === 'enter' ? frames[0] : frames.at(-1)
-          if (frame)
-            outside[phase][name] = frame.opacity ?? frame.transform
-        }
-      }).observe(document, { subtree: true, childList: true, attributeFilter: ['class'] })
-      return outside
-    })
-    await page.evaluate(() => Promise.all([
-      ...(['a', 'b', 'c'] as const).map(name => fixture.open(name)),
-      ...(['h', 'k'] as const).map(name => fixture.handle(name).open()),
-    ]))
-    await page.evaluate(() => fixture.closeAll())
-    const expected = {
-      'vfm-fade': '0',
-      'vfm-slide-down': 'translateY(700px)',
-      'vfm-slide-up': 'translateY(-700px)',
-      'vfm-slide-right': 'translateX(1000px)',
-      'vfm-slide-left': 'translateX(-1000px)',
-    }
-    expect(await outside.jsonValue()).toEqual({ enter: expected, leave: expected })
-    expect(Math.min(...await timesOf(page, 'a', 'b', 'c', 'h', 'k'))).toBeGreaterThan(250)
-  })
+  }
 
   test('content that is centered with translate slides straight', async ({ app, page }) => {
     await app.goto({ a: {
