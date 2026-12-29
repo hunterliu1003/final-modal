@@ -10,7 +10,7 @@ const { through } = rooms.find(({ name }) => name === work.room)!
 
 /** However far the list was scrolled. */
 const details = useTemplateRef('details')
-onMounted(() => details.value!.scrollIntoView())
+onMounted(() => details.value!.parentElement!.scrollTop = 0)
 </script>
 
 <template>

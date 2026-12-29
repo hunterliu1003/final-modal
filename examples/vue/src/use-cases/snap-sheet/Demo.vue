@@ -2,7 +2,7 @@
 import type { Artwork } from '../../art'
 import type { SheetPosition } from './sheet'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { collection, describe, stops } from './demo'
+import { collection, describe, focusOn, stops } from './demo'
 import FloorPlan from './FloorPlan.vue'
 import SnapSheet from './SnapSheet.vue'
 import WorkDetails from './WorkDetails.vue'
@@ -66,11 +66,11 @@ watch([open, room, work], async (_, [, , left]) => {
     return
   const row = left && !work.value && document.getElementById(`work-${left.slug}`)
   if (!open.value)
-    opener.value!.focus()
+    focusOn(opener.value!)
   else if (row)
-    row.focus()
+    focusOn(row)
   else if (document.activeElement === document.body)
-    heading.value!.focus()
+    focusOn(heading.value!)
 })
 </script>
 

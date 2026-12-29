@@ -1,14 +1,16 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, expectAccessible, press, rest, test, touch, visit } from './support'
 
-const plan = (page: Page) => page.getByRole('group', { name: 'Floor plan' })
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'Works' })
-const handle = (page: Page) => sheet(page).getByRole('slider', { name: 'Height' })
-const heading = (page: Page) => sheet(page).getByRole('heading', { level: 2 })
-const row = (page: Page, title: RegExp) => sheet(page).getByRole('button', { name: title })
+/** The page, or a frame in it. */
+type App = Pick<Page, 'getByRole'>
+const plan = (app: App) => app.getByRole('group', { name: 'Floor plan' })
+const sheet = (app: App) => app.getByRole('dialog', { name: 'Works' })
+const handle = (app: App) => sheet(app).getByRole('slider', { name: 'Height' })
+const heading = (app: App) => sheet(app).getByRole('heading', { level: 2 })
+const row = (app: App, title: RegExp) => sheet(app).getByRole('button', { name: title })
 /** Goes one step back, and closes the sheet when there is none. */
-const back = (page: Page, name: string) => sheet(page).getByRole('button', { name })
-const opener = (page: Page) => page.getByRole('button', { name: 'Show the works' })
+const back = (app: App, name: string) => sheet(app).getByRole('button', { name })
+const opener = (app: App) => app.getByRole('button', { name: 'Show the works' })
 /** Of a room, which has its works on top of it: where its name is. */
 const nameOf = { position: { x: 20, y: 14 } }
 
@@ -277,6 +279,24 @@ test('leaves the plan in use beside it, and follows a mouse and its wheel', { ta
   await plan(page).getByRole('button', { name: 'West Wing 3, 1 work' }).click(nameOf)
   await expect(heading(page)).toHaveText('West Wing 3')
   await expectStop(page, 'Half height')
+})
+
+test('scrolls only its own list, not the page around a frame', async ({ page }) => {
+  await page.setContent(`<iframe src="${page.url()}&framed" title="Example" style="width: 100%; height: 720px; margin-block: 100px 2000px; border: 0"></iframe>`)
+  const app = page.frameLocator('iframe')
+  await expect(sheet(app)).toBeVisible()
+  await page.evaluate(() => scrollTo(0, 60))
+
+  /** Only the event: Playwright itself scrolls to what it presses. */
+  await row(app, /^Cypresses/).dispatchEvent('click')
+  await expect(heading(app)).toBeFocused()
+  await back(app, 'Back to the works').dispatchEvent('click')
+  await expect(row(app, /^Cypresses/)).toBeFocused()
+  await back(app, 'Close').dispatchEvent('click')
+  await expect(opener(app)).toBeFocused()
+  await opener(app).dispatchEvent('click')
+  await expect(heading(app)).toBeFocused()
+  expect(await page.evaluate(() => scrollY)).toBe(60)
 })
 
 test('is accessible at every stop, closed, and with a room and a work', async ({ page }) => {
