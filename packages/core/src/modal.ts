@@ -12,7 +12,7 @@ import { createScrollHold } from './scroll'
 import { changed, findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
 import { createSwipe } from './swipe'
-import { enterTopLayer, isAboveTopLayer, leaveTopLayer, watchMoves } from './topLayer'
+import { enterTopLayer, isAboveTopLayer, isClipped, leaveTopLayer, watchMoves } from './topLayer'
 import { noop } from './utils'
 
 export interface ModalState extends LifecycleState, SwipeState {
@@ -233,7 +233,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     const { root } = elements
     if (!root?.showPopover || !root.isConnected || suspended || !lifecycle.get().open)
       return false
-    if (root !== raised && !topLayer?.(root) && !isAboveTopLayer(stack, entry))
+    if (root !== raised && !topLayer?.(root) && !isAboveTopLayer(stack, entry) && !isCaught(root))
       return false
     if (root !== raised) {
       raised = root
@@ -241,6 +241,11 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       moves = watchMoves(root, raise)
     }
     return enterTopLayer(root)
+  }
+
+  /** By a transform of the dialog it was moved into. */
+  function isCaught(root: HTMLElement) {
+    return root.parentElement === store.get().coveringDialog && isClipped(root)
   }
 
   function raise() {

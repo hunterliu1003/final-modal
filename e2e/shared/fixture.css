@@ -113,7 +113,8 @@ body {
 .stable-gutter {
   scrollbar-gutter: stable;
 }
-.transformed main {
+.transformed main,
+.transformed dialog {
   transform: translateX(0);
 }
 .dialog-transition dialog {
