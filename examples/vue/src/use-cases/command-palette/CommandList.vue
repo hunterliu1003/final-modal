@@ -149,5 +149,5 @@ onBeforeUnmount(() => stopAutoHeight())
     <span><kbd class="kbd">↵</kbd> to run</span>
     <span><kbd class="kbd">esc</kbd> {{ path.length ? 'to go back' : 'to close' }}</span>
   </div>
-  <span class="visually-hidden" role="status">{{ commands.length }} results</span>
+  <span class="visually-hidden" role="status">{{ commands.length === 1 ? '1 result' : `${commands.length} results` }}</span>
 </template>
