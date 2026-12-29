@@ -10,6 +10,12 @@ const examples = path.resolve(import.meta.dirname, '../examples')
 
 /** For each example, what it gets of examples/shared, and where that goes. */
 const targets = {
+  'astro': {
+    'public': 'public',
+    'src/art.ts': 'src/art.ts',
+    'src/icons.css': 'src/icons.css',
+    'src/theme.css': 'src/theme.css',
+  },
   'vue': { public: 'public', src: 'src' },
   'vue-nuxt': {
     'public': 'public',

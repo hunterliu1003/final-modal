@@ -1,0 +1,59 @@
+---
+import { ModalsContainer } from '@final-modal/react'
+import { artImage, artworks } from '../art'
+import Visit from '../components/Visit.vue'
+import '@final-modal/vue/style.css'
+import '@fontsource-variable/hanken-grotesk'
+import '@fontsource-variable/newsreader/standard.css'
+import '@fontsource-variable/newsreader/standard-italic.css'
+import '../theme.css'
+import '../icons.css'
+import '../page.css'
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Choose the works you want to see at Atrium." />
+    <title>Plan your visit · Atrium</title>
+  </head>
+  <body>
+    <header class="bar">
+      <p class="bar__name">Atrium</p>
+      <Visit client:load />
+    </header>
+
+    <main>
+      <h1>What will you see first?</h1>
+      <p class="intro">
+        Pick the works you do not want to miss. This wall is plain HTML from Astro. A work opens in a modal of React, and your visit in one of Vue.
+      </p>
+      <ul class="wall">
+        {artworks.map(({ slug, title, artist, width, height, color }) => (
+          <li style={`--ratio: ${width / height}`}>
+            <button type="button" data-work={slug}>
+              <img src={artImage(slug)} width={width} height={height} style={`background: ${color}`} loading="lazy" alt="" />
+              <span class="work-title">{title}</span>
+              <span class="muted">{artist}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </main>
+
+    <footer class="muted">
+      Atrium is made up, its works are not. They belong to The Metropolitan Museum of Art, which shares these pictures under CC0.
+    </footer>
+
+    <ModalsContainer client:load />
+
+    <script>
+      import { openWork } from '../work'
+
+      for (const button of document.querySelectorAll<HTMLElement>('[data-work]'))
+        button.addEventListener('click', () => openWork(button.dataset.work!))
+    </script>
+  </body>
+</html>
