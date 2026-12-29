@@ -22,11 +22,12 @@
     "dialog",
     "popup"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": "./src/public-api.ts",
     "./style.css": {
-      "types": "./style.css.d.ts",
       "style": "./style.css",
       "default": "./style.css"
     }
