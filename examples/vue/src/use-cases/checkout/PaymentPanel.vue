@@ -61,7 +61,7 @@ async function pay() {
         <legend>Send to</legend>
         <div class="payment__fields">
           <label class="field payment__wide"><span>Name</span><input v-model.trim="sendTo.name" required autocomplete="name"></label>
-          <label class="field payment__wide"><span>Street</span><input v-model.trim="sendTo.street" required autocomplete="street-address"></label>
+          <label class="field payment__wide"><span>Street</span><input v-model.trim="sendTo.street" required autocomplete="address-line1"></label>
           <label class="field"><span>City</span><input v-model.trim="sendTo.city" required autocomplete="address-level2"></label>
           <label class="field"><span>Postcode</span><input v-model.trim="sendTo.postcode" required autocomplete="postal-code"></label>
         </div>
