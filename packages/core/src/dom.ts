@@ -3,8 +3,18 @@ export function targetOf(event: Event): EventTarget | null {
   return event.composedPath()[0] ?? event.target
 }
 
-export function getActiveElement(): Element | null {
-  let element = document.activeElement
+/** A closed shadow root and an iframe hide from the page what has the focus in there. */
+export function treeOf(element: Element): Document | ShadowRoot {
+  const tree = element.getRootNode()
+  if (!(tree instanceof ShadowRoot))
+    return element.ownerDocument
+  return tree.mode === 'closed' ? tree : treeOf(tree.host)
+}
+
+/** What has the focus, as an element that may be in a closed shadow root sees it. */
+export function getActiveElement(from?: Element): Element | null {
+  const tree = from && treeOf(from)
+  let element = (tree instanceof ShadowRoot ? tree.activeElement : null) ?? document.activeElement
   while (element?.shadowRoot?.activeElement)
     element = element.shadowRoot.activeElement
   return element

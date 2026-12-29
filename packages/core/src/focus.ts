@@ -1,8 +1,8 @@
-import type { FocusTrap } from 'focus-trap'
+import type { DeactivateOptions, FocusTrap } from 'focus-trap'
 import type { ModalStack, Opener, StackEntry } from './page'
 import type { FocusTrapOptions } from './types'
 import { createFocusTrap } from 'focus-trap'
-import { closest, contains, getActiveElement, targetOf } from './dom'
+import { closest, contains, getActiveElement, targetOf, treeOf } from './dom'
 import { getPage } from './page'
 import { findContaining } from './stack'
 
@@ -45,7 +45,7 @@ export function trackPresses() {
 
 /** What is opening a modal or a dialog, unless that is something inside of it. */
 export function findOpener(root: Element | undefined): Opener | undefined {
-  const element = lastPress() ?? getActiveElement()
+  const element = lastPress() ?? getActiveElement(root)
   return element && !contains(root, element) ? { element, modal: findContaining(getPage().stack, element) } : undefined
 }
 
@@ -65,7 +65,7 @@ function returnTarget(entry: StackEntry, opener: Opener | undefined): HTMLElemen
   /** Its own trap can end before it closes, with `escapeDeactivates`. */
   const top = stack.active.findLast(other => other !== entry && other.trapsFocus())
   const candidates = top
-    ? [opener?.element, getActiveElement()].filter(el => el && contains(top.element(), el) && isActive(stack, findContaining(stack, el)))
+    ? [opener?.element, getActiveElement(top.element())].filter(el => el && contains(top.element(), el) && isActive(stack, findContaining(stack, el)))
     : [opener?.element]
   return candidates.find(el => el instanceof HTMLElement || el instanceof SVGElement) ?? top?.content?.() ?? false
 }
@@ -98,12 +98,6 @@ function isActive({ active }: ModalStack, modal: Element | null) {
   return !modal || active.some(entry => entry.element() === modal)
 }
 
-/** A closed shadow root and an iframe hide from the page what has the focus in there. */
-function treeOf(root: HTMLElement) {
-  const tree = root.getRootNode()
-  return (tree instanceof ShadowRoot && tree.mode === 'closed' ? tree : root.ownerDocument) as Document
-}
-
 export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTrapOptions | undefined) {
   let trap: FocusTrap | undefined
   let trapped: HTMLElement | undefined
@@ -124,6 +118,10 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     waiting = false
     rememberFor(root)
     trapped = root
+    const tree = treeOf(root)
+    /** From inside a closed shadow root the trap does not hear that the focus goes elsewhere. */
+    if (tree instanceof ShadowRoot)
+      document.addEventListener('focusin', regain)
     const { initialFocus, ...others } = focusTrap() || {}
     let asked = false
     left = null
@@ -141,7 +139,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       },
       /** Controls inside a web component of the content are tab stops too. */
       tabbableOptions: { getShadowRoot: true },
-      document: treeOf(root),
+      document: tree as Document,
       ...others,
       /** Also asked when the modal above has closed: the focus stays in this one then, or comes back to where it was. */
       initialFocus() {
@@ -149,7 +147,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
           return false
         const last = left
         left = null
-        const focused = getActiveElement()
+        const focused = getActiveElement(root)
         /** focus-trap does not find it itself where the modal is in a shadow root. */
         const inside = contains(root, focused) ? focused as HTMLElement : undefined
         if (asked && inside)
@@ -168,6 +166,19 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   function rememberFor(root: HTMLElement) {
     if (opener)
       getPage().openers.set(root, opener)
+  }
+
+  function end(options?: DeactivateOptions) {
+    document.removeEventListener('focusin', regain)
+    trap?.deactivate(options)
+    trap = undefined
+  }
+
+  /** An element that is moved in the page loses the focus. */
+  function regain() {
+    const root = entry.element()
+    if (trap?.active && !trap.paused && !contains(root, getActiveElement(root)))
+      entry.content?.()?.focus()
   }
 
   return {
@@ -192,16 +203,16 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       requestAnimationFrame(() => setTimeout(activate))
     },
     blur() {
+      const root = entry.element()
       /** What has the focus before the trap starts gives it back like any other: an input with `autofocus`, or what another modal gave it back to. */
-      if (contains(entry.element(), getActiveElement()))
+      if (contains(root, getActiveElement(root)))
         activate()
       /** A trap activated after close() would pause the parent modal's trap and lose focus once this modal's element is removed. */
       waiting = false
       if (!trap)
         return
       returning = true
-      trap.deactivate()
-      trap = undefined
+      end()
       setTimeout(() => returning = false)
     },
     /** An app that moves the focus once the modal has closed would lose it again to what opened the modal. */
@@ -216,16 +227,11 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       const root = entry.element()
       if (!trap || !root || root === trapped)
         return
-      trap.deactivate({ returnFocus: false })
-      trap = undefined
+      end({ returnFocus: false })
       waiting = true
       activate()
     },
-    /** An element that is moved in the page loses the focus. */
-    regain() {
-      if (trap?.active && !trap.paused && !contains(entry.element(), getActiveElement()))
-        entry.content?.()?.focus()
-    },
+    regain,
     /** The trap of a modal under a dialog would keep Tab from moving inside the dialog. */
     setCovered(next: boolean) {
       if (covered === next)
@@ -236,7 +242,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
         activate()
       }
       else if (trap) {
-        left = getActiveElement()
+        left = getActiveElement(entry.element())
         trap.pause()
       }
     },

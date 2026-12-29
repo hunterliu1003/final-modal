@@ -111,6 +111,19 @@ test.describe('focus while a modal is open', () => {
     await page.keyboard.press('Escape')
     await app.expectFocus('open-a')
   })
+
+  test('the page cannot take the focus out of a closed shadow root', async ({ app, page }) => {
+    await app.goto({ b: { appendTo: 'closed shadow root' } })
+    await app.openByClick('a')
+    await app.open('b')
+    /** All that the page can see of it. */
+    await app.expectFocus('div')
+    await page.focus('#page-input')
+    await app.expectFocus('div')
+    await page.keyboard.press('Escape')
+    await app.expectEvent('b', 'closed')
+    await app.expectFocus('content of a')
+  })
 })
 
 test.describe('focus after a modal has closed', () => {
