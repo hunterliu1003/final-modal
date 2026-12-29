@@ -3,7 +3,7 @@ import type { JSX } from '@solidjs/web'
 import type { Accessor, Component } from 'solid-js'
 import { createModals } from '@final-modal/core'
 import { isServer } from '@solidjs/web'
-import { createContext, createMemo, getOwner, isHydrating, onSettled, untrack, useContext } from 'solid-js'
+import { createContext, createMemo, getOwner, isHydrating, Loading, onSettled, untrack, useContext } from 'solid-js'
 import { createSource, inOwnUpdate } from './rendering'
 
 /** What a modal opened from code renders. */
@@ -103,6 +103,16 @@ export function ModalContextProvider(props: ModalContextProviderProps): JSX.Elem
       </ModalContext>
     </EntryContext>
   )
+}
+
+/**
+ * Content that loads would otherwise hold back the modal, and the page around it. What a server renders loads together with
+ * the page: in a `<Loading>` of its own, Solid shows a text twice when it arrives late.
+ */
+export function ModalContent(props: ModalContextProviderProps): JSX.Element {
+  return isServer || isHydrating()
+    ? <ModalContextProvider {...props} />
+    : <Loading><ModalContextProvider {...props} /></Loading>
 }
 
 function Children(props: ModalContextProviderProps) {

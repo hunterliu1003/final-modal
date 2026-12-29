@@ -3,9 +3,9 @@ import type { ComponentProps, JSX } from '@solidjs/web'
 import type { ModalLifecycleProps } from './lifecycle'
 import type { ModalChildren } from './modals'
 import { createDialog } from '@final-modal/core'
-import { Loading, omit } from 'solid-js'
+import { omit } from 'solid-js'
 import { LIFECYCLE_PROPS, lifecycleConfig } from './lifecycle'
-import { contextOf, ModalContextProvider, ParentContext } from './modals'
+import { contextOf, ModalContent, ParentContext } from './modals'
 import { connect, createRendering, untracked, watchPlace } from './rendering'
 
 export interface FinalDialogProps extends ModalLifecycleProps, DialogOptions, Omit<ComponentProps<'dialog'>, 'open' | 'children' | 'onCancel' | 'onClose'> {
@@ -51,9 +51,7 @@ export function FinalDialog(props: FinalDialogProps): JSX.Element {
       onClose={event => dialog.onClose(() => props.onClose?.(event))}
     >
       <ParentContext value={dialog}>
-        <Loading>
-          <ModalContextProvider modal={context}>{props.children}</ModalContextProvider>
-        </Loading>
+        <ModalContent modal={context}>{props.children}</ModalContent>
       </ParentContext>
     </dialog>
   )

@@ -4,9 +4,9 @@ import type { ModalLifecycleProps } from './lifecycle'
 import type { ModalChildren } from './modals'
 import { createModal, createTransitions, getModalView, isClipped } from '@final-modal/core'
 import { isServer, Portal } from '@solidjs/web'
-import { children, createEffect, createMemo, createSignal, flush, isHydrating, Loading, merge, omit, onCleanup, Show } from 'solid-js'
+import { children, createEffect, createMemo, createSignal, flush, isHydrating, merge, omit, onCleanup, Show } from 'solid-js'
 import { LIFECYCLE_PROPS, lifecycleConfig, useEntry } from './lifecycle'
-import { contextOf, ModalContextProvider, ParentContext } from './modals'
+import { contextOf, ModalContent, ParentContext } from './modals'
 import { connect, createRendering, untracked, watchPlace } from './rendering'
 
 export interface FinalModalProps extends ModalLifecycleProps, ViewOptions, Omit<ComponentProps<'div'>, 'children' | 'class' | 'style'> {
@@ -157,10 +157,7 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
           tabindex="0"
         >
           <ParentContext value={modal}>
-            {/** Content that still loads would otherwise hold the modal back, and the page around it. */}
-            <Loading>
-              <ModalContextProvider modal={context}>{props.children}</ModalContextProvider>
-            </Loading>
+            <ModalContent modal={context}>{props.children}</ModalContent>
             <Show when={props.showSwipeBanner || props.preventNavigationGestures}>
               <div ref={element('swipeBanner')} class="vfm-swipe-banner-container">
                 <Show
