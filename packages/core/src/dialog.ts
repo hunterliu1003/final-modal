@@ -1,6 +1,7 @@
 import type { LifecycleConfig, LifecycleState, ModalParent } from './lifecycle'
-import type { StackEntry } from './page'
+import type { Opener, StackEntry } from './page'
 import type { ModalToggle } from './types'
+import { findOpener } from './focus'
 import { createHookTransitions, createLifecycle } from './lifecycle'
 import { getPage } from './page'
 import { createScrollHold } from './scroll'
@@ -54,6 +55,8 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     ...config,
     transitions: {
       open(done) {
+        if (!server)
+          opener = findOpener(element) ?? opener
         takePlace()
         hooks.open(done)
       },
@@ -88,6 +91,8 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
   }
   const scroll = createScrollHold(() => undefined)
   let element: HTMLDialogElement | undefined
+  /** The browser gives the focus back to it, but a modal opened from this dialog can close after it. */
+  let opener: Opener | undefined
   /** Shown and not closed by this one: a `close` event that comes later, when it opens again, is about the last time. */
   let showing = false
   let hidden = false
@@ -120,6 +125,8 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     }
     if (!el.open)
       isModal() ? el.showModal() : el.show()
+    if (opener)
+      getPage().openers.set(el, opener)
     if (isModal())
       dialogsChanged(dialogs => moveToLast(dialogs, el))
     if (options().lockScroll)

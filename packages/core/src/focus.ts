@@ -34,9 +34,18 @@ export function trackPresses() {
         press.element = null
     })
   }, true)
-  document.addEventListener('keydown', () => {
-    press.element = null
-  }, true)
+  /** A finger that scrolls the page presses something as well, but no click follows. */
+  for (const name of ['keydown', 'pointercancel']) {
+    document.addEventListener(name, () => {
+      press.element = null
+    }, true)
+  }
+}
+
+/** What is opening a modal or a dialog, unless that is something inside of it. */
+export function findOpener(root: Element | undefined): Opener | undefined {
+  const element = lastPress() ?? getActiveElement()
+  return element && !contains(root, element) ? { element, modal: findContaining(getPage().stack, element) } : undefined
 }
 
 /**
@@ -140,10 +149,8 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     rememberOpener() {
       if (focusTrap() === false)
         return
-      const element = lastPress() ?? getActiveElement()
       /** Opened again while it was closing, the focus can still be inside: it keeps where it opened from before. */
-      if (element && !contains(entry.element(), element))
-        opener = { element, modal: findContaining(getPage().stack, element) }
+      opener = findOpener(entry.element()) ?? opener
     },
     focus() {
       const root = entry.element()
