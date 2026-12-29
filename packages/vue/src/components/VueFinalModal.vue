@@ -73,8 +73,8 @@ const teleportTarget = computed(() => props.teleportTo && (state.value.coveringD
 const zIndex = computed(() => visible.value ? props.zIndexFn?.({ index: state.value.index }) : undefined)
 const contentTransition = computed(() => mergeTransition(props.contentTransition, state.value.appear))
 const overlayTransition = computed(() => mergeTransition(props.overlayTransition, state.value.appear))
-const contentListeners = layerListeners(modal.report.content)
-const overlayListeners = layerListeners(modal.report.overlay)
+const contentListeners = layerListeners(modal.report.content, () => contentTransition.value)
+const overlayListeners = layerListeners(modal.report.overlay, () => overlayTransition.value)
 
 const swipe = computed(() => getSwipeView(state.value, props.swipeToClose))
 
