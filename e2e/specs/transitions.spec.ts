@@ -160,14 +160,25 @@ test.describe('transitions', () => {
 
   test('without one it opens and closes at once, also when it can be swiped', async ({ app, page }) => {
     await app.goto({ b: { swipeToClose: 'down' } })
+    const frames = await page.evaluateHandle(() => {
+      const times: number[] = []
+      requestAnimationFrame(function next(time) {
+        times.push(time)
+        requestAnimationFrame(next)
+      })
+      return times
+    })
     for (const name of ['a', 'b'] as const) {
-      /** Tried again, because a busy machine is late once and a wait is there every time. */
-      await expect(async () => {
-        await app.open(name)
-        await app.close(name)
-        expect(Math.max(...await timesOf(page, name))).toBeLessThan(200)
-      }).toPass({ timeout: 5000 })
+      await app.open(name)
+      await app.close(name)
     }
+    /** Not in milliseconds: on a busy machine each frame takes longer, but there are no more of them. */
+    const counts = await frames.evaluate((times) => {
+      const { samples } = fixture
+      return samples.flatMap(({ event, at }, index) => /:before/.test(event) ? [times.filter(time => time > at && time < samples[index + 1].at).length] : [])
+    })
+    expect(counts).toHaveLength(4)
+    expect(Math.max(...counts)).toBeLessThan(8)
   })
 
   test('one ends with the last of its properties, delay included, or after the duration it is given', async ({ app, page }) => {
