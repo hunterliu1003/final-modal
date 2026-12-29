@@ -35,6 +35,7 @@
   position: relative;
   flex: none;
   padding-top: 1.5rem;
+  -webkit-user-select: none;
   user-select: none;
   cursor: grab;
 
