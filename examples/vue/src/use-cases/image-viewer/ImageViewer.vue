@@ -15,7 +15,7 @@ const { images, thumbnail } = defineProps<{
 defineSlots<{ default: (props: { image: Image }) => unknown }>()
 
 const index = defineModel<number>('index', { required: true })
-const image = computed(() => images[index.value]!)
+const image = computed(() => images[index.value])
 const strip = useTemplateRef('strip')
 
 function show(next: number) {
@@ -50,9 +50,9 @@ watch(index, next => away.value && thumbnail(next)?.scrollIntoView({ block: 'nea
 let stopSliding: () => void
 
 function flyTo(direction: 'in' | 'out', done: () => void) {
-  const picture = strip.value!.children[index.value]!.firstElementChild as HTMLElement
+  const picture = strip.value!.children[index.value]?.firstElementChild
   const place = thumbnail(index.value)
-  place ? fly(picture, place, direction).then(done) : done()
+  picture && place ? fly(picture as HTMLElement, place, direction).then(done) : done()
 }
 
 const transition: TransitionProps = {
@@ -91,8 +91,8 @@ function showOnceDecoded(event: Event) {
     :content-transition="transition"
     swipe-to-close="down"
     :focus-trap="{ preventScroll: true, setReturnFocus: previous => thumbnail(index) ?? previous }"
-    :aria-label="image.title"
-    :style="{ '--color': image.color }"
+    :aria-label="image?.title"
+    :style="{ '--color': image?.color }"
     @keydown="onKeydown"
     @dragstart.prevent
   >
@@ -101,7 +101,7 @@ function showOnceDecoded(event: Event) {
         <i class="icon icon--chevron-left" />
       </button>
       <p role="status">
-        <span class="visually-hidden">{{ image.title }}, </span>{{ index + 1 }} of {{ images.length }}
+        <span class="visually-hidden">{{ image?.title }}, </span>{{ index + 1 }} of {{ images.length }}
       </p>
       <button type="button" class="icon-button" aria-label="Next" :aria-disabled="index === images.length - 1" @click="show(index + 1)">
         <i class="icon icon--chevron-right" />
