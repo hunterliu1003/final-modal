@@ -23,10 +23,10 @@ export function closest(element: Element, selector: string): Element | null {
 }
 
 /** Like `contains()`, also for an element in a shadow root inside `parent`. */
-export function contains(parent: Element | undefined, element: Element): boolean {
+export function contains(parent: Element | undefined, element: Element | null): boolean {
   if (!parent)
     return false
-  let child: Element | undefined = element
+  let child = element ?? undefined
   while (child) {
     if (parent.contains(child))
       return true

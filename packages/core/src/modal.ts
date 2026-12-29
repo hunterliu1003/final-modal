@@ -148,6 +148,7 @@ export function createModal(config: ModalConfig): Modal {
 
   const entry: StackEntry = {
     element: () => elements.root,
+    content: () => elements.content,
     overlay: () => options().hideOverlay ? 'none' : options().overlayBehavior ?? 'auto',
     trapsFocus: () => options().focusTrap !== false,
     covers: () => options().background !== 'interactive',
@@ -157,7 +158,7 @@ export function createModal(config: ModalConfig): Modal {
     stackChanged: () => focus.setCovered(isCovered()),
   }
 
-  const focus = createFocus({ root: () => elements.root, content: () => elements.content, focusTrap: () => options().focusTrap })
+  const focus = createFocus(entry, () => options().focusTrap)
   const scroll = createScrollHold(() => elements.root)
   const swipe = createSwipe({
     element: () => options().showSwipeBanner ? elements.swipeBanner : elements.content,

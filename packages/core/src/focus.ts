@@ -1,5 +1,5 @@
 import type { FocusTrap } from 'focus-trap'
-import type { ModalStack, Opener } from './page'
+import type { ModalStack, Opener, StackEntry } from './page'
 import type { FocusTrapOptions } from './types'
 import { createFocusTrap } from 'focus-trap'
 import { closest, contains, getActiveElement, targetOf } from './dom'
@@ -40,20 +40,24 @@ export function trackPresses() {
   }, true)
 }
 
-/** An element of a modal that is leaving, or gone, cannot keep the focus: go back to where that modal opened from instead. */
+/**
+ * Where the focus goes back to: what opened the modal, or when that is gone with its own modal, what opened that one.
+ * Never behind a modal that stays open, where Esc and Tab would not reach it.
+ */
 function returnTarget(opener: Opener | undefined): HTMLElement | SVGElement | false {
   const { stack, openers } = getPage()
   /** Modals kept mounted can have opened each other in turn, which makes a circle. */
-  const passed = new Set<Element>()
+  const passed = new Set<Element | null>()
   while (opener && !(opener.element.isConnected && isActive(stack, opener.modal))) {
     const { modal } = opener
-    if (!modal || passed.has(modal))
-      return false
+    opener = modal && !passed.has(modal) ? openers.get(modal) : undefined
     passed.add(modal)
-    opener = openers.get(modal)
   }
-  const element = opener?.element
-  return element instanceof HTMLElement || element instanceof SVGElement ? element : false
+  const top = stack.active.findLast(entry => entry.trapsFocus())
+  const candidates = top
+    ? [opener?.element, getActiveElement()].filter(el => el && contains(top.element(), el) && isActive(stack, findContaining(stack, el)))
+    : [opener?.element]
+  return candidates.find(el => el instanceof HTMLElement || el instanceof SVGElement) ?? top?.content?.() ?? false
 }
 
 /** The page itself always is. */
@@ -61,27 +65,37 @@ function isActive({ active }: ModalStack, modal: Element | null) {
   return !modal || active.some(entry => entry.element() === modal)
 }
 
-export function createFocus(options: {
-  root: () => HTMLElement | undefined
-  content: () => HTMLElement | undefined
-  focusTrap: () => false | FocusTrapOptions | undefined
-}) {
+/**
+ * Modals that open together ask in the order in which their framework runs effects, often the ones inside first. In the order
+ * of the stack, the trap of the topmost comes last and pauses the others. Each frame callback activates one: one that throws
+ * does not keep the others from it.
+ */
+function activateInOrder(entry: StackEntry, activate: () => void) {
+  const { activations, stack } = getPage()
+  activations.set(entry, activate)
+  requestAnimationFrame(() => {
+    const next = stack.opened.find(entry => activations.has(entry))
+    if (!next)
+      return
+    const activateNext = activations.get(next)!
+    activations.delete(next)
+    activateNext()
+  })
+}
+
+export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTrapOptions | undefined) {
   let trap: FocusTrap | undefined
   let trapped: HTMLElement | undefined
-  let pendingFrame: number | undefined
   let opener: Opener | undefined
   let covered = false
   /** Until the timer has run in which focus-trap gives the focus back. */
   let returning = false
 
-  function cancelPending() {
-    if (pendingFrame === undefined)
+  function activate() {
+    const root = entry.element()
+    if (!root)
       return
-    cancelAnimationFrame(pendingFrame)
-    pendingFrame = undefined
-  }
-
-  function activate(root: HTMLElement) {
+    rememberFor(root)
     trapped = root
     trap = createFocusTrap(root, {
       trapStack: getPage().traps,
@@ -90,11 +104,11 @@ export function createFocus(options: {
       /** Esc belongs to escToClose. */
       escapeDeactivates: false,
       /** focus-trap falls back to this when an initialFocus selector matches nothing, and throws without it. */
-      fallbackFocus: () => options.content() ?? root,
+      fallbackFocus: () => entry.content?.() ?? root,
       setReturnFocus: previous => returnTarget(opener) || previous,
       /** Controls inside a web component of the content are tab stops too. */
       tabbableOptions: { getShadowRoot: true },
-      ...options.focusTrap(),
+      ...focusTrap(),
     })
     trap.activate()
     if (covered)
@@ -109,27 +123,23 @@ export function createFocus(options: {
   return {
     /** Called before the modal renders: content that focuses itself would pass for what opened it. */
     rememberOpener() {
-      if (options.focusTrap() === false)
+      if (focusTrap() === false)
         return
       const element = lastPress() ?? getActiveElement()
       /** Opened again while it was closing, the focus can still be inside: it keeps where it opened from before. */
-      if (element && !contains(options.root(), element))
+      if (element && !contains(entry.element(), element))
         opener = { element, modal: findContaining(getPage().stack, element) }
     },
     focus() {
-      const root = options.root()
-      if (!root || options.focusTrap() === false)
+      const root = entry.element()
+      if (!root || focusTrap() === false)
         return
       rememberFor(root)
-      cancelPending()
-      pendingFrame = requestAnimationFrame(() => {
-        pendingFrame = undefined
-        activate(root)
-      })
+      activateInOrder(entry, activate)
     },
     blur() {
       /** A trap activated after close() would pause the parent modal's trap and lose focus once this modal's element is removed. */
-      cancelPending()
+      getPage().activations.delete(entry)
       if (!trap)
         return
       returning = true
@@ -146,12 +156,16 @@ export function createFocus(options: {
     },
     /** Some frameworks can only move a modal to another place by rendering it again there. */
     follow() {
-      const root = options.root()
+      const root = entry.element()
       if (!trap || !root || root === trapped)
         return
       trap.deactivate({ returnFocus: false })
-      rememberFor(root)
-      activate(root)
+      activate()
+    },
+    /** An element that is moved in the page loses the focus. */
+    regain() {
+      if (trap && !trap.paused && !contains(entry.element(), getActiveElement()))
+        entry.content?.()?.focus()
     },
     /** The trap of a modal under a dialog would keep Tab from moving inside the dialog. */
     setCovered(next: boolean) {

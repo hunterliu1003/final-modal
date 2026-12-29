@@ -3,7 +3,9 @@ import type { FocusTrap } from 'focus-trap'
 /** An open modal as the other modals of the page see it, whichever copy, version or framework of Final Modal opened them. */
 export interface StackEntry {
   /** Its root element once it has rendered, to leave out a modal whose element was removed without unmounting it. */
-  element: () => Element | undefined
+  element: () => HTMLElement | undefined
+  /** What takes the focus when nothing else in the modal has it. */
+  content?: () => HTMLElement | undefined
   /** `none` for a modal without an overlay of its own, such as a native dialog. */
   overlay: () => 'auto' | 'persist' | 'none'
   /** Whether the keyboard cannot reach the modals below it. */
@@ -42,6 +44,8 @@ interface Page {
   dialogs: HTMLDialogElement[]
   /** Given to every focus-trap, so that activating one pauses the one below, also from another copy of focus-trap. */
   traps: FocusTrap[]
+  /** Traps that wait for the next frame. */
+  activations: Map<StackEntry, () => void>
   /** What each modal root opened from, so the focus can go back along the modals that opened each other. */
   openers: WeakMap<Element, Opener>
   /** What the click in progress pressed. */
@@ -62,6 +66,7 @@ export function getPage(): Page {
     stack: createStack(),
     dialogs: [],
     traps: [],
+    activations: new Map(),
     openers: new WeakMap(),
     press: { element: null, tracked: false },
     handled: new WeakSet(),
