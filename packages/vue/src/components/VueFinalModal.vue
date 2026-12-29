@@ -3,10 +3,11 @@ import type { ModalComponentEmits } from '../types/ModalComponent'
 import type { VueFinalModalEmits } from '../types/VueFinalModalEmits'
 import type { VfmInternal } from '~/plugin'
 import { createModal, getContentTabindex, getSwipeView } from '@final-modal/core'
-import { computed, onBeforeUnmount, onMounted, useAttrs, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
 import { VfmLayer } from '~/components/VfmLayer'
 import { afterRender, lifecycleEvents, useCoreState, useMount } from '~/composables/useCore'
 import { useInternalExposed } from '~/composables/useInternalExposed'
+import { isTeleportDropped } from '~/composables/useTeleport'
 import { layerListeners, mergeTransition } from '~/composables/useTransition'
 import { useVfm } from '~/composables/useVfm'
 import { vVisible } from '~/composables/vVisible'
@@ -82,11 +83,41 @@ const setRoot = (el: unknown) => modal.setElement('root', el as HTMLElement)
 const setContent = (el: unknown) => modal.setElement('content', el as HTMLElement)
 const setSwipeBanner = (el: unknown) => modal.setElement('swipeBanner', el as HTMLElement)
 
-watch([() => props.modelValue, () => props.lockScroll], () => modal.sync())
+watch(() => [props.modelValue, props.lockScroll, props.focusTrap === false, props.background, props.overlayBehavior, props.hideOverlay], () => modal.sync())
 
+const isDropped = isTeleportDropped(teleportTarget.value)
+const isMounted = ref(false)
+/**
+ * Once mounted, it stays and only its content comes and goes. Vue before 3.5.28 takes the first elements of the body for one that
+ * it hydrates open and in place, and removes them with it. Since 3.5.31 one that mounts waits for the page that `<Suspense>` loads.
+ */
+const hasTeleport = computed(() => isMounted.value || (!isDropped && (props.displayDirective !== 'if' || visible.value)))
+/** It looks its target up only once, so it takes a new one when the page has replaced that. */
+const teleportKey = ref(0)
+let target: Element | null = null
+function findTarget() {
+  const to = teleportTarget.value
+  target = typeof to === 'string' ? document.querySelector(to) : to as Element || null
+}
+watch(visible, (isVisible) => {
+  if (!isVisible || !isMounted.value || !teleportTarget.value || target?.isConnected)
+    return
+  teleportKey.value++
+  findTarget()
+})
 /** KeepAlive leaves what is teleported on the page. */
-const hidden = useMount(modal)
-onMounted(() => arrayMoveItemToLast(modals, modalExposed))
+const hidden = useMount(modal, isDropped)
+watch(teleportTarget, () => {
+  findTarget()
+  /** What Vue moves loses the focus. */
+  if (!hidden.value)
+    modal.mount()
+}, { flush: 'post' })
+onMounted(() => {
+  isMounted.value = true
+  findTarget()
+  arrayMoveItemToLast(modals, modalExposed)
+})
 onBeforeUnmount(() => arrayRemoveItem(modals, modalExposed))
 
 function closeFromSlot() {
@@ -101,7 +132,7 @@ export default {
 </script>
 
 <template>
-  <Teleport :to="teleportTarget || 'body'" :disabled="!teleportTarget">
+  <Teleport v-if="hasTeleport" :key="teleportKey" :to="teleportTarget || 'body'" :disabled="!teleportTarget">
     <div
       v-if="displayDirective !== 'if' || visible"
       v-show="!hidden && (displayDirective !== 'show' || visible)"

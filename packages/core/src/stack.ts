@@ -13,7 +13,8 @@ function reindex(stack: ModalStack, opening?: StackEntry) {
   stack.opened.filter(entry => entry === opening || isOnPage(entry)).forEach((entry, index) => entry.setIndex(index))
 }
 
-function changed(stack: ModalStack) {
+/** Tells the modals that what lies above them has changed, or whether that takes the keyboard. */
+export function changed(stack: ModalStack) {
   stack.opened.forEach(entry => entry.stackChanged?.())
 }
 
@@ -24,10 +25,13 @@ export function isUnder(stack: ModalStack, entry: StackEntry) {
     (above.trapsFocus() || above.covers()) && !contains(above.element(), entry.element() ?? null))
 }
 
-/** Puts a modal that opens on top of the others. */
+/** Puts a modal that opens on top of the others, but below what is open inside of it, which React and Solid open first. */
 export function pushToStack(stack: ModalStack, entry: StackEntry) {
-  moveToLast(stack.opened, entry)
-  moveToLast(stack.active, entry)
+  const inside = stack.opened.filter(other => other !== entry && contains(entry.element(), other.element() ?? null))
+  for (const list of [stack.opened, stack.active]) {
+    moveToLast(list, entry)
+    inside.filter(other => list.includes(other)).forEach(other => moveToLast(list, other))
+  }
   reindex(stack, entry)
   changed(stack)
 }
@@ -73,6 +77,11 @@ export function findContaining(stack: ModalStack, element: Element): Element | n
 export function findDialogBelow(stack: ModalStack, entry: StackEntry): HTMLDialogElement | undefined {
   const below = stack.opened.slice(0, stack.opened.indexOf(entry)).map(({ element }) => element())
   return getPage().dialogs.findLast(dialog => below.includes(dialog) && !contains(entry.element(), dialog))
+}
+
+/** After one entered the top layer. */
+export function reenterAbove(stack: ModalStack, entry: StackEntry) {
+  stack.opened.slice(stack.opened.indexOf(entry) + 1).forEach(other => other.reenter?.())
 }
 
 /** Among the modals whose overlay is `auto`, only the topmost one shows it. */

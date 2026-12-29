@@ -12,6 +12,7 @@ const { inside, dialogInside } = fixture.config
 
 <template>
   <NodeList :nodes="fixture.content(name, text)" :close="close" />
-  <NamedModal v-if="name === 'a' && inside" name="b" />
+  <NamedModal v-if="name === 'a' && inside === 'b-in-a'" name="b" />
+  <NamedDialog v-if="name === 'd' && inside === 'e-in-d'" name="e" />
   <NamedDialog v-if="name === 'a' && dialogInside" name="d" />
 </template>

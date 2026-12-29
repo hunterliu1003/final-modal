@@ -2,7 +2,7 @@
 
 import type { App } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createSSRApp, defineComponent, h } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { createVfm, ModalsContainer, useModal, VueFinalModal } from './index'
 
@@ -45,6 +45,19 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+/** The page of a server that drops what Vue teleports, like the one of Astro. */
+async function hydrateWithoutTeleports(props: { modelValue: boolean, displayDirective?: 'if' | 'show' }) {
+  const create = () => createSSRApp({ render: () => h(VueFinalModal, { focusTrap: false, ...props }, () => 'Hello') }).use(createVfm())
+  document.body.innerHTML = `<header></header><main></main><div id="app">${await renderToString(create())}</div>`
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const app = create()
+  app.mount('#app')
+  hydrated.push(app)
+  await nextTick()
+  return error
+}
+
 describe('hydration', () => {
   it('renders the z-index of a modal opened in setup into the server HTML', async () => {
     const html = await renderToString(createApp())
@@ -78,4 +91,14 @@ describe('hydration', () => {
     expect(container.textContent).toContain('Hello from setup')
     expect(hydrationMessages).toEqual([])
   })
+
+  for (const props of [{ modelValue: false }, { modelValue: true }, { modelValue: false, displayDirective: 'show' }] as const) {
+    it(`leaves the page alone when the server has dropped what Vue teleported (${JSON.stringify(props)})`, async () => {
+      const error = await hydrateWithoutTeleports(props)
+
+      expect(document.querySelector('main')).not.toBeNull()
+      expect(error).not.toHaveBeenCalled()
+      expect([...document.querySelectorAll<HTMLElement>('.vfm')].filter(root => root.style.display !== 'none')).toHaveLength(props.modelValue ? 1 : 0)
+    })
+  }
 })

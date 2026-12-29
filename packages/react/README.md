@@ -70,11 +70,7 @@ function DeleteFile({ file, onDelete }: { file: string, onDelete: () => void }) 
     <FinalModal className="center" contentClassName="card" aria-label="Delete a file">
       {({ close }) => (
         <>
-          <p>
-            Delete
-            {file}
-            ?
-          </p>
+          <p>{`Delete ${file}?`}</p>
           <button onClick={close}>Cancel</button>
           <button onClick={onDelete}>Delete</button>
         </>

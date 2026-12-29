@@ -1,5 +1,7 @@
 import type { ModalOptions, SwipeDirection } from './types'
+import { contains, targetOf } from './dom'
 import { getPage } from './page'
+import { findContaining } from './stack'
 import { clamp, noop } from './utils'
 
 /** The axis of each direction, and which way on it the content goes out. */
@@ -104,7 +106,7 @@ export function createSwipe({ element, content, options, update, close }: {
       giveUp()
     stop()
     const direction = closing()
-    if (direction === 'none' || !isSingle(e) || !canSwipe(e.composedPath(), swiped, direction))
+    if (direction === 'none' || !isSingle(e) || !canSwipe(e.composedPath(), swiped, direction) || isInAnother(e, swiped))
       return
 
     listenToTouches(swiped)
@@ -161,8 +163,11 @@ export function createSwipe({ element, content, options, update, close }: {
       const closes = !isClick && goesOut && !selecting && closing() === direction
         && (caughtAt + out > FAR * size() || Date.now() - startedAt <= QUICK)
       letGo()
-      if (!isClick && e.type === 'mouseup')
-        swallowClick()
+      if (!isClick) {
+        getPage().press.element = null
+        if (e.type === 'mouseup')
+          swallowClick()
+      }
       if (closes)
         close()
       else
@@ -184,6 +189,9 @@ export function createSwipe({ element, content, options, update, close }: {
     /** Another finger, anywhere: this is no swipe any more. Captured, or it would hear of this one. */
     window.addEventListener('touchstart', giveUp, { ...passive, capture: true })
     window.addEventListener('dragstart', () => dragged = true, passive)
+    /** Pressed beside the text, the mouse would select it, and what it passes in the page behind. */
+    if (!('touches' in e) && !isOnText(e))
+      window.addEventListener('selectstart', e => e.preventDefault(), { signal: listeners.signal })
     document.addEventListener('selectionchange', () => {
       selecting = hasSelectionIn(content())
       if (selecting)
@@ -202,11 +210,11 @@ export function createSwipe({ element, content, options, update, close }: {
   }
 
   return {
-    listen(element: HTMLElement, signal: AbortSignal) {
-      element.addEventListener('mousedown', onPress, { passive: true, signal })
-      element.addEventListener('touchstart', onPress, { passive: true, signal })
-      if (closing() !== 'none')
-        listenToTouches(element)
+    listen(target: HTMLElement, signal: AbortSignal) {
+      target.addEventListener('mousedown', onPress, { passive: true, signal })
+      target.addEventListener('touchstart', onPress, { passive: true, signal })
+      if (closing() !== 'none' && target === element())
+        listenToTouches(target)
     },
     goBack,
     letGo,
@@ -219,7 +227,13 @@ export function createSwipe({ element, content, options, update, close }: {
 
 /** The left button, or one finger: two zoom. */
 function isSingle(e: MouseEvent | TouchEvent) {
-  return 'touches' in e ? e.touches.length === 1 : e.button === 0
+  return 'touches' in e ? e.touches.length === 1 : e.button === 0 && !e.ctrlKey
+}
+
+/** A modal or dialog that is rendered inside the content is not part of it. */
+function isInAnother(e: Event, swiped: Element) {
+  const modal = findContaining(getPage().stack, targetOf(e) as Element)
+  return !!modal && !contains(modal, swiped)
 }
 
 /** The click that ends a swipe with the mouse is not meant for what is under it. */
@@ -228,7 +242,6 @@ function swallowClick() {
   window.addEventListener('click', (e) => {
     e.preventDefault()
     e.stopPropagation()
-    getPage().press.element = null
   }, { capture: true, signal: click.signal })
   setTimeout(() => click.abort())
 }
@@ -252,6 +265,22 @@ function hasSelectionIn(el: HTMLElement | undefined) {
   return false
 }
 
+/** Up to half a line away from it as well: between two lines, a press is on none of them. */
+function isOnText(e: MouseEvent) {
+  const target = targetOf(e) as HTMLElement
+  const texts = document.createTreeWalker(target, NodeFilter.SHOW_TEXT)
+  const range = document.createRange()
+  while (texts.nextNode()) {
+    range.selectNode(texts.currentNode)
+    /** jsdom has no layout, nor this method. */
+    for (const { left, right, top, bottom, height } of range.getClientRects?.() ?? []) {
+      if (Math.max(left - e.clientX, e.clientX - right, top - e.clientY, e.clientY - bottom) <= height / 2)
+        return true
+    }
+  }
+  return target.isContentEditable
+}
+
 /** Swiping may only start where nothing can scroll further in the closing direction, up to the swipe element. */
 function canSwipe(path: EventTarget[], swipeEl: HTMLElement | undefined, direction: SwipeDirection): boolean {
   for (const el of path) {
@@ -268,13 +297,20 @@ function isDragged(el: Element) {
   return el.matches('textarea, input:not([type=button], [type=checkbox], [type=radio], [type=reset], [type=submit])')
 }
 
-/** Scroll positions are fractional on a zoomed page, the sizes are not. */
+/** Scroll positions are fractional on a zoomed page and the sizes are rounded, so a pixel from the edge counts as at it. */
 function scrolledToEdge(el: Element, direction: SwipeDirection) {
+  const { overflowX, overflowY, direction: writing } = getComputedStyle(el)
+  const [axis] = direction === 'none' ? [] : WAYS[direction]
+  if (!['auto', 'scroll'].includes(axis === 'x' ? overflowX : overflowY))
+    return true
+  const { scrollTop, scrollWidth, scrollHeight, clientWidth, clientHeight } = el
+  /** From right to left, scrollLeft is 0 at the right edge and negative from there. */
+  const fromLeft = el.scrollLeft + (writing === 'rtl' ? scrollWidth - clientWidth : 0)
   switch (direction) {
-    case 'up': return el.scrollTop + el.clientHeight > el.scrollHeight - 1
-    case 'left': return el.scrollLeft + el.clientWidth > el.scrollWidth - 1
-    case 'down': return el.scrollTop === 0
-    case 'right': return el.scrollLeft === 0
+    case 'up': return scrollTop + clientHeight >= scrollHeight - 1
+    case 'left': return fromLeft + clientWidth >= scrollWidth - 1
+    case 'down': return scrollTop <= 1
+    case 'right': return fromLeft <= 1
     default: return false
   }
 }

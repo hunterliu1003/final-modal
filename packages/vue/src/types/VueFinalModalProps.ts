@@ -2,6 +2,8 @@ import type { FocusTrapOptions } from '@final-modal/core'
 import type { PropType, RendererElement, TransitionProps } from 'vue'
 import type { ModalId, StyleValue } from '~/types'
 
+export type { FocusTrapOptions }
+
 /**
  * @see [Microsoft/TypeScript#29729](https://github.com/Microsoft/TypeScript/issues/29729)
  */
@@ -191,7 +193,7 @@ export const vueFinalModalProps = {
     default: ({ index }: { index: number }) => 1000 + 2 * index,
   },
   /**
-   * @description The direction of swiping to close the modal
+   * @description The direction of swiping to close the modal. It moves the content with `transform`: place that with flex, grid, `inset` or `translate`
    * @default `none`
    * @example
    * Set swipeToClose="none" to disable swiping to close

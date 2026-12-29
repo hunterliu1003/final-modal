@@ -4,6 +4,7 @@ export default antfu(
   {
     /** The pnpm rules would add settings such as shellEmulator and trustPolicy to pnpm-workspace.yaml, changing how pnpm runs scripts and resolves packages. */
     pnpm: false,
+    svelte: true,
     ignores: [
       'packages/scroll-lock',
       /** MDC, not Markdown: the markdown rules would turn slot lines such as `#title` into headings. */
@@ -26,13 +27,6 @@ export default antfu(
       'no-console': 'off',
       /** The root scripts have no Vitest setup; their tests run with node --test. */
       'test/no-import-node-test': 'off',
-    },
-  },
-  {
-    files: ['viteplay/**'],
-    rules: {
-      'no-console': 'off',
-      'no-alert': 'off',
     },
   },
 )

@@ -13,11 +13,11 @@ export function layerListeners({ enterStarted, enterEnded, leaveStarted, leaveEn
 
   const end = (phase: 'enter' | 'leave') => (el: Element, done: () => void) => {
     const current = ++run
-    const { css, duration, onEnter, onLeave } = transition()
+    const { css, duration, type, onEnter, onLeave } = transition()
     /** A hook of the user that takes `done` calls it. */
     if ([phase === 'enter' ? onEnter : onLeave].flat().some(hook => hook && hook.length > 1))
       return
-    if (css === false) {
+    if (css === false || document.visibilityState === 'hidden') {
       done()
       return
     }
@@ -27,7 +27,7 @@ export function layerListeners({ enterStarted, enterEnded, leaveStarted, leaveEn
     }
     /** Two frames later Vue puts the classes on that start the transition, and asks for those frames right after this. */
     void nextTick(() => requestAnimationFrame(() => requestAnimationFrame(ifCurrent(() =>
-      whenEnded(el as HTMLElement, typeof duration === 'object' ? duration[phase] : duration, ifCurrent(done))))))
+      whenEnded(el as HTMLElement, typeof duration === 'object' ? duration[phase] : duration, ifCurrent(done), type)))))
   }
 
   return {

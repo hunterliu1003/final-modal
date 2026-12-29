@@ -1,0 +1,65 @@
+{
+  "name": "@final-modal/solid",
+  "type": "module",
+  "version": "0.0.0",
+  "private": false,
+  "description": "Accessible, stackable and swipeable modals for Solid",
+  "author": "Hunter Liu",
+  "license": "MIT",
+  "homepage": "https://solid.final-modal.org/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hunterliu1003/final-modal.git",
+    "directory": "packages/solid"
+  },
+  "bugs": {
+    "url": "https://github.com/hunterliu1003/final-modal/issues",
+    "email": "hunterliu1003@gmail.com"
+  },
+  "keywords": [
+    "solid",
+    "solidjs",
+    "modal",
+    "dialog",
+    "popup"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "solid": "./dist/index.jsx",
+      "node": "./dist/index.server.js",
+      "worker": "./dist/index.server.js",
+      "deno": "./dist/index.server.js",
+      "default": "./dist/index.js"
+    },
+    "./style.css": {
+      "types": "./dist/style.css.d.ts",
+      "default": "./dist/style.css"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "node -e \"if (!process.env.npm_config_user_agent?.startsWith('pnpm/')) { console.error('Publish with pnpm publish, which replaces the workspace: ranges'); process.exit(1) }\""
+  },
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.0",
+    "solid-js": "^2.0.0"
+  },
+  "dependencies": {
+    "@final-modal/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6",
+    "unplugin-solid": "^3.0.0"
+  }
+}
