@@ -82,7 +82,7 @@ export function formatTotal(tickets: Tickets, rates: Rate[]) {
 
 export function formatPrice(price: number) {
   return price
-    ? new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(price)
+    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(price)
     : 'Free'
 }
 
@@ -90,10 +90,10 @@ export function formatPrice(price: number) {
 const atNoon = (day: string) => new Date(`${day}T12:00`)
 
 export function formatDay(day: string, parts: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }) {
-  return day && new Intl.DateTimeFormat('en-GB', parts).format(atNoon(day))
+  return day && new Intl.DateTimeFormat('en-US', parts).format(atNoon(day))
 }
 
-/** 12–25 June */
+/** June 12 – 25 */
 export function formatDays(from: string, to: string) {
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' }).formatRange(atNoon(from), atNoon(to))
+  return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long' }).formatRange(atNoon(from), atNoon(to))
 }

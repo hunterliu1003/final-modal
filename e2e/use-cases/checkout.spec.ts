@@ -11,7 +11,7 @@ async function arrived(page: Page, name: string) {
   await settled(page)
 }
 
-/** With $90.00 in it. */
+/** With €90.00 in it. */
 async function openBag(page: Page) {
   await button(page, 'Add to bag The Great Wave').click()
   await button(page, 'Add to bag William the hippo').click()
@@ -52,7 +52,7 @@ test('goes from the shop to a paid order and back with the keyboard alone', { ta
   await expect(panel(page, 'Payment').getByRole('status')).toHaveText('Paying. One moment, please.')
 
   await arrived(page, 'Order confirmed')
-  await expect(panel(page, 'Order confirmed')).toContainText(/Total\s*\$96\.00/)
+  await expect(panel(page, 'Order confirmed')).toContainText(/Total\s*€96\.00/)
   await button(page, 'Back to the shop').press('Enter')
   await expect(panel(page)).toHaveCount(0)
   await expect(button(page, 'Bag, empty')).toBeFocused()
@@ -84,7 +84,7 @@ test('stays open while it pays, whatever somebody tries', async ({ page, isMobil
     const { setTimeout } = window
     window.setTimeout = ((run: () => void, ms: number) => ms === 2000 ? addEventListener('paid', run) : setTimeout(run, ms)) as typeof setTimeout
   })
-  await button(page, 'Pay $96.00').click()
+  await button(page, 'Pay €96.00').click()
 
   await page.keyboard.press('Escape')
   await panel(page, 'Payment').getByRole('button', { name: 'Close' }).click()
@@ -117,12 +117,12 @@ test('adds up the bag, and keeps the focus in it when a line goes', { tag: '@des
   await openBag(page)
   const status = panel(page, 'Your bag').getByRole('status')
   await page.getByRole('group', { name: 'Quantity of The Great Wave' }).getByRole('button', { name: 'One more' }).press('Enter')
-  await expect(status).toHaveText('3 items, $148.00')
+  await expect(status).toHaveText('3 items, €148.00')
 
   await button(page, 'Remove The Great Wave').press('Enter')
   /** The focus is on the next line by then, which has to stay. */
   await page.keyboard.press('Enter')
-  await expect(status).toHaveText('1 item, $32.00')
+  await expect(status).toHaveText('1 item, €32.00')
   await expect(button(page, 'Remove William the hippo')).toBeFocused()
   await button(page, 'Remove William the hippo').press('Enter')
   await expect(status).toHaveText('Your bag is empty.')

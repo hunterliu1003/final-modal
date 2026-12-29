@@ -62,7 +62,7 @@ async function pay() {
         <label class="field payment__wide"><span>Name</span><input v-model="sendTo.name" required autocomplete="name"></label>
         <label class="field payment__wide"><span>Street</span><input v-model="sendTo.street" required autocomplete="street-address"></label>
         <label class="field"><span>City</span><input v-model="sendTo.city" required autocomplete="address-level2"></label>
-        <label class="field"><span>Postcode</span><input v-model="sendTo.postcode" required autocomplete="postal-code" inputmode="numeric"></label>
+        <label class="field"><span>Postcode</span><input v-model="sendTo.postcode" required autocomplete="postal-code"></label>
       </fieldset>
 
       <fieldset :disabled="paying">

@@ -35,7 +35,7 @@ test('books with the keyboard alone', { tag: '@desktop' }, async ({ page }) => {
   await expect(booking(page)).toContainText('Step 1 of 4')
   await page.keyboard.press('Tab')
   await page.keyboard.press('Space')
-  for (const day of ['Saturday 13 June', 'Sunday 14 June', 'Tuesday 16 June']) {
+  for (const day of ['Saturday, June 13', 'Sunday, June 14', 'Tuesday, June 16']) {
     await page.keyboard.press('ArrowRight')
     await expect(page.getByRole('radio', { name: day })).toBeChecked()
   }
@@ -72,7 +72,7 @@ test('books with the keyboard alone', { tag: '@desktop' }, async ({ page }) => {
   await button(page, 'Book 2 tickets').press('Enter')
 
   await expect(heading(page, 'See you on Saturday')).toBeFocused()
-  for (const text of ['Sat 13 June', '13:00', '2 tickets', '1 adult, 1 under 18', 'Ada Lind'])
+  for (const text of ['Sat, June 13', '13:00', '2 tickets', '1 adult, 1 under 18', 'Ada Lind'])
     await expect(booking(page).getByText(text, { exact: true }).filter({ visible: true })).toHaveCount(1)
   await page.keyboard.press('Escape')
   await expect(booking(page)).toBeHidden()
@@ -174,12 +174,12 @@ test('is a sheet on a phone, and a swipe asks too', { tag: '@phone' }, async ({ 
   await expect(booking(page)).toBeHidden()
 
   await page.getByRole('button', { name: 'Book tickets' }).tap()
-  await booking(page).getByText('14', { exact: true }).tap()
+  await page.getByRole('radio', { name: 'Sunday, June 14' }).tap()
   await swipeDown()
   await question(page).getByRole('button', { name: 'Go on booking' }).tap()
   await expect(question(page)).toBeHidden()
   await expectInPlace()
-  await expect(page.getByRole('radio', { name: 'Sunday 14 June' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Sunday, June 14' })).toBeChecked()
 })
 
 test('keeps the field above the keyboard of a phone', { tag: '@phone' }, async ({ page }) => {
