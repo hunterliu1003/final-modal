@@ -89,6 +89,8 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
       document.body.append(ref.location.nativeElement)
       appRef.attachView(ref.hostView)
     }
+    /** With `keepMounted`, it may still be there when the application goes. */
+    ref.onDestroy(() => current?.ref === ref && destroy())
     const slot = ref.injector.get(Slot)
     slot.handle = handle
     slot.keepMounted = keepMounted
