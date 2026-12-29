@@ -42,7 +42,7 @@ export class EditProfile {
 }
 ```
 
-Angular creates what is in `*finalModalContent` when the modal opens. The boxes around it belong to `<final-modal>`, so their styles go into `src/styles.css` as well:
+Angular creates what is in `*finalModalContent` when the modal opens; it can be on anything within the modal. The boxes around it belong to `<final-modal>`, so their styles go into `src/styles.css` as well:
 
 ```css
 .center {
@@ -57,6 +57,34 @@ Angular creates what is in `*finalModalContent` when the modal opens. The boxes 
   background: Canvas;
 }
 ```
+
+## Build your own on it
+
+A component can hand its content on to the modal:
+
+```ts
+import { Component, input, model } from '@angular/core'
+import { FinalModal, FinalModalContent } from '@final-modal/angular'
+
+@Component({
+  selector: 'app-sheet',
+  imports: [FinalModal, FinalModalContent],
+  template: `
+    <final-modal [(open)]="open" class="center" contentClass="card" [aria-label]="label()">
+      <ng-container *finalModalContent>
+        <header><ng-content select="h2" /></header>
+        <ng-content />
+      </ng-container>
+    </final-modal>
+  `,
+})
+export class Sheet {
+  readonly open = model(false)
+  readonly label = input.required<string>()
+}
+```
+
+Keep `<ng-content>` within `*finalModalContent`: without it, Angular loses the content of a closed modal when it hydrates a page from a server ([angular/angular#72132](https://github.com/angular/angular/issues/72132)).
 
 ## Open one from code
 
