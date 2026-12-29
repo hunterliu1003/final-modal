@@ -34,6 +34,8 @@ export function createSwipe(config: {
   let startedAt = 0
   let allowed = false
   let selecting = false
+  /** A link, an image or selected text went with the mouse: the browser does not tell when the button is released then. */
+  let dragged = false
   /** Only a swipe still heading toward the closing direction when released may close. */
   let headingOut = true
   let stop = noop
@@ -55,6 +57,7 @@ export function createSwipe(config: {
     start = end = position(e)
     startedAt = Date.now()
     allowed = canSwipe(e.composedPath(), element(), closing())
+    dragged = false
     stop()
     const events = new AbortController()
     const passive = { passive: true, signal: events.signal }
@@ -66,6 +69,7 @@ export function createSwipe(config: {
     window.addEventListener('mouseup', onEnd, passive)
     window.addEventListener('touchend', onEnd, passive)
     window.addEventListener('touchcancel', onEnd, passive)
+    window.addEventListener('dragstart', () => dragged = true, passive)
   }
 
   function onSelectionChange() {
@@ -75,6 +79,11 @@ export function createSwipe(config: {
   }
 
   function onMove(e: MouseEvent | TouchEvent) {
+    if (dragged && 'buttons' in e && !e.buttons) {
+      allowed = false
+      onEnd()
+      return
+    }
     end = position(e)
     if (!swiping && exceedsThreshold())
       setSwiping(true)

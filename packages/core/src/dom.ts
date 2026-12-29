@@ -23,9 +23,11 @@ export function closest(element: Element, selector: string): Element | null {
 }
 
 /** Like `contains()`, also for an element in a shadow root inside `parent`. */
-export function contains(parent: Element | undefined, element: Element): boolean {
-  let child: Element | undefined = element
-  while (parent && child) {
+export function contains(parent: Element | undefined, element: Element | null): boolean {
+  if (!parent)
+    return false
+  let child = element ?? undefined
+  while (child) {
     if (parent.contains(child))
       return true
     child = hostOf(child)
@@ -45,6 +47,11 @@ export function moveInto(parent: ParentNode, node: Element) {
   parent.append(node)
   if (focused instanceof HTMLElement && contains(node, focused))
     focused.focus({ preventScroll: true })
+}
+
+/** Where an element is laid out: also in the slot it was given to, and out of a shadow root. */
+export function parentOf(element: Element): HTMLElement | undefined {
+  return (element.assignedSlot ?? element.parentElement ?? hostOf(element)) as HTMLElement | undefined
 }
 
 function hostOf(element: Element): Element | undefined {

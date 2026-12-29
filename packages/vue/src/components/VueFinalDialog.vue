@@ -2,7 +2,7 @@
 import type { VfmInternal } from '~/plugin'
 import type { ModalComponentEmits } from '~/types'
 import { createDialog } from '@final-modal/core'
-import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, useAttrs, watch } from 'vue'
+import { computed, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, ssrContextKey, useAttrs, watch } from 'vue'
 import { afterRender, lifecycleEvents, useCoreState } from '~/composables/useCore'
 import { useInternalExposed } from '~/composables/useInternalExposed'
 import { resolveVfm } from '~/plugin'
@@ -22,8 +22,6 @@ defineSlots<{
   default?: (props: { close: () => void }) => void
 }>()
 
-const dialogEl = ref<HTMLDialogElement>()
-
 /** useModal() hands keepAlive over as displayDirective for VueFinalModal; a dialog stays mounted either way. */
 const attrs = useAttrs()
 const dialogAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter(([name]) => name !== 'displayDirective')))
@@ -32,14 +30,14 @@ const dialogAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filt
 const vfm = resolveVfm() as VfmInternal | undefined
 
 const dialog = createDialog({
-  element: () => dialogEl.value,
   options: () => props,
   owner: () => props.modelValue,
   events: lifecycleEvents(emit),
   afterRender,
-  registry: vfm && {
-    opened: () => arrayMoveItemToLast(vfm.openedModals, modalExposed),
-    closed: () => arrayRemoveItem(vfm.openedModals, modalExposed),
+  modals: {
+    server: inject(ssrContextKey, null) !== null,
+    opened: () => vfm && arrayMoveItemToLast(vfm.openedModals, modalExposed),
+    closed: () => vfm && arrayRemoveItem(vfm.openedModals, modalExposed),
   },
 })
 const state = useCoreState(dialog)
@@ -51,11 +49,9 @@ const { modalExposed } = useInternalExposed(props, {
 
 watch([() => props.modelValue, () => props.lockScroll], () => dialog.sync())
 
-if (props.modelValue)
-  dialog.setOpen(true)
+dialog.mount()
 
 onMounted(() => {
-  dialog.mount()
   if (vfm)
     arrayMoveItemToLast(vfm.modals, modalExposed)
 })
@@ -69,14 +65,15 @@ onBeforeUnmount(() => {
     arrayRemoveItem(vfm.modals, modalExposed)
 })
 
+const setElement = (el: unknown) => dialog.setElement(el as HTMLDialogElement)
+
 function onCancel(event: Event) {
   emit('cancel', event)
   dialog.onCancel(event)
 }
 
 function onClose(event: Event) {
-  emit('close', event)
-  dialog.onClose()
+  dialog.onClose(() => emit('close', event))
 }
 
 function close() {
@@ -85,7 +82,7 @@ function close() {
 </script>
 
 <template>
-  <dialog v-bind="dialogAttrs" ref="dialogEl" :closedby="closedby" @cancel="onCancel" @close="onClose">
+  <dialog v-bind="dialogAttrs" :ref="setElement" :closedby="closedby" @cancel="onCancel" @close="onClose">
     <slot :close="close" />
   </dialog>
 </template>

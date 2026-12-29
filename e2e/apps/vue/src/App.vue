@@ -11,7 +11,7 @@ const state = shallowRef(fixture.get())
 fixture.subscribe(() => state.value = fixture.get())
 provide(fixtureKey, { fixture, state })
 
-const { place, inside } = fixture.config
+const { place, inside, hideable } = fixture.config
 const clicks = ref(0)
 </script>
 
@@ -37,7 +37,10 @@ const clicks = ref(0)
       </template>
       <div class="filler" />
     </div>
-    <Modals v-if="state.mounted.page" />
+    <KeepAlive v-if="hideable">
+      <Modals v-if="!state.hidden" />
+    </KeepAlive>
+    <Modals v-else-if="state.mounted.page" />
     <div class="tall" />
   </main>
   <ModalsContainer v-if="state.containers[0]" />

@@ -1,4 +1,4 @@
-import type { ModalCloseResult, ModalEntry, ModalId, ModalInstance, Modals, ModalStatus, ModalsToggle, Store } from '@final-modal/core'
+import type { ModalCloseResult, ModalEntry, ModalId, ModalInstance, ModalParent, Modals, ModalStatus, ModalsToggle, Store } from '@final-modal/core'
 import type { ComponentType, ReactNode } from 'react'
 import { createModals } from '@final-modal/core'
 import { createContext, useContext, useMemo } from 'react'
@@ -19,9 +19,15 @@ export const pageModals: AppModals = createModals({ server: isServer, shared: tr
 
 export const ModalsContext = createContext(pageModals)
 
-/** The modal opened from code that is being rendered: the first modal component inside is the one it opens. */
+/** The modal opened from code that is being rendered: it opens every modal inside that has no `open` and is not in another one. */
 export const EntryContext = createContext<AppModalEntry | undefined>(undefined)
 
+/** The modal that the component is declared in: React runs the effects of what is inside it first, and it has to open first. */
+export const ParentContext = createContext<ModalParent | undefined>(undefined)
+
+/**
+ * The functions stay the same, and the object is a new one whenever a modal opens or closes. In an effect, use a function of it.
+ */
 export interface UseModalsReturn {
   /** Open, close or toggle the modal with that `modalId`. Gives `undefined` when there is none. */
   open: Modals['open']
@@ -32,19 +38,23 @@ export interface UseModalsReturn {
   opened: readonly (ModalId | undefined)[]
 }
 
+const nothingOpened: readonly ModalInstance[] = []
+
 /** The modals of the app, or of the closest `ModalsProvider`. */
 export function useModals(): UseModalsReturn {
   const modals = useContext(ModalsContext)
-  const { opened } = useSource(modals)
+  /** Empty on a server: a part of the page can hydrate long after others, once a modal has opened. */
+  const opened = useSource({ get: () => modals.get().opened, subscribe: modals.subscribe }, () => nothingOpened)
   return useMemo(() => {
     const { open, close, toggle, closeAll } = modals
-    return { open, close, toggle, closeAll, opened: opened.map((modal: ModalInstance) => modal.id()) }
+    return { open, close, toggle, closeAll, opened: opened.map(modal => modal.id()) }
   }, [modals, opened])
 }
 
 /** What the content of a modal gets from the modal it is in. */
 export interface ModalContextValue {
-  close: () => Promise<ModalCloseResult>
+  /** Gives nothing to wait for: a form action that waits for its modal to close would keep React from closing it. `onClosed` tells when it has. */
+  close: () => void
   status: ModalStatus
 }
 
@@ -61,7 +71,8 @@ export function useModalContext(): ModalContextValue {
 /** The content of a modal, or a function that gets its `close` and `status`. */
 export type ModalChildren = ReactNode | ((modal: ModalContextValue) => ReactNode)
 
-export function ModalContent({ modal, children }: { modal: ModalContextValue, children?: ModalChildren }) {
+/** Around the content of a modal of your own, for `useModalContext()`. Without it, a `useModal()` that opens your modal opens those inside it as well. */
+export function ModalContextProvider({ modal, children }: { modal: ModalContextValue, children?: ModalChildren }) {
   return (
     <EntryContext.Provider value={undefined}>
       <ModalContext.Provider value={modal}>

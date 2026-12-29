@@ -2,15 +2,19 @@ import type { ReactNode } from 'react'
 import type { AppModalEntry, AppModals } from './modals'
 import { createModals } from '@final-modal/core'
 import { Component, Suspense, useContext, useState } from 'react'
-import { isServer, useIsomorphicLayoutEffect, useSource } from './hooks'
+import { isServer, useSource, useStay } from './hooks'
 import { EntryContext, ModalsContext } from './modals'
 
-/** Renders the modals that `useModal()` and `createModal()` open. Of several, the first one does. */
+/** Renders the modals that `useModal()` and `createModal()` open: put one at the root of the app. Of several, the first one does. */
 export function ModalsContainer() {
   const modals = useContext(ModalsContext)
-  const { entries, container } = useSource(modals)
-  const [self] = useState({})
-  useIsomorphicLayoutEffect(() => modals.addContainer(self), [modals, self])
+  const { subscribe } = modals
+  const entries = useSource({ get: () => modals.get().entries, subscribe })
+  const container = useSource({ get: () => modals.get().container, subscribe })
+  const [self] = useState<{ remove?: () => void }>({})
+  useStay(() => {
+    self.remove = modals.addContainer(self)
+  }, () => self.remove?.())
 
   if (container !== self)
     return null
@@ -46,7 +50,10 @@ class EntryBoundary extends Component<{ entry: AppModalEntry, children: ReactNod
 
   componentDidCatch(error: unknown) {
     this.props.entry.handle.destroy()
-    reportError(error)
+    if (typeof reportError === 'function')
+      reportError(error)
+    else
+      console.error(error)
   }
 
   render() {
@@ -54,7 +61,10 @@ class EntryBoundary extends Component<{ entry: AppModalEntry, children: ReactNod
   }
 }
 
-/** Keeps the modals opened below it apart from those of the rest of the app, and renders them where they get the context around it. */
+/**
+ * Keeps the modals opened below it apart from those of the rest of the app, and renders them where they get the context around it.
+ * A modal of `createModal()` belongs to the page: only a `ModalsContainer` outside of every provider renders it.
+ */
 export function ModalsProvider({ children }: { children?: ReactNode }) {
   const [modals] = useState<AppModals>(() => createModals({ server: isServer }))
   return (

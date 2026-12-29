@@ -309,6 +309,8 @@ function supportsStableGutter(): boolean {
 
 function scrollBarGap(el: HTMLElement | SVGElement): number {
   if (el === document.body || el === document.documentElement) {
+    /** Chromium on macOS takes clientWidth from the last layout when the page styles its scrollbar: offsetWidth makes it compute a new one. */
+    void document.documentElement.offsetWidth;
     return globalThis.window.innerWidth - document.documentElement.clientWidth;
   }
   if (!(el instanceof HTMLElement)) return 0;

@@ -3,7 +3,7 @@ import type { Template, TemplateAttrs, UseTemplate } from 'vue-use-template'
 import type { ResolvedTemplate } from '../components/UseModal'
 import type { VfmInternal } from '../plugin'
 import type { UseModalOptions, UseModalReturnType, Vfm } from '../types'
-import { createModalHandle, warnWithoutContainer } from '@final-modal/core'
+import { createModalHandle } from '@final-modal/core'
 import { computed, getCurrentInstance, hasInjectionContext, inject, nextTick, onUnmounted, ssrContextKey, toValue, unref, warn } from 'vue'
 import { createUseTemplate, isBrowser } from 'vue-use-template'
 import { UseModal } from '../components/UseModal'
@@ -56,8 +56,6 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, f
       return false
     }
     shown.show()
-    if (isBrowser())
-      warnWithoutContainer(() => (vfm as VfmInternal)._containers.value.length > 0)
     return true
   }
 
@@ -68,7 +66,11 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, f
       const vfm = findVfm()
       return vfm ? show(vfm) : attachLater()
     },
-    detach: () => shown?.hide(),
+    /** The next one starts anew, also when it opens before Vue has rendered this one away. */
+    detach() {
+      shown?.hide()
+      shown = undefined
+    },
   })
   const state = useCoreState(handle)
   const { report } = handle

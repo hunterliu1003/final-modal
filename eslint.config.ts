@@ -13,12 +13,18 @@ export default antfu(
   {
     rules: {
       'ts/consistent-type-definitions': 'off',
+      /** A function that runs later may use what is defined further down. */
+      'ts/no-use-before-define': ['error', { classes: false, functions: false, variables: false }],
+      /** React shows the name of the function of a component in its errors. */
+      'prefer-arrow-callback': ['error', { allowNamedFunctions: true }],
     },
   },
   {
-    /** The root scripts have no Vitest setup; their tests run with node --test. */
-    files: ['scripts/**'],
+    files: ['scripts/**', 'e2e/**/*.mjs'],
     rules: {
+      'antfu/no-top-level-await': 'off',
+      'no-console': 'off',
+      /** The root scripts have no Vitest setup; their tests run with node --test. */
       'test/no-import-node-test': 'off',
     },
   },

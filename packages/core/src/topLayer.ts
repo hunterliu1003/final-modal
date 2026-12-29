@@ -9,7 +9,7 @@ export function isAboveTopLayer(stack: ModalStack, entry: StackEntry): boolean {
 }
 
 /** Whether an ancestor, such as one with a transform or a filter, keeps a fixed element from covering the page. */
-export function isTrapped(element: HTMLElement): boolean {
+export function isClipped(element: HTMLElement): boolean {
   return element.offsetParent !== null && getComputedStyle(element).position === 'fixed'
 }
 

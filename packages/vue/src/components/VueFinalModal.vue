@@ -3,7 +3,7 @@ import type { ModalComponentEmits } from '../types/ModalComponent'
 import type { VueFinalModalEmits } from '../types/VueFinalModalEmits'
 import type { VfmInternal } from '~/plugin'
 import { createModal } from '@final-modal/core'
-import { computed, getCurrentInstance, onActivated, onBeforeUnmount, onDeactivated, onMounted, useAttrs, watch } from 'vue'
+import { computed, getCurrentInstance, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, useAttrs, watch } from 'vue'
 import { VfmLayer } from '~/components/VfmLayer'
 import { afterRender, lifecycleEvents, useCoreState } from '~/composables/useCore'
 import { useInternalExposed } from '~/composables/useInternalExposed'
@@ -31,23 +31,32 @@ const request = useVfmRequest(vfm)
 const { modals } = vfm
 const { openedModals, openedModalOverlays } = request ?? vfm
 
+const events = lifecycleEvents(emit)
 const modal = createModal({
   options: () => props,
   owner: () => props.modelValue,
-  events: { ...lifecycleEvents(emit), clickOutside: () => emit('clickOutside') },
+  events: {
+    ...events,
+    clickOutside: () => emit('clickOutside'),
+    statusChange(status) {
+      if (status === 'closing')
+        arrayRemoveItem(openedModalOverlays, modalExposed)
+      events.statusChange(status)
+    },
+  },
   afterRender,
-  registry: {
+  modals: {
+    server: !!request,
+    stack: request?.stack,
     opened() {
       arrayMoveItemToLast(openedModals, modalExposed)
       arrayMoveItemToLast(openedModalOverlays, modalExposed)
     },
-    leaving: () => arrayRemoveItem(openedModalOverlays, modalExposed),
-    closed: () => arrayRemoveItem(openedModals, modalExposed),
+    closed() {
+      arrayRemoveItem(openedModals, modalExposed)
+      arrayRemoveItem(openedModalOverlays, modalExposed)
+    },
   },
-  stack: request?.stack,
-  server: !!request,
-  /** Hydration points the vnode at the server-rendered node, still in the page, before setup; a vnode mounted again on the client still points at its old, detached node. */
-  hydrating: props.modelValue && !!getCurrentInstance()?.vnode.el?.isConnected,
 })
 const state = useCoreState(modal)
 
@@ -64,8 +73,8 @@ const teleportTarget = computed(() => props.teleportTo && (state.value.coveringD
 const zIndex = computed(() => visible.value ? props.zIndexFn?.({ index: state.value.index }) : undefined)
 const contentTransition = computed(() => mergeTransition(props.contentTransition, state.value.appear))
 const overlayTransition = computed(() => mergeTransition(props.overlayTransition, state.value.appear))
-const contentListeners = layerListeners(modal.layers.content)
-const overlayListeners = layerListeners(modal.layers.overlay)
+const contentListeners = layerListeners(modal.report.content)
+const overlayListeners = layerListeners(modal.report.overlay)
 
 const bindSwipe = computed(() => {
   if (props.swipeToClose === 'none')
@@ -85,15 +94,23 @@ const setSwipeBanner = (el: unknown) => modal.setElement('swipeBanner', el as HT
 
 watch([() => props.modelValue, () => props.lockScroll], () => modal.sync())
 
-if (props.modelValue)
-  modal.setOpen(true)
+/** Hydration points the vnode at the server-rendered node, still in the page, before setup; a vnode mounted again on the client still points at its old, detached node. */
+modal.mount(!!getCurrentInstance()?.vnode.el?.isConnected)
 
 onMounted(() => {
   arrayMoveItemToLast(modals, modalExposed)
 })
 
-onActivated(() => modal.mount())
-onDeactivated(() => modal.suspend())
+/** KeepAlive leaves what is teleported on the page. */
+const deactivated = ref(false)
+onActivated(() => {
+  deactivated.value = false
+  modal.mount()
+})
+onDeactivated(() => {
+  deactivated.value = true
+  modal.suspend()
+})
 
 onBeforeUnmount(() => {
   modal.unmount()
@@ -103,7 +120,6 @@ onBeforeUnmount(() => {
 function closeFromSlot() {
   modal.setOpen(false)
 }
-
 </script>
 
 <script lang="ts">
@@ -116,7 +132,7 @@ export default {
   <Teleport :to="teleportTarget || 'body'" :disabled="!teleportTarget">
     <div
       v-if="displayDirective !== 'if' || visible"
-      v-show="displayDirective !== 'show' || visible"
+      v-show="!deactivated && (displayDirective !== 'show' || visible)"
       v-bind="attrs"
       :ref="setRoot"
       v-visible="displayDirective !== 'visible' || visible"
@@ -124,7 +140,7 @@ export default {
       :class="{ 'vfm--prevent-none': background === 'interactive' || state.leaving }"
       :style="{ zIndex }"
       role="dialog"
-      aria-modal="true"
+      :aria-modal="background === 'interactive' ? undefined : true"
     >
       <Transition v-if="!hideOverlay" v-bind="overlayTransition as object" v-on="overlayListeners">
         <VfmLayer

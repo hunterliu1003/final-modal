@@ -3,29 +3,32 @@ import type { AfterRender } from './utils'
 
 type Phase = 'enter' | 'leave'
 
-/** Runs once the element is in the page. With `done`, the transition lasts until it is called, otherwise as long as its CSS. */
-export type TransitionHook = (element: HTMLElement, done: () => void) => void
+/**
+ * Runs once the element is in the page. The transition lasts until `done` is called when the hook takes it, until the
+ * promise settles when it returns one, and otherwise as long as its CSS.
+ */
+export type TransitionHook = (element: HTMLElement, done: () => void) => unknown
 
 /** How the content or the overlay enters and leaves: with CSS classes, with hooks that animate the element, or both. */
 export interface TransitionOptions {
   /** The prefix of the classes: `fade` stands for `fade-enter-from`, `fade-enter-active`, `fade-enter-to`, and the same with `leave`. */
-  name?: string
-  enterFromClass?: string
-  enterActiveClass?: string
-  enterToClass?: string
-  leaveFromClass?: string
-  leaveActiveClass?: string
-  leaveToClass?: string
+  name?: string | undefined
+  enterFromClass?: string | undefined
+  enterActiveClass?: string | undefined
+  enterToClass?: string | undefined
+  leaveFromClass?: string | undefined
+  leaveActiveClass?: string | undefined
+  leaveToClass?: string | undefined
   /** How long it lasts in milliseconds, rather than as long as its CSS says. */
-  duration?: number | Partial<Record<Phase, number>>
-  onEnter?: TransitionHook
-  onAfterEnter?: (element: HTMLElement) => void
+  duration?: number | Partial<Record<Phase, number>> | undefined
+  onEnter?: TransitionHook | undefined
+  onAfterEnter?: ((element: HTMLElement) => void) | undefined
   /** Closed again before it had entered. */
-  onEnterCancelled?: (element: HTMLElement) => void
-  onLeave?: TransitionHook
-  onAfterLeave?: (element: HTMLElement) => void
+  onEnterCancelled?: ((element: HTMLElement) => void) | undefined
+  onLeave?: TransitionHook | undefined
+  onAfterLeave?: ((element: HTMLElement) => void) | undefined
   /** Opened again before it had left. */
-  onLeaveCancelled?: (element: HTMLElement) => void
+  onLeaveCancelled?: ((element: HTMLElement) => void) | undefined
 }
 
 type BuiltInTransition = 'vfm-fade' | 'vfm-slide-down' | 'vfm-slide-up' | 'vfm-slide-right' | 'vfm-slide-left'
@@ -122,12 +125,16 @@ export function createTransitions(transitions: Record<ModalLayer, () => ModalTra
             finish()
             return
           }
-          hook?.(el, finish)
+          const hooked = hook?.(el, finish)
           /** The browser has to compute the first styles for a transition to start from them. */
           el.getBoundingClientRect()
           ifCurrent(() => {
             update(layer, { shown: true, classes: classesOf(options, phase, 'Active', 'To') })
-            if (!hook || hook.length < 2)
+            if (hook && hook.length > 1)
+              return
+            if (hooked instanceof Promise)
+              hooked.finally(finish)
+            else
               afterRender(ifCurrent(() => whenEnded(el, durationOf(options, phase), finish)))
           })()
         }))

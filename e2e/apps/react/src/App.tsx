@@ -1,13 +1,13 @@
 import type { Fixture } from '../../../shared/fixture'
 import { ModalsContainer } from '@final-modal/react'
-import { useState } from 'react'
+import { Activity, useState } from 'react'
 import { FixtureContext, useFixtureState } from './fixture'
 import { NamedModal, PageModals } from './Modals'
 
 export function App({ fixture }: { fixture: Fixture }) {
-  const { mounted, containers } = useFixtureState(fixture)
+  const { mounted, hidden, containers } = useFixtureState(fixture)
   const [clicks, setClicks] = useState(0)
-  const { place, inside } = fixture.config
+  const { place, inside, hideable } = fixture.config
 
   return (
     <FixtureContext.Provider value={fixture}>
@@ -24,7 +24,8 @@ export function App({ fixture }: { fixture: Fixture }) {
             <div className="filler" />
           </div>
         ))}
-        {mounted.page && <PageModals />}
+        {hideable && <Activity mode={hidden ? 'hidden' : 'visible'}><PageModals /></Activity>}
+        {!hideable && mounted.page && <PageModals />}
         <div className="tall" />
       </main>
       {containers[0] && <ModalsContainer />}

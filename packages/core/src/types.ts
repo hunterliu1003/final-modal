@@ -1,6 +1,7 @@
-import type { Options as FocusTrapOptions } from 'focus-trap'
+import type { Options } from 'focus-trap'
 
-export type { FocusTrapOptions }
+/** An interface of its own, because generated declarations name the package of an interface: this one, and not focus-trap, which the platform packages do not depend on. */
+export interface FocusTrapOptions extends Options {}
 
 export type ModalId = number | string | symbol
 
@@ -29,30 +30,70 @@ export type SwipeDirection = 'none' | 'up' | 'right' | 'down' | 'left'
 
 /** How a modal behaves. Every platform package names its props after these. */
 export interface ModalOptions {
-  /** Do not render an overlay. */
-  hideOverlay?: boolean
-  /** With `auto`, only the topmost open modal of the page shows its overlay. */
-  overlayBehavior?: 'auto' | 'persist'
-  /** Close by a click on the overlay. */
-  clickToClose?: boolean
-  /** Close by Esc. */
-  escToClose?: boolean
-  /** Whether what is behind the modal can still be used. */
-  background?: 'interactive' | 'non-interactive'
-  /** Options of focus-trap, or `false` for none. */
-  focusTrap?: false | FocusTrapOptions
-  /** Lock the scroll of the page while the modal is open. */
-  lockScroll?: boolean
-  /** Keep the room of the scrollbar that a locked page loses. */
-  reserveScrollBarGap?: boolean
-  /** The z-index of the modal at `index` of the open ones. */
-  zIndexFn?: (context: { index: number }) => number | undefined
-  /** Close by swiping in this direction. */
-  swipeToClose?: SwipeDirection
-  /** How far a swipe has to go before the content follows it. */
-  threshold?: number
-  /** Swipe from the banner only. */
-  showSwipeBanner?: boolean
-  /** Keep mobile Safari from going back or forward by a swipe from the edge. */
-  preventNavigationGestures?: boolean
+  /**
+   * Do not render an overlay.
+   * @default false
+   */
+  hideOverlay?: boolean | undefined
+  /**
+   * With `auto`, only the topmost open modal of the page shows its overlay.
+   * @default 'auto'
+   */
+  overlayBehavior?: 'auto' | 'persist' | undefined
+  /**
+   * Close by a click outside the content.
+   * @default true
+   */
+  clickToClose?: boolean | undefined
+  /**
+   * Close by Esc.
+   * @default true
+   */
+  escToClose?: boolean | undefined
+  /**
+   * With `interactive`, clicks go through to the page behind the modal. For its keyboard and its scroll to work as well,
+   * set `focusTrap` and `lockScroll` to `false`.
+   * @default 'non-interactive'
+   */
+  background?: 'interactive' | 'non-interactive' | undefined
+  /**
+   * Options of focus-trap, or `false` for none.
+   * @default {}
+   */
+  focusTrap?: false | FocusTrapOptions | undefined
+  /**
+   * Lock the scroll of the page while the modal is open.
+   * @default true
+   */
+  lockScroll?: boolean | undefined
+  /**
+   * Keep the room of the scrollbar that a locked page loses.
+   * @default true
+   */
+  reserveScrollBarGap?: boolean | undefined
+  /**
+   * The z-index of the modal at `index` of the open ones.
+   * @default ({ index }) => 1000 + 2 * index
+   */
+  zIndexFn?: ((context: { index: number }) => number | undefined) | undefined
+  /**
+   * Close by swiping in this direction.
+   * @default 'none'
+   */
+  swipeToClose?: SwipeDirection | undefined
+  /**
+   * How many pixels a swipe has to go before the content follows it.
+   * @default 0
+   */
+  threshold?: number | undefined
+  /**
+   * Swipe from the banner only.
+   * @default false
+   */
+  showSwipeBanner?: boolean | undefined
+  /**
+   * Keep mobile Safari from going back or forward by a swipe from the edge.
+   * @default false
+   */
+  preventNavigationGestures?: boolean | undefined
 }
