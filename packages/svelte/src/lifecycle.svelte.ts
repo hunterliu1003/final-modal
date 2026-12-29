@@ -73,14 +73,14 @@ function call(callback: () => void, event?: StoppableEvent) {
 export function lifecycleConfig(props: () => ModalLifecycleProps, entry: AppModalEntry | undefined): Omit<LifecycleConfig, 'transitions'> {
   /** In JavaScript it may be what the modal shows, as in `open={photo}`. */
   const owner = () => {
-    const { open } = untrack(props)
+    const open = untrack(() => props().open)
     return entry || open == null ? undefined : !!open
   }
 
   return {
     owner,
     modals: getModals(),
-    id: () => untrack(props).modalId,
+    id: () => untrack(() => props().modalId),
     handle: () => entry?.handle,
     parent: getParent(),
     afterRender: createAfterRender(),
@@ -153,12 +153,13 @@ export interface UseModalLifecycleReturn extends ModalContextValue {
  * ```
  */
 export function useModalLifecycle(props: () => ModalLifecycleProps, hooks: ModalLifecycleHooks): UseModalLifecycleReturn {
-  const config = lifecycleConfig(props, entryFor(untrack(props).open))
+  const config = lifecycleConfig(props, entryFor(untrack(() => props().open)))
   const transitions = createHookTransitions(hooks, config.afterRender)
   const lifecycle = createLifecycle({ ...config, transitions })
   const read = readable(lifecycle)
 
-  connect(props, {
+  /** One by one: `$props()` itself, or a `$state`, is followed only in what is read from it. */
+  connect(() => Object.values(props()), {
     mount() {
       lifecycle.mount()
       transitions.mount()
