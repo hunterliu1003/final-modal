@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "build": "pnpm --filter \"./packages/*\" run build",
+    "dev": "pnpm storybook",
+    "storybook": "node scripts/storybook.mjs dev",
+    "build:storybook": "node scripts/storybook.mjs build",
     "dev:docs": "pnpm --filter docs dev",
     "build:docs": "pnpm --filter docs build",
     "generate:docs": "pnpm --filter docs generate",

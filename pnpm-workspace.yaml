@@ -7,3 +7,5 @@ packages:
   # the behavior suite, and the app of each platform it runs against
   - e2e
   - 'e2e/apps/*'
+  # the Storybook of each platform
+  - 'storybook/*'
