@@ -1,7 +1,7 @@
 import type { ProjectAnnotations, Renderer } from 'storybook/internal/types'
 import addonA11y from '@storybook/addon-a11y'
 import '../../packages/core/src/style.css'
-import './theme.css'
+import '../../examples/shared/src/theme.css'
 import './stories.css'
 
 export const shared = {
