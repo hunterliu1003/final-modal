@@ -38,7 +38,7 @@ const options = ref({ ...initial })
     <div class="options__list">
       <label v-for="name in switches" :key="name">
         {{ name }}
-        <input v-model="options[name]" type="checkbox">
+        <input v-model="options[name]" type="checkbox" class="checkbox icon--check">
       </label>
       <label v-for="(values, name) in choices" :key="name">
         {{ name }}

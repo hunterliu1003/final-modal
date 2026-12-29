@@ -21,6 +21,8 @@
 
   --sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
   --serif: 'Newsreader Variable', Georgia, serif;
+
+  -webkit-tap-highlight-color: var(--hover);
 }
 
 :root[data-theme='light'] { color-scheme: light; }
@@ -40,6 +42,7 @@ h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
 h1, h2, h3 { font-weight: 550; line-height: 1.2; text-wrap: balance; }
 ul, ol { list-style: none; }
 fieldset { min-width: 0; border: 0; }
+dialog { border: 0; }
 img { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 button { padding: 0; border: 0; background: none; cursor: pointer; }
@@ -47,6 +50,11 @@ button:disabled { cursor: not-allowed; }
 a { color: inherit; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/** The high contrast mode of a system shows no backgrounds and no shadows. */
+@media (forced-colors: active) {
+  .button, .vfm__content, dialog { border: 1px solid; }
+}
 
 /** How a museum label prints the title of a work. */
 .work-title { font-family: var(--serif); font-style: italic; }
@@ -63,8 +71,8 @@ a { color: inherit; }
   border-radius: 999px;
   background: var(--hover);
   font-weight: 550;
+  text-align: center;
   text-decoration: none;
-  white-space: nowrap;
   transition: background .15s, scale .15s var(--ease), opacity .15s;
 
   &:hover { background: var(--line); }
@@ -107,7 +115,50 @@ a { color: inherit; }
     /** iOS zooms into a field with smaller text. */
     font-size: 1rem;
 
-    &:user-invalid { border-color: var(--danger); }
+    /** In a form with `novalidate`, the browser has no say in what is wrong. */
+    &[aria-invalid='true'], form:not([novalidate]) &:user-invalid { border-color: var(--danger); }
+  }
+}
+
+/** Below a field: what it is for, or what is wrong with it. */
+.hint {
+  color: var(--muted);
+  font-size: .9375rem;
+
+  :has(> [aria-invalid='true']) + &, [aria-invalid='true'] > & { color: var(--danger); }
+}
+
+/** Together with an icon for its mark. */
+.checkbox {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  appearance: none;
+  border: 1.5px solid var(--muted);
+  border-radius: .5rem;
+  cursor: inherit;
+  transition: background .15s, border-color .15s;
+
+  &::before {
+    content: '';
+    width: 1rem;
+    height: 1rem;
+    background: var(--on-accent);
+    mask: var(--icon) center / contain no-repeat;
+    scale: 0;
+    transition: scale .25s var(--ease);
+  }
+
+  &:checked { border-color: var(--accent); background: var(--accent); }
+  &:checked::before { scale: 1; }
+
+  @media (forced-colors: active) {
+    appearance: auto;
+
+    &::before { content: none; }
   }
 }
 

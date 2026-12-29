@@ -8,7 +8,6 @@
   border-radius: 1.25rem 1.25rem 0 0;
   overflow-wrap: anywhere;
   will-change: transform;
-  -webkit-tap-highlight-color: var(--hover);
 
   /** Goes on below the screen, so it stays as it is painted while the height changes. */
   &::before {

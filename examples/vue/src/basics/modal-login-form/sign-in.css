@@ -11,8 +11,6 @@
   margin: auto;
   padding: 1.5rem;
   overflow: auto;
-  /** Its edge in the high contrast mode of a system, which has no shadows. */
-  border: 1px solid transparent;
   border-radius: 1.25rem;
   background: var(--surface);
   box-shadow: var(--shadow);
@@ -20,7 +18,7 @@
 
   & form { display: grid; gap: 1rem; }
   & h2 { font-size: 1.25rem; }
-  & [aria-invalid='true'] { border-color: var(--danger); }
+  & .hint { margin-top: -.625rem; }
 }
 
 .sign-in__header {
@@ -29,12 +27,6 @@
   justify-content: space-between;
   margin-block: -.625rem;
   margin-inline-end: -.75rem;
-}
-
-.sign-in__error {
-  margin-top: -.625rem;
-  color: var(--danger);
-  font-size: .9375rem;
 }
 
 .sign-in-enter-active { transition: opacity .18s, scale .25s var(--ease); }

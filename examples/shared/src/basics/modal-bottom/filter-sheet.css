@@ -12,8 +12,6 @@
   flex-direction: column;
   width: 34rem;
   max-height: 100%;
-  /** Its edge in the high contrast mode of a system, which has no shadows. */
-  border: 1px solid transparent;
   border-radius: 1.5rem 1.5rem 0 0;
   background: var(--surface);
   /** For the way back of a swipe that did not close it. */

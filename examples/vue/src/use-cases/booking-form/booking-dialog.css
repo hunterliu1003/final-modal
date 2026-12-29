@@ -1,18 +1,6 @@
-/** Says what a field is for, or what is wrong with it: in the same place, so nothing moves. */
-.hint {
-  margin-top: .375rem;
-  color: var(--muted);
-  font-size: .9375rem;
-
-  [aria-invalid='true'] &, :has(> [aria-invalid='true']) + & { color: var(--danger); }
-}
-
-.steps__panel .field {
-  margin-top: 1rem;
-
-  /** Not `:user-invalid`: for the browser, an address is wrong until it is complete. */
-  & [aria-invalid] { border-color: var(--line); }
-  & [aria-invalid='true'] { border-color: var(--danger); }
+.steps__panel {
+  & .field { margin-top: 1rem; }
+  & .hint { margin-top: .375rem; }
 }
 
 .visit-time {
@@ -230,7 +218,6 @@
 
   & h2 { font-size: 1.1875rem; }
   & p { margin-bottom: .75rem; font-size: .9375rem; text-wrap: balance; }
-  & .button { white-space: normal; }
 }
 
 .keep__discard { background: none; color: var(--danger); }

@@ -39,7 +39,7 @@ async function add() {
         {{ list.name }}
         <span class="muted">{{ list.works.length }} {{ list.works.length === 1 ? 'work' : 'works' }}</span>
       </span>
-      <input ref="checkboxes" v-model="list.works" type="checkbox" class="icon--check" :value="work">
+      <input ref="checkboxes" v-model="list.works" type="checkbox" class="checkbox icon--check" :value="work">
     </label>
     <form class="save__new" @submit.prevent="add">
       <input ref="input" v-model="name" aria-label="New list" placeholder="New list" autocomplete="off" enterkeyhint="done">
