@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Icon } from '@iconify/vue'
+
 defineProps({
   href: {
     type: String,
@@ -30,8 +32,8 @@ defineProps({
 
 <template>
   <button class="v-button" :class="[size, bold ? 'font-semibold' : 'font-medium']">
-    <Icon v-if="icon" :name="icon" class="w-4 h-4 mr-2" />
-    <ContentSlot :use="$slots.default" unwrap="p ul li" />
+    <Icon v-if="icon" :icon="icon" class="w-4 h-4 mr-2" />
+    <slot />
   </button>
 </template>
 
