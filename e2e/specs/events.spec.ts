@@ -418,6 +418,17 @@ test.describe('events and results', () => {
     expect(await app.log()).toEqual(['a:beforeOpen', 'a:opened', 'b:beforeOpen', 'b:opened'])
   })
 
+  test('removed while open, it opens again when it is back', async ({ app, page }) => {
+    await app.goto()
+    await app.open('a')
+    await page.evaluate(() => fixture.mount('a', false))
+    await expect(app.root('a')).toHaveCount(0)
+    await page.evaluate(() => fixture.mount('a', true))
+    await app.expectLog(['a:beforeOpen', 'a:opened', 'a:beforeOpen', 'a:opened'])
+    await expect(app.content('a')).toBeVisible()
+    await app.expectLocked()
+  })
+
   test('open from the start: enters with its transition, and its content can close it', async ({ app, page }) => {
     await app.goto({ open: ['a'], a: { contentTransition: 'slow' } })
     await app.expectEvent('a', 'opened')

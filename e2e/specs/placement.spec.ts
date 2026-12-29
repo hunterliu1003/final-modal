@@ -242,6 +242,20 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await app.expectLocked(false)
   })
 
+  test('a modal that its owner closed meanwhile can be opened later', async ({ app, page }) => {
+    await app.goto({ hideable: true })
+    await app.open('a')
+    await page.evaluate(() => fixture.hide(true))
+    await app.expectLocked(false)
+    await page.evaluate(() => fixture.setShow('a', false))
+    await page.click('#page-button')
+    await page.evaluate(() => fixture.hide(false))
+    await app.expectEvent('a', 'closed')
+    await app.open('a')
+    await expect(app.content('a')).toBeVisible()
+    await app.expectLocked()
+  })
+
   test('a modal that its owner opens meanwhile is above the one that was open before', async ({ app, page }) => {
     await app.goto({ hideable: true })
     await app.open('b')
