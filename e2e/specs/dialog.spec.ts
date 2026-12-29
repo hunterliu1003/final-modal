@@ -294,6 +294,26 @@ test.describe('a modal over a dialog', () => {
     }
   })
 
+  test('lets Esc close a popover of the browser in it first, in a dialog and without one', async ({ app, page }) => {
+    for (const openModal of [() => openWithModalOver(app), () => app.openByClick('a')]) {
+      await app.goto()
+      await openModal()
+      await page.evaluate(() => {
+        const menu = document.createElement('div')
+        menu.id = 'menu'
+        menu.popover = 'auto'
+        document.querySelector('#a .vfm__content')!.append(menu)
+        menu.showPopover()
+      })
+      await app.clearLog()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('#menu')).toBeHidden()
+      expect(await app.log()).toEqual([])
+      await page.keyboard.press('Escape')
+      await expectLog(app, MODAL_CLOSED_BY_USER)
+    }
+  })
+
   test('is all that a click outside closes, also with closedby any on the dialog', async ({ app, page }) => {
     await app.goto({ d: { closedby: 'any' } })
     await openWithModalOver(app)
