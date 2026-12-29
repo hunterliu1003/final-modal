@@ -10,7 +10,7 @@ import { ModalsContext, pageModals } from './modals'
 export type ModalComponent = JSXElementConstructor<any>
 
 /** What to render the modal with. Whether it is open is up to `open()` and `close()`. */
-export type ModalComponentProps<C extends ModalComponent> = Omit<ComponentProps<C>, 'open' | 'defaultOpen'>
+export type ModalComponentProps<C extends ModalComponent> = Omit<ComponentProps<C>, 'open' | 'defaultOpen' | 'keepMounted'>
 
 type NoProps = Record<never, never>
 type PropsOption<Props> = NoProps extends Props ? { props?: Props } : { props: Props }
@@ -20,7 +20,7 @@ export type CreateModalOptions<C extends ModalComponent = typeof FinalModal> = P
   /** What to render: `FinalModal`, or a component that renders one or uses `useModalLifecycle()`. */
   component?: C
   /** Keep it mounted after it has closed, and after the component that called `useModal()` is gone. Call `destroy()` when it is no longer needed. */
-  keepAlive?: boolean
+  keepMounted?: boolean
 }
 
 export type UseModalOptions<C extends ModalComponent = typeof FinalModal> = CreateModalOptions<C> & {
@@ -43,13 +43,13 @@ export type UseModalReturn<C extends ModalComponent = typeof FinalModal> = Creat
 interface LooseOptions {
   component?: ModalComponent
   props?: Record<string, unknown>
-  keepAlive?: boolean
+  keepMounted?: boolean
   defaultOpen?: boolean
 }
 
-function create(modals: AppModals, { component = FinalModal, props = {}, keepAlive = false }: LooseOptions) {
+function create(modals: AppModals, { component = FinalModal, props = {}, keepMounted = false }: LooseOptions) {
   const content: Store<Content> = createStore({ component, props, opened: {} })
-  const handle = modals.createHandle(content, { keepAlive })
+  const handle = modals.createHandle(content, { keepAlive: keepMounted })
   const { close, destroy } = handle
   return {
     handle,
@@ -69,9 +69,9 @@ function create(modals: AppModals, { component = FinalModal, props = {}, keepAli
 
 /** Creates a modal to open from code, in a component. While it is open, it renders with the props of the latest render. */
 export function useModal<C extends ModalComponent = typeof FinalModal>(...[options]: Arguments<C, UseModalOptions<C>>): UseModalReturn<C> {
-  const { component = FinalModal, props = {}, keepAlive, defaultOpen }: LooseOptions = options ?? {}
+  const { component = FinalModal, props = {}, keepMounted, defaultOpen }: LooseOptions = options ?? {}
   const modals = useContext(ModalsContext)
-  const [{ handle, content, methods }] = useState(() => create(modals, { component, props, keepAlive }))
+  const [{ handle, content, methods }] = useState(() => create(modals, { component, props, keepMounted }))
   const { status } = useSource(handle)
 
   useIsomorphicLayoutEffect(() => {
@@ -83,7 +83,7 @@ export function useModal<C extends ModalComponent = typeof FinalModal>(...[optio
     if (defaultOpen)
       handle.start()
   }, () => {
-    if (!keepAlive)
+    if (!keepMounted)
       handle.destroy()
   })
 

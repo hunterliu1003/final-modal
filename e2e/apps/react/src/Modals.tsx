@@ -93,7 +93,7 @@ function useHandle(name: 'h' | 'k') {
   const events = fixture.events(name)
   const { defaultOpen, ...props } = state.props[name]
   const modal = useModal({
-    keepAlive: name === 'k',
+    keepMounted: name === 'k',
     defaultOpen,
     props: { ...propsOf(fixture, name, props), onOpenChange: events.changeOnly },
   })
