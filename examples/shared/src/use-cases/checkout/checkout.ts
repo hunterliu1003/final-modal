@@ -11,7 +11,8 @@ export interface Shipping {
   name: string
   /** In cents. */
   price: number
-  arrives: Date
+  /** How long it takes. */
+  days: number
 }
 
 export interface Card {
@@ -37,5 +38,13 @@ export interface Order extends Payment {
 const euros = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' })
 
 export const money = (cents: number) => euros.format(cents / 100)
-export const day = (date: Date, length: 'short' | 'long') => date.toLocaleDateString('en-US', { weekday: length, month: length, day: 'numeric' })
 export const items = (count: number) => `${count} ${count === 1 ? 'item' : 'items'}`
+
+export function arrival({ days }: Shipping, length: 'short' | 'long') {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  /** Nobody rings on a Sunday. */
+  if (date.getDay() === 0)
+    date.setDate(date.getDate() + 1)
+  return date.toLocaleDateString('en-US', { weekday: length, month: length, day: 'numeric' })
+}

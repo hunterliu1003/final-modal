@@ -20,18 +20,9 @@ export const products: Product[] = [
 
 export const address: Address = { name: 'June Alder', street: '24 Linden Street', city: 'Dublin', postcode: 'D02 F4E2' }
 
-function inDays(days: number) {
-  const date = new Date()
-  date.setDate(date.getDate() + days)
-  /** Nobody rings on a Sunday. */
-  if (date.getDay() === 0)
-    date.setDate(date.getDate() + 1)
-  return date
-}
-
 export const shipping: Shipping[] = [
-  { name: 'Standard', price: 600, arrives: inDays(5) },
-  { name: 'Express', price: 1400, arrives: inDays(1) },
+  { name: 'Standard', price: 600, days: 5 },
+  { name: 'Express', price: 1400, days: 1 },
 ]
 
 const DECLINED = '0002'

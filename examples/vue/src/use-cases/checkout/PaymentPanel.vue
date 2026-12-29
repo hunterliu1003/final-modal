@@ -3,7 +3,7 @@ import type { BagLine } from './bag'
 import type { Address, Card, Order, Payment, Shipping } from './checkout'
 import { computed, nextTick, reactive, ref, useId, useTemplateRef } from 'vue'
 import { subtotalOf } from './bag'
-import { day, money } from './checkout'
+import { arrival, money } from './checkout'
 import Panel from './Panel.vue'
 import './checkout.css'
 
@@ -74,7 +74,7 @@ async function pay() {
             <input v-model="speed" type="radio" :name="`${id}-shipping`" :value="option">
             <span>{{ option.name }}</span>
             <span>{{ money(option.price) }}</span>
-            <small>By {{ day(option.arrives, 'short') }}</small>
+            <small>By {{ arrival(option, 'short') }}</small>
           </label>
         </div>
       </fieldset>
