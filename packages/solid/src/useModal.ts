@@ -46,6 +46,13 @@ interface LooseOptions {
 /** Always the same one: a kept modal that opens again without props keeps its content as it is. */
 const nothing = {}
 
+/**
+ * Creates a modal to open from code, in a component or outside of one, such as in a module that several components import. The
+ * one of a module takes a `ModalsContainer` outside of every `ModalsProvider` to render it.
+ *
+ * Give `props` that change as getters, or all of them as a function: while it is open, it follows them. `onSettled` is too late
+ * to create a modal, but not to open it.
+ */
 export function useModal<C extends ModalComponent = typeof FinalModal>(...[options]: Arguments<C, UseModalOptions<C>>): UseModalReturn<C> {
   const { component = FinalModal, props = {}, keepMounted = false, defaultOpen = false }: LooseOptions = options ?? {}
   const [opened, setOpened] = createSignal<object>(nothing)
