@@ -43,9 +43,11 @@ function onClosed() {
     router.replace('/')
 }
 
-/** The list keeps its place, unless it does not show the work: after paging, or when the visit started with the modal. */
-function setReturnFocus() {
-  const link = document.querySelector<HTMLElement>(`#${shown.value.params.slug} a`)!
+/** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
+function setReturnFocus(previous: HTMLElement | SVGElement) {
+  const link = document.getElementById(String(shown.value.params.slug))?.querySelector('a')
+  if (!link)
+    return previous
   const { top, bottom } = link.getBoundingClientRect()
   if (bottom < 0 || top > innerHeight)
     window.scrollBy(0, (top + bottom - innerHeight) / 2)
