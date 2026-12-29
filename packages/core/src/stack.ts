@@ -7,8 +7,9 @@ function isOnPage(entry: StackEntry) {
   return !element || element.isConnected
 }
 
-function reindex(stack: ModalStack) {
-  stack.opened.filter(isOnPage).forEach((entry, index) => entry.setIndex(index))
+/** `opening` counts even when it still holds an element of the last time, for a framework that does not take it back. */
+function reindex(stack: ModalStack, opening?: StackEntry) {
+  stack.opened.filter(entry => entry === opening || isOnPage(entry)).forEach((entry, index) => entry.setIndex(index))
 }
 
 function changed(stack: ModalStack) {
@@ -25,7 +26,7 @@ export function isUnderUntrapped(stack: ModalStack, entry: StackEntry) {
 export function pushToStack(stack: ModalStack, entry: StackEntry) {
   moveToLast(stack.opened, entry)
   moveToLast(stack.active, entry)
-  reindex(stack)
+  reindex(stack, entry)
   changed(stack)
 }
 
