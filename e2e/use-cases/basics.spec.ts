@@ -55,6 +55,18 @@ for (const slug of Object.keys(examples) as Example[]) {
   })
 }
 
+/** Their buttons are at the end, and the first focus must not scroll there. */
+for (const slug of ['confirm-modal', 'native-dialog', 'modal-in-dialog'] as const) {
+  test(`${slug} starts at its title when large text makes it higher than the screen`, async ({ page }) => {
+    const [opener, name] = examples[slug]
+    await page.setViewportSize({ width: 390, height: 340 })
+    await visit(page, slug)
+    await page.addStyleTag({ content: 'html { font-size: 200% }' })
+    await button(page, opener).press('Enter')
+    await expect((await opened(page, name)).getByRole('heading', { name })).toBeInViewport({ ratio: 1 })
+  })
+}
+
 test('confirm-modal starts on the button that does no harm, and does what the other one says', async ({ page }) => {
   const question = await open(page, 'confirm-modal')
   await expect(button(question, 'Keep visit')).toBeFocused()
