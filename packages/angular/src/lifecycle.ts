@@ -51,15 +51,15 @@ export function injectLifecycle<T extends Mountable>(
   const zone = inject(NgZone)
   const modals = inject(MODALS)
   const slot = inject(Slot, { optional: true })
-  const owner = () => untracked(open) ?? undefined
   /** No input has its value before the first change detection. */
   let ready = false
   let present = false
+  const owner = () => ready ? untracked(open) ?? undefined : undefined
 
   const lifecycle = create({
     owner,
     modals,
-    id: () => untracked(() => members.modalId?.()),
+    id: () => ready ? untracked(() => members.modalId?.()) : undefined,
     handle: () => untracked(() => {
       if (!slot || !ready || owner() !== undefined)
         return undefined
