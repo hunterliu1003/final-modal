@@ -36,8 +36,9 @@ export interface Dialog extends ModalParent {
   setElement: (element: HTMLDialogElement | undefined | null) => void
   /** For the native `cancel` event, after the listeners of the user. */
   onCancel: (event: Event) => void
-  /** For the native `close` event. `tell` calls the listeners of the user, unless the dialog only closed because it is hidden with the part of the page it is in. */
+  /** For the native `close` event. `tell` calls the listeners of the user, unless the dialog only closed because the part of the page it is in was hidden or moved. */
   onClose: (tell: () => void) => void
+  /** Also after it was moved in the page. */
   mount: () => void
   /** Like the one of a modal. */
   suspend: () => void
@@ -72,8 +73,7 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
         if (!lifecycle.get().open)
           return
         takePlace()
-        if (element)
-          display(element)
+        display()
       },
     },
   })
@@ -84,6 +84,7 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     covers: isModal,
     setIndex: noop,
     setOverlayVisible: noop,
+    moved,
   }
   const scroll = createScrollHold(() => undefined)
   let element: HTMLDialogElement | undefined
@@ -103,19 +104,32 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
   }
 
   async function show() {
-    if (!hidden)
-      display(element!)
+    display()
     await animationsFinished(element!)
   }
 
-  function display(el: HTMLDialogElement) {
+  function display() {
+    showing = true
+    const el = element
+    /** The part of the page it is in can be gone a little before `suspend()` tells. */
+    if (hidden || !el?.isConnected)
+      return
+    if (isModal() && el.open && !el.matches(':modal')) {
+      silent++
+      el.close()
+    }
     if (!el.open)
       isModal() ? el.showModal() : el.show()
-    showing = true
     if (isModal())
       dialogsChanged(dialogs => moveToLast(dialogs, el))
     if (options().lockScroll)
       scroll.hold(true)
+  }
+
+  /** An open dialog is not modal any more then. */
+  function moved() {
+    if (showing && !(element?.open && (!isModal() || element.matches(':modal'))))
+      display()
   }
 
   function conceal() {
@@ -182,7 +196,10 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       if (showing && !element?.open)
         lifecycle.reportClosed()
     },
-    mount: lifecycle.mount,
+    mount() {
+      lifecycle.mount()
+      lifecycle.whenMounted(moved)
+    },
     whenMounted: lifecycle.whenMounted,
     suspend: lifecycle.suspend,
     unmount: lifecycle.unmount,

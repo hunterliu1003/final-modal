@@ -119,6 +119,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     setOverlayVisible,
     dialogsChanged,
     stackChanged: () => focus.setCovered(isCovered()),
+    moved,
   }
 
   const focus = createFocus(entry, () => options().focusTrap)
@@ -207,7 +208,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
 
   function raise() {
     const { root } = elements
-    if (!root?.showPopover || suspended || !lifecycle.get().open)
+    if (!root?.showPopover || !root.isConnected || suspended || !lifecycle.get().open)
       return
     if (topLayer?.(root) || isAboveTopLayer(stack, entry)) {
       raised = root
@@ -248,6 +249,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       return
     listenToKeys()
     pushToStack(stack, entry)
+    /** Dialogs may have opened and closed meanwhile. */
+    store.set({ coveringDialog: findDialogBelow(stack, entry) })
     afterRender(() => {
       raise()
       showTopOverlay(stack)
@@ -306,6 +309,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       store.set({ coveringDialog })
       afterRender(() => {
         raise()
+        stack.opened.filter(other => other !== entry && contains(elements.root, other.element() ?? null)).forEach(other => other.moved?.())
         focus.setCovered(isCovered())
         focus.follow()
         focus.regain()
@@ -313,6 +317,11 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       return
     }
     focus.setCovered(isCovered())
+  }
+
+  function moved() {
+    raise()
+    focus.regain()
   }
 
   function layer(name: ModalLayer): LayerReport {
@@ -490,9 +499,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
           store.set({ appear: true })
           return
         }
-        /** Moved in the page, it loses both. */
-        raise()
-        focus.regain()
+        moved()
       })
     },
     whenMounted: lifecycle.whenMounted,

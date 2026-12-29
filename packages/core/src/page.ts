@@ -16,6 +16,8 @@ export interface StackEntry {
   dialogsChanged?: () => void
   /** A modal opened, started to leave or went away. */
   stackChanged?: () => void
+  /** The modal it is in was moved to another place of the page, which takes everything in there out of the top layer. */
+  moved?: () => void
 }
 
 /** What a modal opened from, and the root of the modal that was in. */
