@@ -105,7 +105,10 @@ export interface UseModalsReturn {
   readonly opened: readonly (ModalId | undefined)[]
 }
 
-/** The modals of the app, or of the closest `ModalsProvider`. Outside of a component, those of the app. */
+/**
+ * The modals of the app, or of the closest `ModalsProvider`. Also for code outside of a component, such as an event handler, a
+ * module that logs out, or a script of an Astro page: there it controls the modals outside of every `ModalsProvider`.
+ */
 export function useModals(): UseModalsReturn {
   const modals = getModals()
   const read = readable(modals)
