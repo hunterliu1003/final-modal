@@ -118,7 +118,11 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     setIndex: index => store.set({ index }),
     setOverlayVisible,
     dialogsChanged,
-    stackChanged: () => focus.setCovered(isCovered()),
+    stackChanged() {
+      /** Nothing covers one that leaves, but its trap is not to start any more. */
+      if (lifecycle.get().open)
+        focus.setCovered(isCovered())
+    },
     moved,
   }
 
