@@ -63,8 +63,9 @@
   text-align: start;
   transition: background .15s, box-shadow .15s;
 
-  &:hover { background: var(--hover); }
-  &[aria-pressed='true'] { background: var(--surface); box-shadow: 0 0 0 2px var(--accent); }
+  @media (hover: hover) { &:hover { background: var(--hover); } }
+  /** Also where the system picks the colors: otherwise none would look chosen. */
+  &[aria-pressed='true'] { background: var(--surface); box-shadow: 0 0 0 2px var(--accent); forced-color-adjust: none; }
 
   & img {
     width: 100%;

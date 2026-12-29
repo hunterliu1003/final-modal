@@ -132,20 +132,20 @@
     object-fit: cover;
   }
 
-  /** The radio button is the edge of the whole choice, and leaves the pointer to the label: a swipe does not start on an input. */
+  /** The radio button is the edge of the whole choice. */
   & input {
     position: absolute;
     inset: 0;
     margin: 0;
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 1px var(--line);
-    pointer-events: none;
     appearance: none;
+    border: 1px solid var(--line);
+    border-radius: inherit;
+    cursor: inherit;
 
-    &:checked { box-shadow: inset 0 0 0 2px var(--ink); }
+    &:checked { border: 2px solid var(--ink); }
   }
 
-  &:hover input:not(:checked) { box-shadow: inset 0 0 0 1px var(--muted); }
+  @media (hover: hover) { &:hover input:not(:checked) { border-color: var(--muted); } }
 }
 
 .payment__problem {
