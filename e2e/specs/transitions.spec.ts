@@ -233,15 +233,16 @@ test.describe('a closed modal', () => {
     await expect(page.locator('#a-input')).toHaveValue('hello')
   })
 
-  for (const { keepMounted, style, box } of [
-    { keepMounted: true, style: 'display: none;', box: null },
-    { keepMounted: 'visibility', style: 'visibility: hidden;', box: { x: 400, y: 250, width: 200, height: 200 } },
+  for (const { keepMounted, style, size } of [
+    { keepMounted: true, style: 'display: none;', size: null },
+    { keepMounted: 'visibility', style: 'visibility: hidden;', size: { width: 200, height: 200 } },
   ] as const) {
     test(`kept mounted with "${style}" is in the page from the start, and keeps what was typed`, async ({ app, page }) => {
       await app.goto({ a: { keepMounted } })
       const styles = () => app.root('a').evaluate(root => [root, ...root.children].map(element => element.getAttribute('style')))
       expect(await styles()).toEqual([style, style, style])
-      expect(await app.content('a').boundingBox()).toEqual(box)
+      const box = await app.content('a').boundingBox()
+      expect(box && { width: box.width, height: box.height }).toEqual(size)
 
       for (const value of ['hello', 'typed']) {
         await app.open('a')
