@@ -1,5 +1,7 @@
 import type { ModalOptions, SwipeDirection } from './types'
+import { contains, targetOf } from './dom'
 import { getPage } from './page'
+import { findContaining } from './stack'
 import { clamp, noop } from './utils'
 
 /** The axis of each direction, and which way on it the content goes out. */
@@ -104,7 +106,7 @@ export function createSwipe({ element, content, options, update, close }: {
       giveUp()
     stop()
     const direction = closing()
-    if (direction === 'none' || !isSingle(e) || !canSwipe(e.composedPath(), swiped, direction))
+    if (direction === 'none' || !isSingle(e) || !canSwipe(e.composedPath(), swiped, direction) || isInAnother(e, swiped))
       return
 
     listenToTouches(swiped)
@@ -220,6 +222,12 @@ export function createSwipe({ element, content, options, update, close }: {
 /** The left button, or one finger: two zoom. */
 function isSingle(e: MouseEvent | TouchEvent) {
   return 'touches' in e ? e.touches.length === 1 : e.button === 0
+}
+
+/** A modal or dialog that is rendered inside the content is not part of it. */
+function isInAnother(e: Event, swiped: Element) {
+  const modal = findContaining(getPage().stack, targetOf(e) as Element)
+  return !!modal && !contains(modal, swiped)
 }
 
 /** The click that ends a swipe with the mouse is not meant for what is under it. */

@@ -215,6 +215,18 @@ test.describe('swipe to close', () => {
     await expectSpringsBack(app)
   })
 
+  test('a drag in a dialog that is in the content does not swipe the modal around it', async ({ app, page }) => {
+    await app.goto({ dialogInside: true, content: { d: 'list' }, a: { swipeToClose: 'down' } })
+    await app.open('a')
+    await app.open('d')
+    const list = (await page.locator('#d-list').boundingBox())!
+    await drag(page, 0, 120, [list.x + 10, list.y + 10])
+    await expectOffset(app, 0, 0)
+    await page.mouse.up()
+    await app.expectEvent('d', 'opened')
+    await app.expectEvent('a', 'opened')
+  })
+
   test('selecting text in the modal does not swipe it', async ({ app, page }) => {
     await app.goto({ content: { a: 'text' }, a: { swipeToClose: 'down' } })
     await app.open('a')
