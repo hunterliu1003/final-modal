@@ -43,7 +43,7 @@
 .plan__stage {
   container-type: size;
   overflow: auto hidden;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: contain;
   scroll-behavior: smooth;
 }
 
