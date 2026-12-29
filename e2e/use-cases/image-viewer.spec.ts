@@ -144,12 +144,12 @@ test('follows a finger sideways, and goes down with it into the place of the wor
   expect(await box(picture(page))).toEqual(await box(place))
 })
 
-test('decides once whether a drag goes sideways or down', { tag: '@phone' }, async ({ page }) => {
+test('decides once whether a drag goes sideways or down', async ({ page }) => {
   await open(page, 'Irises')
   const rest = await box(picture(page))
   const [x, ...others] = rest
 
-  const sideways = await touch(page, { x: 200, y: 200 })
+  const sideways = await hold(page, 200, 200)
   await sideways.move(-60, 10)
   await sideways.move(0, 290)
   expect(await box(picture(page))).toEqual([x! - 60, ...others])
@@ -158,8 +158,9 @@ test('decides once whether a drag goes sideways or down', { tag: '@phone' }, asy
   expect(await box(picture(page))).toEqual(rest)
 
   const held = await spot(page, 200, 200)
-  const down = await touch(page, { x: 200, y: 200 })
-  await down.move(10, 60)
+  const down = await hold(page, 200, 200)
+  await down.move(-7, 3)
+  await down.move(17, 57)
   await down.move(-190, 60)
   expect(await spot(page, 200, 320)).toEqual(held.map(part => expect.closeTo(part, 1)))
   await down.up()

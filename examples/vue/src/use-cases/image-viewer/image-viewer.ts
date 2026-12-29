@@ -63,6 +63,8 @@ export function onSlide(strip: HTMLElement, { index, count, end }: SlideOptions)
   }
 
   const stop = onDrag(strip, {
+    /** Where the modal decides which way a swipe goes, or a drag could be both. */
+    slop: 9,
     start({ x, y, event }) {
       /** The mouse selects text in a caption. */
       const selecting = event.pointerType === 'mouse' && (event.target as Element).closest('figcaption')
