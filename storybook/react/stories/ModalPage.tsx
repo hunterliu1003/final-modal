@@ -31,6 +31,10 @@ export function ModalPage({ name, status, buttons, onOpenChange, ...props }: Mod
           <>
             <h2 id="modal-title" className="modal__title">{name}</h2>
             <p className="modal__text">{status ?? texts[name]}</p>
+            <label className="modal__field">
+              Note
+              <input />
+            </label>
             <div className="modal__buttons">
               {buttons}
               <button type="button" className="button" onClick={close}>Close</button>

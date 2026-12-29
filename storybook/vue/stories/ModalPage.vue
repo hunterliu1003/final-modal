@@ -22,6 +22,10 @@ const open = ref(true)
     <p class="modal__text">
       {{ status ?? texts[name] }}
     </p>
+    <label class="modal__field">
+      Note
+      <input>
+    </label>
     <div class="modal__buttons">
       <slot />
       <button type="button" class="button" @click="close()">

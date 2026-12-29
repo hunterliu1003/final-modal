@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VueFinalModal } from '@final-modal/vue'
+import { useVfm, VueFinalModal } from '@final-modal/vue'
 import { computed, ref } from 'vue'
 import { overlays } from '../../shared/texts'
 
@@ -7,6 +7,7 @@ defineOptions({ inheritAttrs: false })
 /** Each one opens the next, up to the `last`. */
 const { level = 2, last = 2 } = defineProps<{ level?: number, last?: number }>()
 
+const { closeAll } = useVfm()
 const open = ref(false)
 const overlayBehavior = computed(() => level < last ? 'persist' : 'auto')
 </script>
@@ -33,6 +34,9 @@ const overlayBehavior = computed(() => level < last ? 'persist' : 'auto')
     </p>
     <div class="modal__buttons">
       <AnotherModal v-if="level < last" v-bind="$attrs" :level="level + 1" :last="last" />
+      <button v-if="level > 2 && level === last" type="button" class="button button--primary" @click="closeAll()">
+        Close all
+      </button>
       <button type="button" class="button" @click="close()">
         Close
       </button>

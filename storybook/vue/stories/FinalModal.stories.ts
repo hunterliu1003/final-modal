@@ -68,3 +68,12 @@ export const PageInUse = meta.story({
     lockScroll: false,
   },
 })
+
+export const InPlace = meta.story({
+  name: 'In place',
+  args: {
+    teleportTo: false,
+    style: { position: 'absolute' },
+  },
+  render: (args, { name }) => () => h('div', { class: 'box' }, h(ModalPage, { ...args, name })),
+})

@@ -64,3 +64,12 @@ export const PageInUse = meta.story({
     lockScroll: false,
   },
 })
+
+export const InPlace = meta.story({
+  name: 'In place',
+  args: {
+    appendTo: false,
+    style: { position: 'absolute' },
+  },
+  render: (args, { name }) => <div className="box"><ModalPage {...args} name={name} /></div>,
+})

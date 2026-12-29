@@ -1,11 +1,12 @@
 import type { FinalModalProps } from '@final-modal/react'
 import type { CSSProperties } from 'react'
-import { FinalModal } from '@final-modal/react'
+import { FinalModal, useModals } from '@final-modal/react'
 import { useState } from 'react'
 import { overlays } from '../../shared/texts'
 
 /** Each one opens the next, up to the `last`. */
 export function AnotherModal({ level = 2, last = 2, ...props }: FinalModalProps & { level?: number, last?: number }) {
+  const { closeAll } = useModals()
   const [open, setOpen] = useState(false)
   const overlayBehavior = level < last ? 'persist' : 'auto'
 
@@ -30,6 +31,7 @@ export function AnotherModal({ level = 2, last = 2, ...props }: FinalModalProps 
             <p className="modal__text">{overlays[overlayBehavior]}</p>
             <div className="modal__buttons">
               {level < last && <AnotherModal {...props} level={level + 1} last={last} />}
+              {level > 2 && level === last && <button type="button" className="button button--primary" onClick={closeAll}>Close all</button>}
               <button type="button" className="button" onClick={close}>Close</button>
             </div>
           </>
