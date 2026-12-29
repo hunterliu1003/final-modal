@@ -231,13 +231,13 @@ test.describe('an interactive background', () => {
 test.describe('a leaving modal', () => {
   for (const background of ['non-interactive', 'interactive'] as const) {
     test(`a leaving modal with background: '${background}' lets clicks through to the one below`, async ({ app, page }) => {
-      await app.goto({ b: { background, contentTransition: 'slowest' } })
+      await app.goto({ b: { background, contentTransition: { name: 'slowest', duration: { leave: 60_000 } } } })
       await app.openByClick('a', 'b')
       await app.clearLog()
       await page.evaluate(() => void fixture.close('b'))
       /** Its place is under the content of `b`. */
       await page.click('#a-close')
-      await app.expectLog(['b:beforeClose', 'b:update:false', 'a:beforeClose', 'a:update:false', 'a:closed', 'b:closed'])
+      await app.expectLog(['b:beforeClose', 'b:update:false', 'a:beforeClose', 'a:update:false', 'a:closed'])
     })
   }
 
