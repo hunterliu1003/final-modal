@@ -68,7 +68,7 @@ unlockScroll(document.body); // count: 0 - now unlocked
 Lock scroll on specific elements:
 
 ```ts
-const modal = document.querySelector(".modal");
+const modal = document.querySelector<HTMLElement>(".modal")!;
 
 // Lock specific element
 lockScroll(modal);

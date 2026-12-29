@@ -95,7 +95,11 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, f
 
   /** Defined once, so a re-render of the container hands every other open modal the same listeners and skips it. */
   const listeners = {
-    'onUpdate:modelValue': report.openChange,
+    'onUpdate:modelValue': (open: boolean) => {
+      /** A close was stopped: the modal still holds the `false` that it was given, and would not hear of the next close. */
+      shouldOpen.value ||= open
+      report.openChange(open)
+    },
     'onOpened': report.opened,
     'onClosed': report.closed,
     'onStopped': report.stopped,

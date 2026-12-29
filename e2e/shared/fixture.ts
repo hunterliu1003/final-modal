@@ -56,8 +56,8 @@ export interface Config extends Partial<Record<Name, Props>> {
   content?: Partial<Record<Name, ContentKind>>
   /** Open from the first render, also on the server. */
   open?: Name[]
-  /** `b` is declared in the content of `a` rather than beside it. */
-  inside?: 'b-in-a'
+  /** The one is declared in the content of the other rather than beside it. */
+  inside?: 'b-in-a' | 'e-in-d'
   /** `d` is declared in the content of `a`. */
   dialogInside?: boolean
   /** Where `a` and `b` are declared. */

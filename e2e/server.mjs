@@ -58,7 +58,8 @@ createServer(async (request, response) => {
     response.end(body)
   }
   catch (error) {
+    console.error(error)
     response.statusCode = error.code === 'ENOENT' ? 404 : 500
-    response.end(String(error.stack))
+    response.end()
   }
 }).listen(Number(port), () => console.log(`${platform} on http://localhost:${port}`))

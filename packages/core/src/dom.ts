@@ -1,5 +1,3 @@
-import { getPage } from './page'
-
 /** The element an event really happened on: outside a shadow root, `event.target` is the element that holds it. */
 export function targetOf(event: Event): EventTarget | null {
   return event.composedPath()[0] ?? event.target
@@ -37,7 +35,7 @@ export function contains(parent: Element | undefined, element: Element | null): 
   return false
 }
 
-/** Moves a node, also from elsewhere in the page without resetting it: a plain move takes the focus and the top layer away, and loads iframes again. */
+/** Moves a node, also from elsewhere in the page without resetting it: a plain move takes the focus away and loads iframes again. */
 export function moveInto(parent: ParentNode, node: Element) {
   if (node.parentNode === parent)
     return
@@ -47,7 +45,6 @@ export function moveInto(parent: ParentNode, node: Element) {
   }
   const focused = getActiveElement()
   parent.append(node)
-  getPage().stack.opened.filter(({ element }) => contains(node, element() ?? null)).forEach(entry => entry.moved?.())
   if (focused instanceof HTMLElement && contains(node, focused))
     focused.focus({ preventScroll: true })
 }

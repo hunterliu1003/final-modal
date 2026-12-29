@@ -43,11 +43,11 @@ onMounted(() => fixture.connect({
 <template>
   <template v-if="!place">
     <NamedModal name="a" />
-    <NamedModal v-if="!inside" name="b" />
+    <NamedModal v-if="inside !== 'b-in-a'" name="b" />
   </template>
   <NamedModal name="c" />
   <NamedDialog v-if="!dialogInside" name="d" />
-  <NamedDialog name="e" />
+  <NamedDialog v-if="inside !== 'e-in-d'" name="e" />
   <OwnDialog
     id="l"
     :model-value="state.shows.l"

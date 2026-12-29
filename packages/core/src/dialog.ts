@@ -1,11 +1,13 @@
 import type { LifecycleConfig, LifecycleState, ModalParent } from './lifecycle'
-import type { Opener, StackEntry } from './page'
+import type { StackEntry } from './page'
 import type { ModalToggle } from './types'
-import { findOpener } from './focus'
+import { contains, getActiveElement } from './dom'
+import { findOpener, returnTarget } from './focus'
 import { createHookTransitions, createLifecycle } from './lifecycle'
 import { getPage } from './page'
 import { createScrollHold } from './scroll'
-import { leaveStack, pushToStack, removeFromStack } from './stack'
+import { leaveStack, pushToStack, reenterAbove, removeFromStack } from './stack'
+import { watchMoves } from './topLayer'
 import { willEnd } from './transition'
 import { moveToLast, noop, removeFrom } from './utils'
 
@@ -56,7 +58,7 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     transitions: {
       open(done) {
         if (!server)
-          opener = findOpener(element) ?? opener
+          entry.opener = findOpener(element) ?? entry.opener
         takePlace()
         hooks.open(done)
       },
@@ -87,18 +89,18 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     covers: isModal,
     setIndex: noop,
     setOverlayVisible: noop,
-    moved,
+    reenter() {
+      if (showing && element?.open && isModal())
+        enter(true)
+    },
   }
   const scroll = createScrollHold(() => undefined)
   let element: HTMLDialogElement | undefined
-  /** The browser gives the focus back to it, but a modal opened from this dialog can close after it. */
-  let opener: Opener | undefined
   /** Shown and not closed by this one: a `close` event that comes later, when it opens again, is about the last time. */
   let showing = false
   let hidden = false
   /** `close` events to come that nobody hears of. */
   let silent = 0
-  /** A list that is sorted moves the dialog together with its item. */
   let moves: MutationObserver | undefined
 
   /** Before it renders: a modal that opens together with it goes above it, and into it. */
@@ -117,44 +119,63 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
 
   function display() {
     showing = true
+    if (enter())
+      reenterAbove(stack, entry)
+  }
+
+  /** Tells whether it went into the top layer, above everything in there. */
+  function enter(again = false): boolean {
     const el = element
     /** The part of the page it is in can be gone a little before `suspend()` tells. */
     if (hidden || !el?.isConnected)
-      return
-    if (isModal() && el.open && !el.matches(':modal')) {
+      return false
+    const goesUp = isModal() && (again || !el.matches(':modal'))
+    if (goesUp && el.open) {
       silent++
       el.close()
-      const from = opener?.element as HTMLElement | undefined
+      const from = entry.opener?.element as HTMLElement | undefined
       /** The browser gives the focus back to what has it now, and the dialog lost it when it was moved. */
       from?.focus({ preventScroll: true })
     }
     if (!el.open)
       isModal() ? el.showModal() : el.show()
-    if (opener)
-      getPage().openers.set(el, opener)
+    if (entry.opener)
+      getPage().openers.set(el, entry.opener)
     if (isModal())
       dialogsChanged(dialogs => moveToLast(dialogs, el))
     if (options().lockScroll)
       scroll.hold(true)
-    if (isModal() && !moves) {
-      moves = new MutationObserver(moved)
-      moves.observe(el.getRootNode(), { childList: true, subtree: true })
-    }
+    if (isModal())
+      moves ??= watchMoves(el, moved)
+    return goesUp
   }
 
-  /** An open dialog is not modal any more then. */
+  /** It is still open then, but not modal. One that the browser has closed is not open either, before its `close` event comes. */
   function moved() {
-    if (showing && !(element?.open && (!isModal() || element.matches(':modal'))))
+    if (showing && element?.open && isModal() && !element.matches(':modal'))
       display()
   }
 
   function conceal() {
+    const wasShowing = showing
     showing = false
     moves?.disconnect()
     moves = undefined
     if (element?.open)
       element.close()
     dialogsChanged(dialogs => removeFrom(dialogs, element))
+    if (wasShowing)
+      giveFocusBack()
+  }
+
+  /** The browser does so itself, but not when the dialog has left the page, and not to a button that a click did not focus, as in Safari. */
+  function giveFocusBack() {
+    const focused = getActiveElement()
+    if (!(contains(element, focused) || (isModal() && (!focused || focused === document.body))))
+      return
+    const target = returnTarget(entry)
+    if (target)
+      target.focus({ preventScroll: true })
   }
 
   async function hide() {
@@ -216,7 +237,11 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     },
     mount() {
       lifecycle.mount()
-      lifecycle.whenMounted(moved)
+      lifecycle.whenMounted(() => {
+        if (showing && !element?.open)
+          display()
+        moved()
+      })
     },
     whenMounted: lifecycle.whenMounted,
     suspend: lifecycle.suspend,
@@ -227,6 +252,8 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
 function dialogsChanged(change: (dialogs: (HTMLDialogElement | undefined)[]) => void) {
   const { dialogs, stack } = getPage()
   change(dialogs)
+  const placeOf = (dialog: HTMLDialogElement) => stack.opened.findIndex(entry => entry.element() === dialog)
+  dialogs.sort((one, other) => placeOf(one) - placeOf(other))
   stack.opened.forEach(entry => entry.dialogsChanged?.())
 }
 

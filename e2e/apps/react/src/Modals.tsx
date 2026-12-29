@@ -87,7 +87,8 @@ export function ModalContent({ name, close, text }: { name: Name, close: () => v
   return (
     <>
       {renderNodes(fixture.content(name, text), close)}
-      {name === 'a' && inside && <NamedModal name="b" />}
+      {name === 'a' && inside === 'b-in-a' && <NamedModal name="b" />}
+      {name === 'd' && inside === 'e-in-d' && <NamedDialog name="e" />}
       {name === 'a' && dialogInside && <NamedDialog name="d" />}
     </>
   )
@@ -155,10 +156,10 @@ export function PageModals() {
   return (
     <>
       {!place && <NamedModal name="a" />}
-      {!place && !inside && <NamedModal name="b" />}
+      {!place && inside !== 'b-in-a' && <NamedModal name="b" />}
       <NamedModal name="c" />
       {!dialogInside && <NamedDialog name="d" />}
-      <NamedDialog name="e" />
+      {inside !== 'e-in-d' && <NamedDialog name="e" />}
       <OwnDialog
         open={state.shows.l}
         onOpenChange={own.change}

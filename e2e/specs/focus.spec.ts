@@ -201,6 +201,42 @@ test.describe('focus after a modal has closed', () => {
     await app.expectFocus('open-a')
   })
 
+  test('modals that replace each other in the page, as the steps of a wizard can, give it back to what opened the first one', async ({ app, page }) => {
+    await app.goto()
+    await page.evaluate(() => fixture.mount('b', false))
+    await page.evaluate(() => fixture.setShow('b', true))
+    await app.openByClick('a')
+    for (const [from, to] of [['a', 'b'], ['b', 'a']] as const) {
+      await page.locator(`#${from}-input`).evaluate((input, [from, to]) => input.addEventListener('keydown', () => {
+        fixture.mount(from, false)
+        fixture.mount(to, true)
+      }), [from, to] as const)
+      await page.focus(`#${from}-input`)
+      await page.keyboard.press('ArrowDown')
+      await app.expectFocus(`content of ${to}`)
+    }
+    await page.keyboard.press('Escape')
+    await app.expectEvent('a', 'closed')
+    await app.expectFocus('open-a')
+  })
+
+  test('content that focuses itself gives it back, also before the modal has trapped the focus', async ({ app, page }) => {
+    await app.goto({ content: { a: 'focus-on-mount' } })
+    await page.focus('#open-a')
+    await page.evaluate(async () => {
+      const { requestAnimationFrame } = window
+      /** As on a page that is busy: the trap starts in a frame. */
+      window.requestAnimationFrame = () => 0
+      fixture.setShow('a', true)
+      while (document.activeElement?.id !== 'a-input')
+        await new Promise(resolve => setTimeout(resolve))
+      fixture.setShow('a', false)
+      window.requestAnimationFrame = requestAnimationFrame
+    })
+    await app.expectEvent('a', 'closed')
+    await app.expectFocus('open-a')
+  })
+
   test('the focus ends on the body without an opener, or with one that is hidden or gone', async ({ app, page }) => {
     await app.goto()
     await app.open('a')
