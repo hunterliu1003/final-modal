@@ -496,16 +496,17 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     return state
   }
 
-  const startsOpen = config.owner() ?? config.handle?.()?.get().open ?? config.defaultOpen ?? false
-  const layerAtStart: LayerState = { shown: startsOpen, classes: '' }
-  const initial = combine(
-    { open: startsOpen, status: startsOpen ? 'opened' : 'closed' },
-    { ...store.get(), layers: { content: layerAtStart, overlay: layerAtStart } },
-  )
+  let initial: ModalState | undefined
+
+  function createInitial() {
+    const open = config.owner() ?? config.handle?.()?.get().open ?? config.defaultOpen?.() ?? false
+    const layer: LayerState = { shown: open, classes: '' }
+    return combine({ open, status: open ? 'opened' : 'closed' }, { ...store.get(), layers: { content: layer, overlay: layer } })
+  }
 
   return {
     get,
-    getInitial: () => initial,
+    getInitial: () => initial ??= createInitial(),
     subscribe(listener) {
       const stops = [lifecycle.subscribe(listener), store.subscribe(listener)]
       return () => stops.forEach(stop => stop())

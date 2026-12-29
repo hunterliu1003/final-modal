@@ -46,7 +46,7 @@ export function lifecycleConfig(latest: RefObject<Rendered>, modals: AppModals, 
 
   return {
     owner: () => props().open,
-    defaultOpen: props().defaultOpen,
+    defaultOpen: () => props().defaultOpen,
     controlled: true,
     modals,
     id: () => props().modalId,
