@@ -4,7 +4,12 @@ export default antfu(
   {
     /** The pnpm rules would add settings such as shellEmulator and trustPolicy to pnpm-workspace.yaml, changing how pnpm runs scripts and resolves packages. */
     pnpm: false,
-    svelte: true,
+    svelte: {
+      overrides: {
+        /** As in the docs of Svelte. */
+        'svelte/html-quotes': ['error', { prefer: 'double' }],
+      },
+    },
     ignores: [
       'packages/scroll-lock',
       /** MDC, not Markdown: the markdown rules would turn slot lines such as `#title` into headings. */

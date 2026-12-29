@@ -1,4 +1,4 @@
-<script lang='ts'>
+<script lang="ts">
   import type { Name } from '../../../shared/fixture'
   import { FinalModal } from '@final-modal/svelte'
   import { untrack } from 'svelte'
@@ -14,7 +14,7 @@
 </script>
 
 {#snippet banner()}
-  <div id='banner'></div>
+  <div id="banner"></div>
 {/snippet}
 
 {#if page.state.mounted[name]}

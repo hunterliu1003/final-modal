@@ -1,4 +1,4 @@
-<script module lang='ts'>
+<script module lang="ts">
   import type { DialogOptions } from '@final-modal/core'
   import type { HTMLDialogAttributes } from 'svelte/elements'
   import type { ModalLifecycleProps } from './lifecycle.svelte.js'
@@ -15,7 +15,7 @@ A native `<dialog>`, without any style of its own. Unlike `FinalModal`, its cont
 leaves the scroll of the page alone unless told otherwise. The browser gives the focus to the first control inside, or to
 the one with an `autofocus` attribute.
 -->
-<script lang='ts'>
+<script lang="ts">
   import { createDialog } from '@final-modal/core'
   import { untrack } from 'svelte'
   import { connect, entryFor, lifecycleConfig } from './lifecycle.svelte.js'
