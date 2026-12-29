@@ -59,6 +59,14 @@ useModal({ component: WorkModal, props: () => ({ work: 'Irises' }) })
 // @ts-expect-error its open state is up to open() and close()
 useModal({ component: FinalModal, props: { open: true } })
 
+/** One that may be missing is not given. */
+declare const maybe: Work | undefined
+// @ts-expect-error work may be missing
+useModal({ component: WorkModal, props: { work: maybe } })
+// @ts-expect-error work may be missing
+useModal({ component: WorkModal, props: () => ({ work: maybe }) })
+useModal({ component: WorkModal, props: { work, note: undefined } }).open({ note: undefined })
+
 /** Without a component it is FinalModal, which requires nothing. */
 useModal().open()
 useModal().open({ contentClass: 'card', onOpenChange: open => open.valueOf() })
@@ -82,6 +90,8 @@ useModal({ component: WorkModal, props: { work }, defaultOpen: true })
 useModal({ component: WorkModal, props: () => ({ work }), defaultOpen: true })
 // @ts-expect-error it cannot open right away without a work
 useModal({ component: WorkModal, defaultOpen: true })
+// @ts-expect-error work may be missing
+useModal({ component: WorkModal, props: { work: maybe }, defaultOpen: true })
 
 export const ready: UseModalReturn<typeof WorkModal> = useModal({ component: WorkModal, props: { work } })
 // @ts-expect-error whoever gets it may call open() without a work
