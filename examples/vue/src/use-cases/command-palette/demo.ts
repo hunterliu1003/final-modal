@@ -2,7 +2,7 @@ import type { Artwork } from '../../art'
 import type { Command, CommandGroup } from './commands'
 import { artImage, artworks } from '../../art'
 
-export const rooms = ['North Hall 1', 'North Hall 2', 'East Wing 1', 'East Wing 2', 'West Wing 1', 'Storage']
+const rooms = [...new Set(artworks.map(({ room }) => room))].sort().concat('Storage')
 export const sortings = { title: 'Title', artist: 'Artist', date: 'Date' }
 export type Sorting = keyof typeof sortings
 export type Theme = 'light' | 'dark' | 'system'

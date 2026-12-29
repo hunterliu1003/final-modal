@@ -34,7 +34,7 @@ test('goes into a submenu, and Esc goes back before it closes', { tag: '@desktop
   await page.keyboard.down('Enter')
   await page.keyboard.down('Enter')
   await page.keyboard.up('Enter')
-  await expect(active(page)).toHaveText('North Hall 1')
+  await expect(active(page)).toHaveText('East Wing 1')
   await page.keyboard.press('Escape')
   await expect(active(page)).toHaveText('Move to a room')
   await page.keyboard.press('Enter')
