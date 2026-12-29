@@ -183,11 +183,11 @@ test.describe('Esc', () => {
             document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
         }
         new MutationObserver((_, observer) => {
-          if (!document.getElementById('a'))
+          if (!document.getElementById('a')?.checkVisibility())
             return
           observer.disconnect()
           requestAnimationFrame(() => press(timers))
-        }).observe(document.body, { childList: true })
+        }).observe(document.body, { subtree: true, childList: true, attributes: true })
         fixture.open('a')
       }, timers)
       await app.expectEvent('a', 'closed')
