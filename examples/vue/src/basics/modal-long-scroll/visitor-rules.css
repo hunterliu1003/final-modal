@@ -11,7 +11,7 @@
   width: 28rem;
   max-height: 100%;
   margin: auto;
-  overflow: hidden;
+  overflow: auto;
   border-radius: 1.25rem;
   background: var(--surface);
   box-shadow: var(--shadow);
