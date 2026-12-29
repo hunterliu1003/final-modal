@@ -73,24 +73,6 @@ function isActive({ active }: ModalStack, modal: Element | null) {
   return !modal || active.some(entry => entry.element() === modal)
 }
 
-/**
- * Modals that open together ask in the order in which their framework runs effects, often the ones inside first. In the order
- * of the stack, the trap of the topmost comes last and pauses the others. Each frame callback activates one: one that throws
- * does not keep the others from it.
- */
-function activateInOrder(entry: StackEntry, activate: () => void) {
-  const { activations, stack } = getPage()
-  activations.set(entry, activate)
-  requestAnimationFrame(() => {
-    const next = stack.opened.find(entry => activations.has(entry))
-    if (!next)
-      return
-    const activateNext = activations.get(next)!
-    activations.delete(next)
-    activateNext()
-  })
-}
-
 export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTrapOptions | undefined) {
   let trap: FocusTrap | undefined
   let trapped: HTMLElement | undefined
@@ -98,20 +80,23 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   /** What had the focus in this modal when another one opened on top. */
   let left: Element | null = null
   let covered = false
+  /** The trap is to start in the next frame, or once no modal covers this one. */
+  let waiting = false
   /** Until the timer has run in which focus-trap gives the focus back. */
   let returning = false
 
+  /** The trap that starts last has the keyboard, so the one of a covered modal waits. */
   function activate() {
     const root = entry.element()
-    if (!root)
+    if (!waiting || covered || !root)
       return
+    waiting = false
     rememberFor(root)
     trapped = root
     const { initialFocus, ...others } = focusTrap() || {}
     let asked = false
     left = null
     trap = createFocusTrap(root, {
-      trapStack: getPage().traps,
       /** Outside clicks must still reach clickToClose and an interactive background. */
       allowOutsideClick: true,
       /** Esc belongs to escToClose. */
@@ -143,8 +128,6 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       },
     })
     trap.activate()
-    if (covered)
-      trap.pause()
   }
 
   function rememberFor(root: HTMLElement) {
@@ -167,11 +150,12 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       if (!root || focusTrap() === false)
         return
       rememberFor(root)
-      activateInOrder(entry, activate)
+      waiting = true
+      requestAnimationFrame(activate)
     },
     blur() {
       /** A trap activated after close() would pause the parent modal's trap and lose focus once this modal's element is removed. */
-      getPage().activations.delete(entry)
+      waiting = false
       if (!trap)
         return
       returning = true
@@ -192,6 +176,8 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       if (!trap || !root || root === trapped)
         return
       trap.deactivate({ returnFocus: false })
+      trap = undefined
+      waiting = true
       activate()
     },
     /** An element that is moved in the page loses the focus. */
@@ -204,14 +190,13 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       if (covered === next)
         return
       covered = next
-      if (!trap)
-        return
-      if (covered) {
+      if (!covered) {
+        trap?.unpause()
+        activate()
+      }
+      else if (trap) {
         left = getActiveElement()
         trap.pause()
-      }
-      else {
-        trap.unpause()
       }
     },
   }

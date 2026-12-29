@@ -1,5 +1,3 @@
-import type { FocusTrap } from 'focus-trap'
-
 /** An open modal as the other modals of the page see it, whichever copy, version or framework of Final Modal opened them. */
 export interface StackEntry {
   /** Its root element once it has rendered, to leave out a modal whose element was removed without unmounting it. */
@@ -42,10 +40,6 @@ interface Page {
   stack: ModalStack
   /** The open modal `<dialog>`s in the order they opened: the last one makes everything outside it inert. */
   dialogs: HTMLDialogElement[]
-  /** Given to every focus-trap, so that activating one pauses the one below, also from another copy of focus-trap. */
-  traps: FocusTrap[]
-  /** Traps that wait for the next frame. */
-  activations: Map<StackEntry, () => void>
   /** What each modal root opened from, so the focus can go back along the modals that opened each other. */
   openers: WeakMap<Element, Opener>
   /** What the click in progress pressed. */
@@ -65,8 +59,6 @@ export function getPage(): Page {
   holder[KEY] ??= {
     stack: createStack(),
     dialogs: [],
-    traps: [],
-    activations: new Map(),
     openers: new WeakMap(),
     press: { element: null, tracked: false },
     handled: new WeakSet(),
