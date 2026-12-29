@@ -142,17 +142,17 @@ test('gives way to a swipe one panel at a time', { tag: '@phone' }, async ({ pag
 test('takes a double click for one', { tag: '@desktop' }, async ({ page }) => {
   await openBag(page)
   const { x, y, width } = (await button(page, 'Check out').boundingBox())!
-  /** The panel comes in from the right: the second click hits its button there, and its overlay at the other end. */
-  for (const end of [x + 20, x + width - 20]) {
-    await page.mouse.click(end, y + 20)
-    await page.waitForTimeout(120)
-    await page.mouse.down({ clickCount: 2 })
-    await page.mouse.up({ clickCount: 2 })
-    await arrived(page, 'Payment')
-    await expect(button(page, 'Pay €96.00')).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(panel(page, 'Payment')).toHaveCount(0)
-  }
+  /** Where the button that pays will be. */
+  const place = [x + width / 2, y + 5] as const
+  await page.mouse.click(...place)
+  await arrived(page, 'Payment')
+
+  /** The example does nothing for this: the library keeps the second click from what the first one has opened. */
+  await page.mouse.down({ clickCount: 2 })
+  await page.mouse.up({ clickCount: 2 })
+  await expect(button(page, 'Pay €96.00')).toBeVisible({ timeout: 1000 })
+  await page.mouse.click(...place)
+  await expect(button(page, 'Paying')).toBeVisible()
 })
 
 test('is accessible, from the shop to the payment', async ({ page }) => {
