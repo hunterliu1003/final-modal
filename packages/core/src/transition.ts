@@ -197,17 +197,18 @@ export function willEnd({ playState, effect }: Animation) {
 }
 
 /** Calls back once the transitions and animations of the element have ended, or after `duration`. */
-export function whenEnded(el: HTMLElement, duration: number | undefined, callback: () => void) {
+export function whenEnded(el: HTMLElement, duration: number | undefined, callback: () => void, type?: 'transition' | 'animation') {
   if (duration !== undefined) {
     setTimeout(callback, duration)
     return
   }
   /** A hidden page runs no transition, and jsdom knows none. */
   const animations = document.visibilityState === 'hidden' ? [] : el.getAnimations?.() ?? []
-  const running = animations.filter(animation => animation.playState === 'running' && willEnd(animation))
+  const running = animations.filter(animation => animation.playState === 'running' && willEnd(animation)
+    && (!type || animation instanceof (type === 'animation' ? CSSAnimation : CSSTransition)))
   if (!running.length)
     callback()
   else
     /** Looked at again: a transition whose target changed meanwhile goes on as a new one. */
-    Promise.allSettled(running.map(animation => animation.finished)).then(() => whenEnded(el, undefined, callback))
+    Promise.allSettled(running.map(animation => animation.finished)).then(() => whenEnded(el, undefined, callback, type))
 }
