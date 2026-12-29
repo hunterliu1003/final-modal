@@ -1,0 +1,48 @@
+import type { ModalStack, StackEntry } from './page'
+import { contains } from './dom'
+import { moveToLast, removeFrom } from './utils'
+
+function isOnPage(entry: StackEntry) {
+  const element = entry.element()
+  return !element || element.isConnected
+}
+
+function reindex(stack: ModalStack) {
+  stack.opened.filter(isOnPage).forEach((entry, index) => entry.setIndex(index))
+}
+
+/** Puts a modal that opens on top of the others. */
+export function pushToStack(stack: ModalStack, entry: StackEntry) {
+  moveToLast(stack.opened, entry)
+  moveToLast(stack.active, entry)
+  reindex(stack)
+}
+
+/** A modal that leaves keeps its place until its transition ends, but gives Esc and the overlay back to the one below right away. */
+export function leaveStack(stack: ModalStack, entry: StackEntry) {
+  removeFrom(stack.active, entry)
+}
+
+export function removeFromStack(stack: ModalStack, entry: StackEntry) {
+  removeFrom(stack.opened, entry)
+  removeFrom(stack.active, entry)
+  reindex(stack)
+}
+
+/** The modal a key belongs to: the topmost one it was pressed in, unless one above it holds the focus. */
+export function findPressed(stack: ModalStack, event: Event): StackEntry | undefined {
+  const path = event.composedPath()
+  return stack.active.filter(isOnPage).reverse().find((entry, index, entries) =>
+    path.includes(entry.element()!) && !entries.slice(0, index).some(above => above.trapsFocus()))
+}
+
+/** The root of the modal an element is in. */
+export function findContaining(stack: ModalStack, element: Element): Element | null {
+  return stack.opened.map(entry => entry.element()).findLast(root => contains(root, element)) ?? null
+}
+
+/** Among the modals whose overlay is `auto`, only the topmost one shows it. */
+export function showTopOverlay(stack: ModalStack) {
+  const entries = stack.active.filter(entry => entry.overlay() === 'auto' && isOnPage(entry))
+  entries.forEach((entry, index) => entry.setOverlayVisible(index === entries.length - 1))
+}

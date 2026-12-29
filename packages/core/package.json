@@ -1,0 +1,53 @@
+{
+  "name": "@final-modal/core",
+  "type": "module",
+  "version": "0.0.0",
+  "private": false,
+  "description": "The framework-agnostic core of Final Modal",
+  "author": "Hunter Liu",
+  "license": "MIT",
+  "homepage": "https://final-modal.org/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hunterliu1003/final-modal.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/hunterliu1003/final-modal/issues",
+    "email": "hunterliu1003@gmail.com"
+  },
+  "keywords": [
+    "modal",
+    "dialog",
+    "popup"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "node -e \"if (!process.env.npm_config_user_agent?.startsWith('pnpm/')) { console.error('Publish with pnpm publish, which replaces the workspace: ranges'); process.exit(1) }\""
+  },
+  "dependencies": {
+    "@final-modal/scroll-lock": "workspace:^",
+    "focus-trap": "^7.8.0 || ^8.0.0"
+  }
+}
