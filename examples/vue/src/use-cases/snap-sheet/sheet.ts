@@ -207,11 +207,15 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
       fingerY = y
     },
     move({ y }) {
+      /** A key has taken the sheet somewhere else meanwhile. */
+      if (motion !== 'drag')
+        return
       pull(fingerY - y)
       fingerY = y
     },
     end({ velocityY }, cancelled) {
-      motion = undefined
+      if (motion !== 'drag')
+        return
       /** Beyond the highest stop the sheet has hardly moved, however fast the finger was. */
       velocity = cancelled || height > highest ? 0 : -velocityY
       release()
