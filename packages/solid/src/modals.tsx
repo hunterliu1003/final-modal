@@ -43,17 +43,21 @@ export interface UseModalsReturn {
 }
 
 function createOpened(modals: AppModals) {
+  /** Empty on a server: a part of the page can hydrate long after others, once a modal has opened. */
   const hydrating = isServer || isHydrating()
-  return createSource({
+  let update!: () => void
+  const opened = createSource({
     name: 'opened',
     get: () => modals.get().opened,
     subscribe(listener) {
-      if (hydrating)
-        onSettled(listener)
+      update = listener
       return modals.subscribe(listener)
     },
-    /** Empty on a server: a part of the page can hydrate long after others, once a modal has opened. */
   }, hydrating ? () => [] : undefined)
+  /** Also on a server, where it only counts for the hydration keys. */
+  if (hydrating)
+    onSettled(() => update())
+  return opened
 }
 
 let openedOfPage: ReturnType<typeof createOpened> | undefined
