@@ -3,7 +3,7 @@ import type { StackEntry } from './page'
 import type { SwipeState } from './swipe'
 import type { LayerState, TransitionHost, TransitionRunner } from './transition'
 import type { ModalOptions, ModalToggle } from './types'
-import { closest, contains } from './dom'
+import { closest, contains, targetOf } from './dom'
 import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
@@ -460,15 +460,15 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   let pressed: EventTarget | null = null
 
   function onMousedown(e: MouseEvent) {
-    pressed = e.button === 0 && !isStray() ? e.target : null
+    pressed = e.button === 0 && !isStray() ? targetOf(e) : null
     /** It would take the focus out of the modal, and Esc with it. */
-    if (e.target === elements.root)
+    if (targetOf(e) === elements.root)
       e.preventDefault()
   }
 
   /** A click that started on the content and ended on the root must not count as outside. */
   function onMouseup(e: MouseEvent) {
-    const outside = pressed === elements.root && e.target === elements.root
+    const outside = pressed === elements.root && targetOf(e) === elements.root
     pressed = null
     if (!outside)
       return

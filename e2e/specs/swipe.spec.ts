@@ -485,6 +485,14 @@ test.describe('swipe banner', () => {
     await app.expectEvent('a', 'closed')
   })
 
+  test('a click on a bar is a click in the content', async ({ app, page }) => {
+    await app.goto({ content: { a: 'empty' }, a: { showSwipeBanner: true, swipeToClose: 'right' } })
+    await app.open('a')
+    await page.mouse.click(...LEFT_EDGE)
+    await expectOffset(app, 0, 0)
+    expect(await app.log()).toEqual(['a:beforeOpen', 'a:opened'])
+  })
+
   test('a banner of your own moves the content by the size of the content, not of the banner', async ({ app, page }) => {
     await app.goto({ content: { a: 'empty' }, a: { showSwipeBanner: true, swipeBanner: true, swipeToClose: 'down' } })
     await app.open('a')

@@ -5,17 +5,21 @@ import { parentOf } from './dom'
 export function createScrollHold(root: () => HTMLElement | undefined) {
   let held: HTMLElement[] = []
 
+  function release() {
+    held.forEach(el => unlockScroll(el))
+    held = []
+  }
+
   return {
     hold(reserveScrollBarGap: boolean) {
-      if (held.length)
+      /** A navigation of Astro or Turbo that keeps the modal gives the page a new `<body>`. */
+      if (held.length && held.every(el => el.isConnected))
         return
+      release()
       held = [...pageScrollers(), ...scrollContainers(root())]
       held.forEach(el => lockScroll(el, { reserveScrollBarGap }))
     },
-    release() {
-      held.forEach(el => unlockScroll(el))
-      held = []
-    },
+    release,
   }
 }
 
