@@ -155,16 +155,26 @@
       target = findTarget()
   })
 
+  /** The end of the block that renders the modal, a comment: it stays where the modal is declared. */
+  let end: ChildNode
   /** Spread, they run before anything in the modal does, which so finds itself where it stays. */
   const placement = {
-    /** Svelte removes only what is still where it was created. */
-    [createAttachmentKey()]: (root: HTMLElement) => () => root.remove(),
     [createAttachmentKey()]: (root: HTMLElement) => {
-      if (!target)
-        return
-      const place = coveringDialog ?? target
-      moveInto(place, root)
-      hearEventsIn(place)
+      end = root.nextSibling!
+      /** Svelte removes only what is still where it was created. */
+      return () => root.remove()
+    },
+    [createAttachmentKey()]: (root: HTMLElement) => {
+      if (target) {
+        const place = coveringDialog ?? target
+        moveInto(place, root)
+        hearEventsIn(place)
+      }
+      else if (root.parentNode !== end.parentNode) {
+        moveInto(end.parentNode!, root, end)
+        /** What is around it there can clip it. */
+        untrack(() => modal.mount())
+      }
     },
   }
 

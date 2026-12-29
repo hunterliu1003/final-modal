@@ -40,6 +40,18 @@ test.describe('where a modal is rendered', () => {
     }
   })
 
+  test('back where it is declared with appendTo false while it is open, it keeps the keyboard', async ({ app, page }) => {
+    await app.goto()
+    await app.open('a')
+    await app.expectFocus('content of a')
+    await app.setProps('a', { appendTo: false })
+    await expect(page.locator('main > #a')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => !!document.activeElement!.closest('#a'))).toBe(true)
+    await page.focus('#a .vfm__content')
+    await page.keyboard.press('Tab')
+    await app.expectFocus('a-open-b')
+  })
+
   test('the one that opened last is on top, wherever it is declared', async ({ app, page }) => {
     await app.goto()
     await app.open('b')
