@@ -12,21 +12,21 @@ export function NamedModal({ name }: { name: Name }) {
   return <FinalModal {...propsOf(fixture, name, state.props[name])} open={state.shows[name]} onOpenChange={fixture.events(name).change} />
 }
 
-function NamedDialog() {
+function NamedDialog({ name }: { name: 'd' | 'e' }) {
   const { fixture, state } = useFixture()
-  const { modalId, modal, lockScroll, closedby, attributes } = state.props.d
-  const events = fixture.events('d')
-  if (!state.mounted.d)
+  const { modalId, modal, lockScroll, closedby, attributes } = state.props[name]
+  const events = fixture.events(name)
+  if (!state.mounted[name])
     return null
   return (
     <FinalDialog
-      id="d"
+      id={name}
       {...attributes}
       {...{ closedby }}
       modalId={modalId}
       modal={modal}
       lockScroll={lockScroll}
-      open={state.shows.d}
+      open={state.shows[name]}
       onOpenChange={events.change}
       onBeforeOpen={events.beforeOpen}
       onOpened={events.opened}
@@ -35,13 +35,13 @@ function NamedDialog() {
       onCancel={events.cancel}
       onClose={event => events.close(event.currentTarget)}
     >
-      {({ close }) => <ModalContent name="d" close={close} />}
+      {({ close }) => <ModalContent name={name} close={close} />}
     </FinalDialog>
   )
 }
 
 function propsOf(fixture: Fixture, name: Name, props: Props): FinalModalProps {
-  const { attributes, class: className, contentClass, overlayClass, swipeBanner, modal, closedby, defaultOpen, ...rest } = props
+  const { attributes, class: className, contentClass, overlayClass, swipeBanner, modal, closedby, defaultOpen, text, ...rest } = props
   const events = fixture.events(name)
   return {
     ...rest,
@@ -56,18 +56,18 @@ function propsOf(fixture: Fixture, name: Name, props: Props): FinalModalProps {
     onBeforeClose: events.beforeClose,
     onClosed: events.closed,
     onClickOutside: events.clickOutside,
-    children: ({ close }) => <ModalContent name={name} close={close} />,
+    children: ({ close }) => <ModalContent name={name} close={close} text={text} />,
   }
 }
 
-function ModalContent({ name, close }: { name: Name, close: () => void }) {
+export function ModalContent({ name, close, text }: { name: Name, close: () => void, text?: string }) {
   const { fixture } = useFixture()
   const { inside, dialogInside } = fixture.config
   return (
     <>
-      {renderNodes(fixture.content(name), close)}
+      {renderNodes(fixture.content(name, text), close)}
       {name === 'a' && inside && <NamedModal name="b" />}
-      {name === 'a' && dialogInside && <NamedDialog />}
+      {name === 'a' && dialogInside && <NamedDialog name="d" />}
     </>
   )
 }
@@ -75,7 +75,7 @@ function ModalContent({ name, close }: { name: Name, close: () => void }) {
 function renderNodes(nodes: ContentNode[], close: () => void): ReactNode {
   return nodes.map(({ tag: Tag, class: className, text, type, value, focusOnMount, onClick, onKeydown, onMousedown, children, ...attributes }, index) => (
     <Tag
-      key={index}
+      key={attributes.id ?? index}
       {...attributes as object}
       className={className}
       type={(Tag === 'button' && !value ? 'button' : type) as undefined}
@@ -93,7 +93,7 @@ function useHandle(name: 'h' | 'k') {
   const events = fixture.events(name)
   const { defaultOpen, ...props } = state.props[name]
   const modal = useModal({
-    keepAlive: name === 'k',
+    keepMounted: name === 'k',
     defaultOpen,
     props: { ...propsOf(fixture, name, props), onOpenChange: events.changeOnly },
   })
@@ -135,7 +135,8 @@ export function PageModals() {
       {!place && <NamedModal name="a" />}
       {!place && !inside && <NamedModal name="b" />}
       <NamedModal name="c" />
-      {!dialogInside && <NamedDialog />}
+      {!dialogInside && <NamedDialog name="d" />}
+      <NamedDialog name="e" />
     </>
   )
 }

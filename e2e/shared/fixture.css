@@ -40,9 +40,12 @@ body {
   width: 90px;
   height: 24px;
 }
+/* Not selectable: a mouse that selects text holds the swipe, whatever the position of the list. */
 .list {
   height: 100px;
   overflow: auto;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .fill {
   height: 100%;
@@ -69,6 +72,14 @@ body {
   transition:
     opacity 0.2s,
     transform 0.4s 0.1s;
+}
+.endless {
+  animation: endless 10s infinite;
+}
+@keyframes endless {
+  to {
+    outline-offset: 4px;
+  }
 }
 .slow-enter-from,
 .slow-leave-to,
@@ -97,6 +108,9 @@ body {
 }
 .stable-gutter {
   scrollbar-gutter: stable;
+}
+.transformed main {
+  transform: translateX(0);
 }
 .dialog-transition dialog {
   opacity: 0;

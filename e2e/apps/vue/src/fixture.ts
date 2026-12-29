@@ -10,7 +10,7 @@ export function useFixture() {
 
 /** The names of Vue for what a test sets on a modal, with its attributes and listeners. */
 export function attrsOf(fixture: Fixture, name: Name, props: Props) {
-  const { appendTo, keepMounted, swipeBanner, attributes, class: className, modal, closedby, defaultOpen, ...rest } = props
+  const { appendTo, keepMounted, swipeBanner, attributes, class: className, modal, closedby, defaultOpen, text, ...rest } = props
   const events = fixture.events(name)
   return {
     ...rest,

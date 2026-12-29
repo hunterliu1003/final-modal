@@ -1,14 +1,42 @@
 import type { LayerReport } from '@final-modal/core'
 import type { TransitionProps } from 'vue'
 import type { VfmTransition } from '~/types'
+import { whenEnded } from '@final-modal/core'
+import { nextTick } from 'vue'
 
-/** What `<Transition>` tells core about the layer it runs. */
-export function layerListeners({ enterStarted, enterEnded, leaveStarted, leaveEnded }: LayerReport) {
+/**
+ * What `<Transition>` tells core about the layer it runs. Core ends each enter and leave: Vue goes on waiting for the end of one
+ * that was cancelled, and then ends the next one with it, or never.
+ */
+export function layerListeners({ enterStarted, enterEnded, leaveStarted, leaveEnded }: LayerReport, transition: () => TransitionProps) {
+  let run = 0
+
+  const end = (phase: 'enter' | 'leave') => (el: Element, done: () => void) => {
+    const current = ++run
+    const { css, duration, onEnter, onLeave } = transition()
+    /** A hook of the user that takes `done` calls it. */
+    if ([phase === 'enter' ? onEnter : onLeave].flat().some(hook => hook && hook.length > 1))
+      return
+    if (css === false) {
+      done()
+      return
+    }
+    const ifCurrent = (callback: () => void) => () => {
+      if (current === run)
+        callback()
+    }
+    /** Two frames later Vue puts the classes on that start the transition, and asks for those frames right after this. */
+    void nextTick(() => requestAnimationFrame(() => requestAnimationFrame(ifCurrent(() =>
+      whenEnded(el as HTMLElement, typeof duration === 'object' ? duration[phase] : duration, ifCurrent(done))))))
+  }
+
   return {
     beforeEnter: enterStarted,
+    enter: end('enter'),
     afterEnter: enterEnded,
     enterCancelled: enterEnded,
     beforeLeave: leaveStarted,
+    leave: end('leave'),
     afterLeave: leaveEnded,
   }
 }

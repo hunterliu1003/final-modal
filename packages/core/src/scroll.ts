@@ -1,4 +1,5 @@
 import { isScrollLocked, lockScroll, unlockScroll } from '@final-modal/scroll-lock'
+import { parentOf } from './dom'
 
 /** The scroll locks of one modal. Locks are reference counted: a modal releases exactly the ones it took. */
 export function createScrollHold(root: () => HTMLElement | undefined) {
@@ -34,7 +35,7 @@ function hasOverflow(el: Element) {
 /** A modal that is not moved to the body can sit in a scroll container, which would scroll behind it too. */
 function scrollContainers(el: HTMLElement | undefined) {
   const containers: HTMLElement[] = []
-  for (let parent = el?.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+  for (let parent = el && parentOf(el); parent && parent !== document.body; parent = parentOf(parent)) {
     const { overflowX, overflowY } = getComputedStyle(parent)
     /** A container another modal locked computes as hidden, yet this modal needs its own lock on it. */
     if (isScrollLocked(parent) || [overflowX, overflowY].some(overflow => overflow === 'auto' || overflow === 'scroll'))

@@ -1,14 +1,17 @@
+import type { FocusTrap } from 'focus-trap'
 import { lockStateMap } from '@final-modal/scroll-lock'
+import { createFocusTrap } from 'focus-trap'
 
-/** `a`, `b` and `c` are modals, `d` is a dialog, `h` and `k` are opened from code, `k` with `keepAlive`. */
-export type Name = 'a' | 'b' | 'c' | 'd' | 'h' | 'k'
-const NAMES: Name[] = ['a', 'b', 'c', 'd', 'h', 'k']
+/** `a`, `b` and `c` are modals, `d` and `e` are dialogs, `h` and `k` are opened from code, `k` stays mounted while closed, `o` outside of any component. */
+export type Name = 'a' | 'b' | 'c' | 'd' | 'e' | 'h' | 'k' | 'o'
+const NAMES: Name[] = ['a', 'b', 'c', 'd', 'e', 'h', 'k', 'o']
 
 export type ContentKind = 'default' | 'empty' | 'inputs' | 'focus-on-mount' | 'list' | 'text' | 'stops-esc' | 'prevents-esc' | 'stops-mousedown'
 
 /** What a test sets on a modal, in the names every package but the one for Vue uses. The app of each platform passes them on. */
 export interface Props {
   modalId?: string | number
+  /** A selector, or `closed shadow root` for one that the page has. */
   appendTo?: string | false
   keepMounted?: boolean | 'visibility'
   hideOverlay?: boolean
@@ -42,6 +45,8 @@ export interface Props {
   contentStyle?: Record<string, string>
   overlayClass?: string
   overlayStyle?: Record<string, string>
+  /** A paragraph in front of the content. */
+  text?: string
 }
 
 export interface Config extends Partial<Record<Name, Props>> {
@@ -57,10 +62,14 @@ export interface Config extends Partial<Record<Name, Props>> {
   /** The open state is bound, but what the modal writes back is ignored. */
   oneWay?: Name[]
   containers?: 0 | 1 | 2
-  /** Without the plugin, for a platform that has one. */
+  /** Without the plugin, for a platform that has one. No modal is declared then, because each needs it. */
   manager?: boolean
+  /** `fixture.hide()` can hide what `page` declares and bring it back, for a platform that keeps the state of a hidden tree. */
+  hideable?: boolean
+  /** `o`, which a module creates, is opened before the app renders, on the server and in the browser. */
+  outside?: boolean
   /** Classes on `<html>`, see fixture.css. */
-  css?: ('classic-scrollbars' | 'html-overflow' | 'stable-gutter' | 'dialog-transition')[]
+  css?: ('classic-scrollbars' | 'html-overflow' | 'stable-gutter' | 'transformed' | 'dialog-transition')[]
 }
 
 /** An element of the content of a modal, for each platform to render in its own way. */
@@ -86,6 +95,7 @@ export interface State {
   shows: Record<Name, boolean>
   /** `page` is the component that declares every modal and creates `h` and `k`. */
   mounted: Record<Name | 'page', boolean>
+  hidden: boolean
   containers: [boolean, boolean]
   props: Record<Name, Props>
 }
@@ -124,6 +134,8 @@ interface Reaction {
   open?: Name
   close?: Name
   focus?: string
+  /** Only the next time the event comes. */
+  once?: boolean
 }
 
 export function readConfig(search: string): Config {
@@ -139,14 +151,29 @@ const Z_INDEX: Record<string, (context: { index: number }) => number | undefined
   'none': () => undefined,
 }
 
-/** Functions cannot be in the JSON of the config, so it has names for them. */
-function resolveProps({ zIndexFn, contentTransition, overlayTransition, ...props }: Props): Props {
+/** Functions and elements cannot be in the JSON of the config, so it has names for them. */
+function resolveProps({ zIndexFn, contentTransition, overlayTransition, appendTo, ...props }: Props): Props {
   return {
     ...props,
+    ...(appendTo !== undefined && { appendTo: appendTo === 'closed shadow root' ? createClosedRoot() as any : appendTo }),
     ...(zIndexFn && { zIndexFn: Z_INDEX[zIndexFn] }),
     ...(contentTransition && { contentTransition: resolveTransition(contentTransition) }),
     ...(overlayTransition && { overlayTransition: resolveTransition(overlayTransition) }),
   }
+}
+
+function createClosedRoot() {
+  const host = document.createElement('div')
+  document.body.append(host)
+  return host.attachShadow({ mode: 'closed' })
+}
+
+/** One the app has itself, around two buttons at the end of the page. */
+function createOwnTrap(): FocusTrap {
+  const panel = document.createElement('div')
+  panel.innerHTML = '<button id="trap-one">One</button><button id="trap-two">Two</button>'
+  document.body.append(panel)
+  return createFocusTrap(panel, { onDeactivate: () => panel.remove() }).activate()
 }
 
 export const hookCalls: string[] = []
@@ -158,7 +185,13 @@ function resolveTransition(transition: string | Record<string, unknown>) {
     hookCalls.push(name)
     setTimeout(done, 200)
   }
-  return { css: false, onEnter: wait('enter'), onLeave: wait('leave') }
+  return {
+    css: false,
+    onEnter: wait('enter'),
+    onEnterCancelled: () => hookCalls.push('enterCancelled'),
+    onLeave: wait('leave'),
+    onLeaveCancelled: () => hookCalls.push('leaveCancelled'),
+  }
 }
 
 export type Fixture = ReturnType<typeof createFixture>
@@ -167,7 +200,8 @@ export type Fixture = ReturnType<typeof createFixture>
 export function createFixture(config: Config) {
   let state: State = {
     shows: each(NAMES, name => !!config.open?.includes(name)),
-    mounted: { ...each(NAMES, () => true), page: true },
+    mounted: { ...each(NAMES, () => config.manager !== false), page: true },
+    hidden: false,
     containers: [config.containers !== 0, config.containers === 2],
     props: each(NAMES, name => ({ modalId: name, ...resolveProps(config[name] ?? {}) })),
   }
@@ -177,6 +211,8 @@ export function createFixture(config: Config) {
   const statuses = each(NAMES, (): string[] => [])
   const stops: { name: Name, change: 'open' | 'close', late: boolean }[] = []
   const reactions: { name: Name, event: string, reaction: Reaction }[] = []
+  /** What each `close` of a reaction resolved with. */
+  const reactionResults: string[] = []
   let platform: Platform | undefined
 
   function set(patch: Partial<State>) {
@@ -193,11 +229,14 @@ export function createFixture(config: Config) {
       return
     log.push(`${name}:${event}`)
     samples.push(sampleOf(name, event))
-    for (const { reaction } of reactions.filter(item => item.name === name && item.event === event)) {
+    for (const item of reactions.filter(item => item.name === name && item.event === event)) {
+      const { reaction } = item
+      if (reaction.once)
+        reactions.splice(reactions.indexOf(item), 1)
       if (reaction.open)
         setShow(reaction.open, true)
       if (reaction.close)
-        platform!.close(reaction.close)
+        platform!.close(reaction.close)?.then(result => reactionResults.push(result))
       if (reaction.focus)
         document.querySelector<HTMLElement>(reaction.focus)!.focus()
     }
@@ -249,7 +288,10 @@ export function createFixture(config: Config) {
       close: (dialog: HTMLDialogElement) => report(name, `close(${dialog.returnValue})`),
     }),
     openHandle: (name: 'h' | 'k') => platform!.handles[name].open(),
-    content: (name: Name) => contentOf(name, config.content?.[name] ?? 'default', next => setShow(next, true)),
+    content: (name: Name, text?: string): ContentNode[] => [
+      ...(text ? [{ tag: 'p' as const, id: `${name}-text`, text }] : []),
+      ...contentOf(name, config.content?.[name] ?? 'default', next => setShow(next, true)),
+    ],
     /** Call once the app runs in a browser. */
     connect(to: Platform) {
       platform = to
@@ -258,6 +300,7 @@ export function createFixture(config: Config) {
           log,
           samples,
           hookCalls,
+          reactionResults,
           statuses: (name: Name) => statuses[name],
           open: to.open,
           close: to.close,
@@ -271,7 +314,9 @@ export function createFixture(config: Config) {
           stopNext: (name: Name, change: 'open' | 'close', late = false) => stops.push({ name, change, late }),
           onEvent: (name: Name, event: string, reaction: Reaction = {}) => reactions.push({ name, event, reaction }),
           mount: (name: Name | 'page', value: boolean) => set({ mounted: { ...state.mounted, [name]: value } }),
+          hide: (hidden: boolean) => set({ hidden }),
           mountContainer: (index: 0 | 1, value: boolean) => set({ containers: index === 0 ? [value, state.containers[1]] : [state.containers[0], value] }),
+          trapFocus: createOwnTrap,
           lockCount: (selector: string) => lockStateMap.get(document.querySelector<HTMLElement>(selector)!)?.count ?? 0,
         },
       })
@@ -293,7 +338,7 @@ function sampleOf(name: Name, event: string): Sample {
   }
 }
 
-const NEXT: Partial<Record<Name, Name>> = { a: 'b', b: 'c', d: 'a' }
+const NEXT: Partial<Record<Name, Name>> = { a: 'b', b: 'c', d: 'a', e: 'a' }
 
 function contentOf(name: Name, kind: ContentKind, open: (name: Name) => void): ContentNode[] {
   const input: ContentNode = { tag: 'input', id: `${name}-input`, value: 'hello' }
@@ -327,6 +372,7 @@ function contentOf(name: Name, kind: ContentKind, open: (name: Name) => void): C
           input,
           { tag: 'input', id: 'd-input-2' },
           ...opener,
+          { tag: 'button', id: 'd-open-e', text: 'Open e', onClick: () => open('e') },
           close,
           { tag: 'input', id: 'd-file', type: 'file' },
           { tag: 'form', method: 'dialog', children: [{ tag: 'button', id: 'd-submit', value: 'yes', text: 'Submit' }] },

@@ -1,7 +1,7 @@
 import type { Component, PropType } from 'vue'
 import type { Template } from 'vue-use-template'
 import type { ModalStatus } from '~/types'
-import { defineComponent, onMounted } from 'vue'
+import { defineComponent } from 'vue'
 import { mergeTemplateAttrs, templateToVNodeFn } from 'vue-use-template'
 
 /** The template useModal() hands over, its attrs resolved into an object whose values vue-use-template unwraps when it renders. */
@@ -62,12 +62,6 @@ export const UseModal = defineComponent({
           'on_status': props.onStatus,
         },
       }
-    })
-
-    /** A modal closed before it rendered never opens, so nothing else reports it closed for useModal() to settle close() and drop it. */
-    onMounted(() => {
-      if (!props.modelValue)
-        props.onClosed()
     })
 
     return () => vNodeFn()

@@ -1,6 +1,12 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from '../support'
 
 const FADE = { contentTransition: 'vfm-fade', overlayTransition: 'vfm-fade' }
+
+/** What closing them all gave for each modal, from the bottom up. */
+function closeAll(page: Page) {
+  return page.evaluate(async () => (await fixture.closeAll()).map(result => result.status === 'fulfilled' && result.value))
+}
 
 test.describe('events and results', () => {
   test('by value: the events in order, with the content in the state each one stands for', async ({ app, page }) => {
@@ -19,6 +25,47 @@ test.describe('events and results', () => {
     expect(opened.at - beforeOpen.at).toBeGreaterThan(250)
     expect(closed.at - beforeClose.at).toBeGreaterThan(250)
     await expect(app.root('a')).toHaveCount(0)
+  })
+
+  test('by value: there and back in one tick is no change', async ({ app, page }) => {
+    await app.goto()
+    await page.evaluate(() => {
+      fixture.setShow('a', true)
+      fixture.setShow('a', false)
+    })
+    await app.open('a')
+    await page.evaluate(() => {
+      fixture.setShow('a', false)
+      fixture.setShow('a', true)
+    })
+    await app.close('a')
+    expect(await app.log()).toEqual(['a:beforeOpen', 'a:opened', 'a:beforeClose', 'a:closed'])
+  })
+
+  test('by value: a close that its owner ignores happens, unless the owner decides alone', async ({ app, page }) => {
+    await app.goto({ open: ['a'], oneWay: ['a'] })
+    await app.expectFocus('content of a')
+    await app.expectLog(['a:beforeOpen', 'a:opened'])
+    await app.clearLog()
+    await page.keyboard.press('Escape')
+
+    if (app.platform.controlled) {
+      await app.expectLog(['a:beforeClose', 'a:update:false'])
+      await page.keyboard.press('Escape')
+      await app.expectLog(['a:beforeClose', 'a:update:false', 'a:beforeClose', 'a:update:false'])
+      await expect(app.content('a')).toBeVisible()
+      await app.clearLog()
+      await app.close('a')
+      expect(await app.log()).toEqual(['a:closed'])
+      return
+    }
+    await app.expectLog(['a:beforeClose', 'a:update:false', 'a:closed'])
+    await app.clearLog()
+    /** It still holds `true`, so only a change to that opens it again. */
+    await page.evaluate(() => fixture.setShow('a', true))
+    await page.evaluate(() => fixture.setShow('a', false))
+    await app.open('a')
+    expect(await app.log()).toEqual(['a:beforeOpen', 'a:opened'])
   })
 
   test('by id: tells the owner, and says what is already so', async ({ app, page }) => {
@@ -75,6 +122,18 @@ test.describe('events and results', () => {
     await app.expectLocked(false)
   })
 
+  test('opened from code: closed and opened again in one tick, it leaves and comes back', async ({ app, page }) => {
+    await app.goto({ h: { contentTransition: 'slow' } })
+    expect(await page.evaluate(async () => {
+      const { open, close } = fixture.handle('h')
+      return [await open(), ...await Promise.all([close(), open()])]
+    })).toEqual(['opened', 'toggled-again', 'opened'])
+    await expect(app.content('h')).toBeVisible()
+    await app.expectFocus('content of h')
+    expect(await page.evaluate(() => fixture.handle('h').close())).toBe('closed')
+    await app.expectLocked(false)
+  })
+
   test('opened from code: a close asked for while it opens waits', async ({ app, page }) => {
     await app.goto({ h: { contentTransition: 'slow' } })
     const results = page.evaluate(() => Promise.all([fixture.handle('h').open(), fixture.handle('h').close()]))
@@ -93,6 +152,12 @@ test.describe('events and results', () => {
     await expect(app.root('a')).toHaveCount(0)
     expect(await page.evaluate(() => fixture.getShow('a'))).toBe(false)
 
+    expect(await page.evaluate(() => {
+      fixture.stopNext('a', 'open')
+      return fixture.open('a')
+    })).toBe('stopped')
+    await expect(app.root('a')).toHaveCount(0)
+
     await app.open('a')
     await app.clearLog()
     await page.evaluate(() => {
@@ -108,6 +173,168 @@ test.describe('events and results', () => {
       return fixture.close('a')
     })).toBe('stopped')
     await expect(app.content('a')).toBeVisible()
+  })
+
+  test('a stopped close keeps the modal open and the focus where it was, however it was asked for', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await page.click('#a-input')
+    /** An owner that decides alone was not asked for anything yet, and has nothing to take back. */
+    const stopped = ['a:beforeClose', ...(app.platform.controlled ? [] : ['a:update:true'])]
+    async function stopNextClose() {
+      await app.clearLog()
+      await page.evaluate(() => fixture.stopNext('a', 'close'))
+    }
+
+    const ways = {
+      'a click outside': () => page.mouse.click(20, 680),
+      'Esc': () => page.keyboard.press('Escape'),
+      'by id': () => page.evaluate(() => void fixture.close('a')),
+      'close all': () => page.evaluate(() => void fixture.closeAll()),
+    }
+    for (const [way, ask] of Object.entries(ways)) {
+      await test.step(way, async () => {
+        await stopNextClose()
+        await ask()
+        await app.expectLog(stopped)
+        await app.expectFocus('a-input')
+        await expect(app.content('a')).toBeVisible()
+      })
+    }
+    await stopNextClose()
+    await page.click('#a-close')
+    await app.expectLog(stopped)
+    await page.click('#a-close')
+    await app.expectEvent('a', 'closed')
+  })
+
+  test('opened from code: a stopped open or close says so, and changes no status', async ({ app, page }) => {
+    await app.goto()
+    expect(await page.evaluate(() => {
+      fixture.stopNext('h', 'open')
+      return Promise.all([fixture.handle('h').open(), fixture.handle('h').close()])
+    })).toEqual(['stopped', 'closed'])
+
+    for (const name of ['h', 'k'] as const) {
+      const ask = (change: 'open' | 'close', stop = false) => page.evaluate(([name, change, stop]) => {
+        if (stop)
+          fixture.stopNext(name, change)
+        return fixture.handle(name)[change]()
+      }, [name, change, stop] as const)
+
+      expect(await ask('open', true)).toBe('stopped')
+      await expect(app.root(name)).toBeHidden()
+      expect(await ask('open')).toBe('opened')
+      expect(await ask('close', true)).toBe('stopped')
+      await expect(app.root(name)).toBeVisible()
+      expect(await ask('close')).toBe('closed')
+      /** `k` is still mounted this time. */
+      expect(await ask('open', true)).toBe('stopped')
+      await expect(app.root(name)).toBeHidden()
+      await expect.poll(() => page.evaluate(name => fixture.statuses(name), name)).toEqual(['opening', 'opened', 'closing', 'closed'])
+    }
+  })
+
+  test('a stop that comes after the listener has returned is too late', async ({ app, page }) => {
+    await app.goto()
+    const stopLate = (change: 'open' | 'close') => page.evaluate((change) => {
+      fixture.stopNext('a', change, true)
+      return fixture[change]('a')
+    }, change)
+    expect(await stopLate('open')).toBe('opened')
+    expect(await stopLate('close')).toBe('closed')
+  })
+
+  test('unsaved changes: another modal asks, and the focus goes back to the form or to the page', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await page.click('#a-input')
+    async function ask() {
+      await page.evaluate(() => {
+        fixture.stopNext('a', 'close')
+        fixture.onEvent('a', 'beforeClose', { open: 'b', once: true })
+      })
+      await page.keyboard.press('Escape')
+      await app.expectFocus('content of b')
+    }
+
+    await ask()
+    await page.click('#b-close')
+    await app.expectFocus('a-input')
+    await ask()
+    await page.evaluate(() => {
+      fixture.setShow('b', false)
+      fixture.setShow('a', false)
+    })
+    await app.expectFocus('open-a')
+    await expect(page.locator('.vfm')).toHaveCount(0)
+    await app.expectLocked(false)
+  })
+
+  test('closed again by its own beforeClose listener, it is asked once', async ({ app, page }) => {
+    await app.goto()
+    await app.open('a')
+    await app.clearLog()
+    expect(await page.evaluate(() => {
+      fixture.onEvent('a', 'beforeClose', { close: 'a' })
+      return fixture.close('a')
+    })).toBe('closed')
+    expect(await app.log()).toEqual(['a:beforeClose', 'a:update:false', 'a:closed'])
+    expect(await page.evaluate(() => fixture.reactionResults)).toEqual(['closed'])
+  })
+
+  test('a listener can open and close other modals', async ({ app, page }) => {
+    await app.goto()
+    await page.evaluate(() => {
+      fixture.onEvent('a', 'opened', { open: 'b' })
+      fixture.onEvent('b', 'closed', { close: 'a' })
+      fixture.setShow('a', true)
+    })
+    await app.expectFocus('content of b')
+    await expect(app.root('a')).toHaveCSS('z-index', '1000')
+    await expect(app.root('b')).toHaveCSS('z-index', '1002')
+    await page.keyboard.press('Escape')
+    await app.expectLog([
+      ...['a:beforeOpen', 'a:opened', 'b:beforeOpen', 'b:opened'],
+      ...['b:beforeClose', 'b:update:false', 'b:closed', 'a:beforeClose', 'a:update:false', 'a:closed'],
+    ])
+    await app.expectLocked(false)
+  })
+
+  test('close all: from the bottom up, and one that stops does not hold the others', async ({ app, page }) => {
+    await app.goto()
+    expect(await closeAll(page)).toEqual([])
+    await page.evaluate(async () => {
+      await fixture.open('a')
+      await fixture.handle('h').open()
+      await fixture.handle('k').open()
+      await fixture.open('d')
+      fixture.stopNext('h', 'close')
+    })
+    expect(await closeAll(page)).toEqual(['closed', 'stopped', 'closed', 'closed'])
+    expect((await app.log()).filter(entry => entry.endsWith(':beforeClose'))).toEqual(['a', 'h', 'k', 'd'].map(name => `${name}:beforeClose`))
+    await expect.poll(() => page.evaluate(() => fixture.opened())).toEqual(['h'])
+    expect(await closeAll(page)).toEqual(['closed'])
+  })
+
+  test('close all: joins one that leaves and interrupts one that opens', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'slow' }, b: { contentTransition: 'slow' } })
+    await app.open('a')
+    expect(await page.evaluate(async () => {
+      const changes = Promise.all([fixture.close('a'), fixture.open('b')])
+      await new Promise(resolve => setTimeout(resolve, 100))
+      return [await fixture.closeAll(), await changes]
+    })).toEqual([
+      [{ status: 'fulfilled', value: 'closed' }, { status: 'fulfilled', value: 'closed' }],
+      ['closed', 'toggled-again'],
+    ])
+  })
+
+  test('close all: the focus goes back to what opened the first one', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a', 'b')
+    await closeAll(page)
+    await app.expectFocus('open-a')
   })
 
   test('destroyed: at once and without events, and it can open again', async ({ app, page }) => {
@@ -128,5 +355,79 @@ test.describe('events and results', () => {
     await expect(app.root('h')).toHaveCount(0)
     await app.expectLocked(false)
     expect(await app.log()).toEqual(['h:beforeOpen', 'h:beforeOpen', 'h:opened', 'h:beforeClose'])
+  })
+
+  test('removed while it opens or closes: settles that as destroyed', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'slow' } })
+    const removeDuring = (change: 'open' | 'close') => page.evaluate((change) => {
+      setTimeout(fixture.mount, 100, 'a', false)
+      return fixture[change]('a')
+    }, change)
+
+    expect(await removeDuring('open')).toBe('destroyed')
+    await expect(app.root('a')).toHaveCount(0)
+    await app.expectLocked(false)
+    await page.evaluate(() => {
+      fixture.setShow('a', false)
+      fixture.mount('a', true)
+    })
+    await app.open('a')
+    expect(await removeDuring('close')).toBe('destroyed')
+    await expect(app.root('a')).toHaveCount(0)
+    await app.expectLocked(false)
+    expect(await app.log()).toEqual(['a:beforeOpen', 'a:update:true', 'a:beforeOpen', 'a:opened', 'a:beforeClose', 'a:update:false'])
+  })
+
+  test('removed while open: without events, and the page and the modal below go on', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a', 'b')
+    await expect(app.overlay('a')).toBeHidden()
+    await page.evaluate(() => fixture.mount('b', false))
+    await expect(app.root('b')).toHaveCount(0)
+    await app.expectFocus('a-open-b')
+    await expect(app.overlay('a')).toBeVisible()
+    await app.expectLocked()
+
+    await page.evaluate(() => fixture.mount('a', false))
+    await expect(app.root('a')).toHaveCount(0)
+    await app.expectFocus('open-a')
+    await app.expectLocked(false)
+    await expect.poll(() => page.evaluate(() => fixture.opened())).toEqual([])
+    expect(await app.log()).toEqual(['a:beforeOpen', 'a:opened', 'b:beforeOpen', 'b:opened'])
+  })
+
+  test('open from the start: enters with its transition, and its content can close it', async ({ app, page }) => {
+    await app.goto({ open: ['a'], a: { contentTransition: 'slow' } })
+    await app.expectEvent('a', 'opened')
+    await page.click('#a-close')
+    await app.expectLog(['a:beforeOpen', 'a:opened', 'a:beforeClose', 'a:update:false', 'a:closed'])
+    const [beforeOpen, opened] = await page.evaluate(() => fixture.samples)
+    expect(opened.at - beforeOpen.at).toBeGreaterThan(350)
+  })
+
+  test('opened from code: one that starts open shows with its container, and open() joins it', async ({ app, page }) => {
+    app.allow(/no ModalsContainer/)
+    await app.goto({ h: { defaultOpen: true }, k: { defaultOpen: true }, containers: 0 })
+    expect(await page.evaluate(() => {
+      const opening = fixture.handle('h').open()
+      fixture.mountContainer(0, true)
+      return opening
+    })).toBe('opened')
+    /** Nobody asked for this one. */
+    await app.expectEvent('k', 'opened')
+    await expect(app.root('h')).toBeVisible()
+    expect((await app.log()).filter(entry => entry.startsWith('h:'))).toEqual(['h:beforeOpen', 'h:opened'])
+  })
+
+  test('opened from code: one that starts open never shows when it is closed before it could', async ({ app, page }) => {
+    app.allow(/no ModalsContainer/)
+    await app.goto({ h: { defaultOpen: true }, containers: 0 })
+    expect(await page.evaluate(() => {
+      const closing = fixture.handle('h').close()
+      fixture.mountContainer(0, true)
+      return closing
+    })).toBe('closed')
+    await expect(app.root('h')).toHaveCount(0)
+    expect(await app.log()).toEqual([])
   })
 })
