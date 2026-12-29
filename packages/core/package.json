@@ -44,10 +44,15 @@
     "build": "tsdown",
     "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run",
     "prepublishOnly": "node -e \"if (!process.env.npm_config_user_agent?.startsWith('pnpm/')) { console.error('Publish with pnpm publish, which replaces the workspace: ranges'); process.exit(1) }\""
   },
   "dependencies": {
     "@final-modal/scroll-lock": "workspace:^",
     "focus-trap": "^7.8.0 || ^8.0.0"
+  },
+  "devDependencies": {
+    "jsdom": "^30.1.2",
+    "vitest": "^5.0.3"
   }
 }

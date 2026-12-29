@@ -17,7 +17,6 @@ describe('planRelease', () => {
       prerelease: true,
       tag: 'v5.0.0-beta.7',
       githubLatest: false,
-      title: 'Release 5.0.0-beta.7',
     })
   })
 
@@ -27,9 +26,12 @@ describe('planRelease', () => {
     assert.equal(planRelease({ name: 'vue-final-modal', version: '5.0.0', confirm: '5.0.0', registry: vfmRegistry }).distTag, 'latest')
   })
 
-  it('marks only a stable vue-final-modal release as the latest GitHub release', () => {
-    assert.equal(planRelease({ name: 'vue-final-modal', version: '5.0.0', confirm: '5.0.0', registry: vfmRegistry }).githubLatest, true)
-    assert.equal(planRelease({ name: 'vue-use-template', version: '0.4.1', registry: { distTags: { latest: '0.4.0' }, versions: ['0.4.0'] } }).githubLatest, false)
+  it('marks only the newest stable @final-modal/vue release as the latest GitHub release', () => {
+    const registry = { distTags: { latest: '5.1.0' }, versions: ['5.1.0'] }
+    assert.equal(planRelease({ name: '@final-modal/vue', version: '5.1.1', registry }).githubLatest, true)
+    assert.equal(planRelease({ name: '@final-modal/vue', version: '5.0.9', registry }).githubLatest, false)
+    assert.equal(planRelease({ name: '@final-modal/vue', version: '5.2.0-beta.0', registry }).githubLatest, false)
+    assert.equal(planRelease({ name: 'vue-final-modal', version: '5.1.1', registry }).githubLatest, false)
   })
 
   it('refuses a version that is already published, even when confirmed', () => {
@@ -45,24 +47,32 @@ describe('planRelease', () => {
       prerelease: false,
       tag: 'vue-use-template@0.4.1',
       githubLatest: false,
-      title: 'vue-use-template 0.4.1',
     })
   })
 
+  it('publishes a fix for an older minor under a dist-tag of its own, and leaves latest alone', () => {
+    const registry = { distTags: { latest: '5.1.0' }, versions: ['5.0.1', '5.1.0'] }
+    assert.equal(planRelease({ name: 'vue-final-modal', version: '5.0.2', registry }).distTag, '5.0x')
+  })
+
   it('refuses to move a dist-tag back unless confirmed', () => {
-    const registry = { distTags: { latest: '0.4.0' }, versions: ['0.3.0', '0.4.0'] }
-    assert.throws(() => planRelease({ name: 'vue-use-template', version: '0.3.9', registry }), /back/)
-    assert.equal(planRelease({ name: 'vue-use-template', version: '0.3.9', confirm: '0.3.9', registry }).distTag, 'latest')
+    const registry = { distTags: { 'latest': '5.1.0', '5.0x': '5.0.3' }, versions: ['5.0.1', '5.0.3', '5.1.0'] }
+    assert.throws(() => planRelease({ name: 'vue-final-modal', version: '5.0.2', registry }), /back/)
+    assert.throws(() => planRelease({ name: 'vue-final-modal', version: '5.0.0-beta.5', registry: { ...vfmRegistry, versions: [] } }), /back/)
+    assert.equal(planRelease({ name: 'vue-final-modal', version: '5.0.2', confirm: '5.0.2', registry }).distTag, '5.0x')
   })
 
-  it('needs confirmation for the first stable release of a package', () => {
-    assert.throws(() => planRelease({ name: '@hunterliu/scroll-lock', version: '1.0.0', registry: { distTags: {}, versions: [] } }), /confirm/)
+  it('needs confirmation for the first stable release of a package, also when npm put a prerelease on latest', () => {
+    assert.throws(() => planRelease({ name: '@final-modal/core', version: '1.0.0', registry: { distTags: {}, versions: [] } }), /confirm/)
+    const registry = { distTags: { latest: '1.0.0-beta.0', beta: '1.0.0-beta.4' }, versions: ['1.0.0-beta.0', '1.0.0-beta.4'] }
+    assert.throws(() => planRelease({ name: '@final-modal/core', version: '1.0.0', registry }), /confirm/)
+    assert.equal(planRelease({ name: '@final-modal/core', version: '1.0.0', confirm: '1.0.0', registry }).distTag, 'latest')
   })
 
-  it('names scroll-lock tags after the scoped package', () => {
-    const plan = planRelease({ name: '@hunterliu/scroll-lock', version: '0.0.10', registry: { distTags: { latest: '0.0.9' }, versions: ['0.0.9'] } })
-    assert.equal(plan.tag, '@hunterliu/scroll-lock@0.0.10')
-    assert.equal(plan.dir, 'packages/scroll-lock')
+  it('names the tags of a scoped package after it', () => {
+    const plan = planRelease({ name: '@final-modal/core', version: '1.0.0-beta.1', registry: { distTags: {}, versions: [] } })
+    assert.equal(plan.tag, '@final-modal/core@1.0.0-beta.1')
+    assert.equal(plan.dir, 'packages/core')
   })
 
   it('refuses a prerelease id that is not a word, or that is latest', () => {
@@ -84,7 +94,8 @@ describe('packageFromTag', () => {
   it('reads the package and version back from each tag format', () => {
     assert.deepEqual(packageFromTag('v5.0.0-beta.7'), { name: 'vue-final-modal', version: '5.0.0-beta.7' })
     assert.deepEqual(packageFromTag('vue-use-template@0.4.1'), { name: 'vue-use-template', version: '0.4.1' })
-    assert.deepEqual(packageFromTag('@hunterliu/scroll-lock@0.0.10'), { name: '@hunterliu/scroll-lock', version: '0.0.10' })
+    assert.deepEqual(packageFromTag('@final-modal/scroll-lock@1.0.0-beta.1'), { name: '@final-modal/scroll-lock', version: '1.0.0-beta.1' })
+    assert.deepEqual(packageFromTag('@hunterliu/scroll-lock@1.0.0-beta.1'), { name: '@hunterliu/scroll-lock', version: '1.0.0-beta.1' })
   })
 
   it('refuses a tag of no package it releases', () => {
