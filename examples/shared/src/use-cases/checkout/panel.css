@@ -1,0 +1,83 @@
+.panel {
+  display: flex;
+  justify-content: flex-end;
+  padding: .75rem;
+}
+
+.panel__overlay { background: var(--scrim); }
+
+/** Each further panel dims what is below it by a little more. */
+.panel ~ .panel > .panel__overlay { background: color-mix(in srgb, var(--scrim) 25%, transparent); }
+
+.panel__content { width: min(27rem, 100%); }
+
+/** The library moves the content: in, out, and with a finger. The card in it steps back below other panels, and nudges. */
+.panel__card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: auto;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transform-origin: left;
+  translate: calc(var(--above) * -1.625rem);
+  scale: calc(1 - var(--above) * .05);
+  transition: translate .35s var(--ease), scale .35s var(--ease);
+}
+
+.panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .875rem .875rem .5rem 1.75rem;
+
+  & h2 { font-size: 1.25rem; }
+}
+
+.panel__body {
+  flex: 1 0 8rem;
+  padding: .5rem 1.75rem 1.5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  scroll-padding-block: 1rem;
+  container-type: inline-size;
+  mask: linear-gradient(transparent, #000 .5rem);
+}
+
+/** Sideways it is the panel that moves, also from what scrolls in it. */
+.panel__card, .panel__body { touch-action: pan-y; }
+
+.panel__footer {
+  display: grid;
+  gap: .75rem;
+  padding: 1.125rem 1.75rem 1.5rem;
+  border-top: 1px solid var(--line);
+
+  & .button { white-space: normal; }
+}
+
+/** In parts of the screen, so that larger text gets the space. */
+@media (max-width: 30rem) {
+  .panel { padding: 2vw 2vw 2vw 7vw; }
+  .panel__card { translate: calc(var(--above) * -2.5vw); }
+  .panel__header { padding: .875rem 3.5vw .5rem 5vw; }
+  .panel__body { padding-inline: 5vw; }
+  .panel__footer { padding: .875rem 5vw 1.25rem; }
+}
+
+.panel-enter-active { transition: translate .35s var(--ease); }
+/** A double click on what opens a panel must not also press what comes in under the pointer. */
+.panel-enter-active > .panel__card { pointer-events: none; }
+/** Closed all at once, the topmost leaves first. */
+.panel-leave-active { transition: translate .3s var(--ease) calc(var(--above) * 45ms); }
+.panel-enter-from, .panel-leave-to { translate: calc(100% + 1rem); }
+
+.panel-overlay-enter-active, .panel-overlay-leave-active { transition: opacity .3s; }
+.panel-overlay-enter-from, .panel-overlay-leave-to { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-leave-active { transition-delay: 0s; }
+}

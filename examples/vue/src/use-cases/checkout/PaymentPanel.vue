@@ -1,0 +1,106 @@
+<script setup lang="ts">
+import type { Address, Card, Order, Payment, Shipping } from './checkout'
+import { computed, nextTick, reactive, ref, useId, useTemplateRef } from 'vue'
+import { day, money } from './checkout'
+import Panel from './Panel.vue'
+import './checkout.css'
+
+const { subtotal, address, shipping, cards, charge } = defineProps<{
+  /** In cents. */
+  subtotal: number
+  address: Address
+  shipping: Shipping[]
+  cards: Card[]
+  /** Rejects with what to tell when the card is declined. */
+  charge: (payment: Payment) => Promise<Order>
+}>()
+
+const emit = defineEmits<{
+  paid: [order: Order]
+  closed: []
+}>()
+
+const id = useId()
+const payButton = useTemplateRef('payButton')
+const alert = useTemplateRef('alert')
+
+const sendTo = reactive({ ...address })
+const speed = ref(shipping[0]!)
+const card = ref(cards[0]!)
+const total = computed(() => subtotal + speed.value.price)
+
+/** Meanwhile everything in the form is disabled, and a keyboard scrolls it by the form itself. */
+const paying = ref(false)
+const problem = ref('')
+
+async function pay() {
+  if (paying.value)
+    return
+  /** What gets disabled loses the focus, and the panel would not hear Esc any more. */
+  payButton.value!.focus()
+  paying.value = true
+  problem.value = ''
+  try {
+    emit('paid', await charge({ address: sendTo, shipping: speed.value, card: card.value, total: total.value }))
+  }
+  catch (error) {
+    problem.value = (error as Error).message
+    await nextTick()
+    alert.value!.scrollIntoView({ block: 'nearest' })
+  }
+  finally {
+    paying.value = false
+  }
+}
+</script>
+
+<template>
+  <Panel title="Payment" :busy="paying" :status="paying ? 'Paying. One moment, please.' : ''" @closed="emit('closed')">
+    <form :id class="payment" :tabindex="paying ? 0 : -1" @submit.prevent="pay">
+      <fieldset :disabled="paying">
+        <legend>Send to</legend>
+        <label class="field payment__wide"><span>Name</span><input v-model="sendTo.name" required autocomplete="name"></label>
+        <label class="field payment__wide"><span>Street</span><input v-model="sendTo.street" required autocomplete="street-address"></label>
+        <label class="field"><span>City</span><input v-model="sendTo.city" required autocomplete="address-level2"></label>
+        <label class="field"><span>Postcode</span><input v-model="sendTo.postcode" required autocomplete="postal-code" inputmode="numeric"></label>
+      </fieldset>
+
+      <fieldset :disabled="paying">
+        <legend>Shipping</legend>
+        <label v-for="option in shipping" :key="option.name" class="choice">
+          <input v-model="speed" type="radio" :name="`${id}-shipping`" :value="option">
+          <span>{{ option.name }}</span>
+          <span>{{ money(option.price) }}</span>
+          <small>By {{ day(option.arrives, 'short') }}</small>
+        </label>
+      </fieldset>
+
+      <fieldset :disabled="paying">
+        <legend>Pay with</legend>
+        <label v-for="option in cards" :key="option.ending" class="choice">
+          <input v-model="card" type="radio" :name="`${id}-card`" :value="option" @change="problem = ''">
+          <img :src="option.image" alt="">
+          <span>Test card {{ option.ending }}</span>
+          <small>{{ option.hint }}</small>
+        </label>
+        <p ref="alert" class="payment__problem" role="alert">
+          {{ problem }}
+        </p>
+      </fieldset>
+    </form>
+
+    <template #footer>
+      <button ref="payButton" type="submit" :form="id" class="button button--primary" :aria-disabled="paying">
+        <template v-if="paying">
+          <i class="payment__spinner" />Paying
+        </template>
+        <template v-else>
+          Pay {{ money(total) }}
+        </template>
+      </button>
+      <p class="payment__demo">
+        Demo: nothing is charged
+      </p>
+    </template>
+  </Panel>
+</template>
