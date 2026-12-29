@@ -379,7 +379,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   let pressed: EventTarget | null = null
 
   function onMousedown(e: MouseEvent) {
-    pressed = e.button === 0 ? e.target : null
+    /** The second click of a double one was meant for what opened the modal. */
+    pressed = e.button === 0 && e.detail < 2 ? e.target : null
     /** It would take the focus out of the modal, and Esc with it. */
     if (e.target === elements.root)
       e.preventDefault()

@@ -59,6 +59,18 @@ test.describe('a click outside the content', () => {
     await app.expectEvent('a', 'opened')
   })
 
+  test('the second click of a double click on what opened the modal does not close it', async ({ app, page }) => {
+    await app.goto()
+    const { x, y, width, height } = (await page.locator('#open-a').boundingBox())!
+    await page.mouse.click(x + width / 2, y + height / 2)
+    await app.expectEvent('a', 'opened')
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.up({ clickCount: 2 })
+    await app.expectEvent('a', 'opened')
+    await page.mouse.click(x + width / 2, y + height / 2)
+    await app.expectEvent('a', 'closed')
+  })
+
   test('a press or a release outside alone does nothing, and the focus stays inside', async ({ app, page }) => {
     await app.goto()
     await app.openByClick('a')
