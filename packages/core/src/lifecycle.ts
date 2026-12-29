@@ -493,19 +493,21 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
   const mounted = new Promise<void>(resolve => resolveMounted = resolve)
   /** Only the last open or close asked for before the render runs its hook, and none once unmounted. */
   let latest = 0
-  let shown = false
-  let hidden = false
+  let open = false
+  let away = false
 
-  function after(show: boolean) {
+  function after(next: boolean) {
     return async (done: () => void) => {
       const id = ++latest
       await mounted
       await new Promise<void>(resolve => afterRender(resolve))
       if (id !== latest)
         return
-      shown = show
+      open = next
       try {
-        await (show ? hooks.open() : hooks.close())
+        /** One that went with its page is closed, and opens once that is back. */
+        if (!away)
+          await (next ? hooks.open() : hooks.close())
       }
       finally {
         done()
@@ -519,18 +521,17 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
     /** Also shows a modal again that went with `hide()`. */
     mount() {
       resolveMounted()
-      if (!hidden)
+      if (!away)
         return
-      hidden = false
+      away = false
       const id = latest
-      afterRender(() => id === latest && hooks.open())
+      afterRender(() => id === latest && open && hooks.open())
     },
     /** For a modal that goes together with the part of the page it is in, while its elements are still there: what it opened would cover the page. */
     hide() {
-      if (!shown || hidden)
-        return
-      hidden = true
-      hooks.close()
+      if (open && !away)
+        hooks.close()
+      away = true
     },
     release(gone: boolean) {
       if (gone)
