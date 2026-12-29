@@ -1,4 +1,4 @@
-export const poster = 1.6
+export const poster = 2.2
 
 export default async function ({ page, wait, click, press, type }) {
   await wait(300)

@@ -35,14 +35,6 @@ function connect() {
   update()
 }
 
-/** Runs in the page and in the frame. The recorder gives each a pointer: only the one shows where the mouse is. */
-function sharePointer() {
-  const pointer = document.querySelector(':root > [popover]')
-  pointer.style.display = 'revert'
-  for (const type of ['pointerenter', 'pointermove'])
-    document.querySelector('iframe')?.addEventListener(type, () => pointer.hidePopover())
-}
-
 export default async function ({ page, wait, move, click }) {
   await page.evaluate((stage) => {
     document.body.innerHTML = stage
@@ -68,8 +60,6 @@ export default async function ({ page, wait, move, click }) {
   await settle()
   await site.evaluate(() => scrollTo(0, 262))
   await page.evaluate(connect)
-  await page.evaluate(sharePointer)
-  await site.evaluate(sharePointer)
 
   const start = { x: 1010, y: 470 }
   await page.mouse.move(start.x, start.y)

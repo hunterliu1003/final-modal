@@ -4,7 +4,7 @@
  */
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, unlinkSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { chromium, devices } from '@playwright/test'
@@ -16,14 +16,16 @@ const { default: play, phone, poster } = await import(`./stories/${slug}.mjs`)
 const FRAME = 1000 / 60
 const size = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }
 
-/** Runs in the page: the pointer that a recording does not have, and the animations that follow the time of the clip. */
-function prepare(phone) {
+/** Runs in the page, and in each frame of it: the pointer that a recording does not have, and the animations that follow the time of the clip. */
+function prepare() {
   const seen = new WeakSet()
   window.stepAnimations = (ms) => {
     for (const animation of document.getAnimations()) {
       if (!seen.has(animation)) {
         seen.add(animation)
         animation.pause()
+        /** Until here it went by the time of the machine. */
+        animation.currentTime = 0
       }
       const next = Number(animation.currentTime ?? 0) + ms
       if (next >= animation.effect.getComputedTiming().endTime)
@@ -34,22 +36,27 @@ function prepare(phone) {
   }
 
   addEventListener('DOMContentLoaded', () => {
+    /** On a screen as narrow as this, it is a finger. */
+    const phone = innerWidth < 500
     const pointer = document.createElement('div')
     pointer.setAttribute('popover', 'manual')
-    pointer.style.cssText = `all: initial; position: fixed; inset: 0 auto auto 0; width: 28px; height: 28px; pointer-events: none; translate: -99px; ${phone
+    pointer.style.cssText = `all: initial; display: revert; position: fixed; inset: 0 auto auto 0; width: 28px; height: 28px; pointer-events: none; translate: -99px; ${phone
       ? 'border-radius: 50%; margin: -14px; background: rgb(128 128 128 / .35); box-shadow: 0 0 0 1.5px rgb(255 255 255 / .8), 0 1px 6px rgb(0 0 0 / .4); opacity: 0;'
       : `background: url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><path d="M5 3l16.5 10.2-7.3 1.5-4 6.6z" fill="#111" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>')}") 0 0 / contain;`}`
     document.documentElement.append(pointer)
     const follow = (event) => {
-      /** Shown again, it is on top of whatever the page has put into the top layer since. */
       pointer.hidePopover()
+      /** That has one of its own. */
+      if (event.target instanceof HTMLIFrameElement)
+        return
+      /** Shown again, it is on top of whatever the page has put into the top layer since. */
       pointer.showPopover()
       pointer.style.translate = `${event.clientX - (phone ? 0 : 5)}px ${event.clientY - (phone ? 0 : 3)}px`
       pointer.style.scale = event.buttons ? '.86' : '1'
       if (phone)
         pointer.style.opacity = event.buttons ? '1' : '0'
     }
-    for (const type of ['pointermove', 'pointerdown', 'pointerup'])
+    for (const type of ['pointerover', 'pointermove', 'pointerdown', 'pointerup'])
       addEventListener(type, follow, true)
     document.documentElement.addEventListener('pointerleave', () => pointer.hidePopover())
   })
@@ -64,7 +71,7 @@ async function record(browser, theme) {
     colorScheme: theme,
   })
   const page = await context.newPage()
-  await page.addInitScript(prepare, !!phone)
+  await page.addInitScript(prepare)
   await page.clock.install({ time: new Date('2026-06-12T10:30:00') })
   await page.goto(`${baseURL}/?example=${slug}`, { waitUntil: 'networkidle' })
   await page.clock.pauseAt(new Date('2026-06-12T10:31:00'))
@@ -75,16 +82,26 @@ async function record(browser, theme) {
   const file = path.join(folder, `${slug}-${theme}`)
   const encoder = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '60', '-i', '-', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '25', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${file}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] })
 
+  /** On a busy machine a picture can lack what is not painted yet: it is complete once the next one is the same. */
+  async function shoot(tries = 6, last) {
+    const shot = await page.screenshot({ type: 'jpeg', quality: 95 })
+    if (!tries || last?.equals(shot))
+      return shot
+    await page.waitForTimeout(30)
+    return shoot(tries - 1, shot)
+  }
+
   let time = 0
   async function frame() {
     await page.clock.runFor(FRAME)
     await stepAnimations(FRAME)
-    if (!encoder.stdin.write(await page.screenshot({ type: 'jpeg', quality: 95 })))
+    if (!encoder.stdin.write(await shoot()))
       await once(encoder.stdin, 'drain')
     time += FRAME
   }
 
   const at = { x: size.width * 0.62, y: size.height * 0.72 }
+  await page.mouse.move(at.x, at.y)
   const stage = {
     page,
     async wait(ms) {
@@ -136,9 +153,8 @@ async function record(browser, theme) {
   encoder.stdin.end()
   await once(encoder, 'close')
   await context.close()
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(poster), '-i', `${file}.mp4`, '-frames:v', '1', `${file}.png`])
-  execFileSync('cwebp', ['-quiet', '-q', '84', `${file}.png`, '-o', `${file}.webp`])
-  unlinkSync(`${file}.png`)
+  const picture = execFileSync('ffmpeg', ['-v', 'error', '-ss', String(poster), '-i', `${file}.mp4`, '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', '-'], { maxBuffer: 1e8 })
+  execFileSync('cwebp', ['-quiet', '-q', '84', '-o', `${file}.webp`, '--', '-'], { input: picture })
   process.stdout.write(`${file}.mp4 ${(time / 1000).toFixed(1)}s\n`)
 }
 
