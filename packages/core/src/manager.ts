@@ -7,7 +7,6 @@ import { trackPresses } from './focus'
 import { createModalHandle } from './handle'
 import { createStack, getPage } from './page'
 import { createStore } from './store'
-import { warnWithoutContainer } from './utils'
 
 /** A modal of the app, as whoever did not render it sees it. */
 export interface ModalInstance {
@@ -66,9 +65,9 @@ export interface ModalsConfig {
   shared?: boolean
 }
 
+export function createModals<Content>({ server = false, shared = false }: ModalsConfig = {}): Modals<Content> {
   if (!server)
     trackPresses()
-export function createModals<Content>({ server = false, shared = false }: ModalsConfig = {}): Modals<Content> {
   const store = createStore<ModalsState<Content>>({ opened: [], entries: [], container: undefined })
   const modals: ModalInstance[] = []
   const containers: object[] = []
@@ -116,8 +115,6 @@ export function createModals<Content>({ server = false, shared = false }: Modals
           const { entries } = store.get()
           if (!entries.includes(entry))
             store.set({ entries: [...entries, entry] })
-          if (!server)
-            warnWithoutContainer(() => containers.length > 0)
           return true
         },
         detach: () => store.set({ entries: without(store.get().entries, entry) }),

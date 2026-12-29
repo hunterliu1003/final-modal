@@ -72,6 +72,15 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
       detach()
   }
 
+  /** What renders it may still mount, so this can only tell. */
+  function warnUnlessRendered() {
+    setTimeout(() => {
+      const { open, status } = store.get()
+      if (open && status === 'closed')
+        console.warn('[Final Modal] A modal opened from code does not show up: no ModalsContainer renders it, or its component does not contain a modal.')
+    }, 1000)
+  }
+
   return {
     get: store.get,
     subscribe: store.subscribe,
@@ -88,7 +97,9 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
         attached.then(shown => shown || store.set({ open: false }))
       else if (!attached)
         store.set({ open: false })
-      if (server && store.get().open)
+      if (!server)
+        warnUnlessRendered()
+      else if (store.get().open)
         store.set({ status: 'opened' })
     },
 
@@ -114,6 +125,7 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
         return 'opened'
       }
 
+      warnUnlessRendered()
       settleOpen('toggled-again')
       return joinOpen()
     },
