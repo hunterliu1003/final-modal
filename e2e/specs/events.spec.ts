@@ -18,7 +18,7 @@ test.describe('events and results', () => {
 
     const samples = await page.evaluate(() => fixture.samples)
     const [beforeOpen, opened, beforeClose, closed] = samples
-    expect(beforeOpen).toMatchObject({ rootConnected: false, bodyOverflow: 'visible' })
+    expect(beforeOpen).toMatchObject({ ...(app.platform.inPlace ? { contentShown: false } : { rootConnected: false }), bodyOverflow: 'visible' })
     expect(opened).toMatchObject({ contentShown: true, transitioning: false, bodyOverflow: 'hidden', zIndex: '1000' })
     expect(beforeClose).toMatchObject({ contentShown: true, bodyOverflow: 'hidden' })
     expect(closed).toMatchObject({ rootConnected: true, contentShown: false, bodyOverflow: 'visible' })
@@ -289,7 +289,7 @@ test.describe('events and results', () => {
       fixture.setShow('a', false)
     })
     await app.expectFocus('open-a')
-    await expect(page.locator('.vfm')).toHaveCount(0)
+    await expect(page.locator(app.platform.inPlace ? '.vfm:visible' : '.vfm')).toHaveCount(0)
     await app.expectLocked(false)
   })
 
@@ -439,6 +439,7 @@ test.describe('events and results', () => {
   })
 
   test('opened from code: one that starts open shows with its container, and open() joins it', async ({ app, page }) => {
+    test.skip(!!app.platform.needsNoContainer, 'There is no container to wait for.')
     app.allow(/no ModalsContainer/)
     await app.goto({ h: { defaultOpen: true }, k: { defaultOpen: true }, containers: 0 })
     expect(await page.evaluate(() => {
@@ -453,6 +454,7 @@ test.describe('events and results', () => {
   })
 
   test('opened from code: one that starts open never shows when it is closed before it could', async ({ app, page }) => {
+    test.skip(!!app.platform.needsNoContainer, 'There is no container to wait for.')
     app.allow(/no ModalsContainer/)
     await app.goto({ h: { defaultOpen: true }, containers: 0 })
     expect(await page.evaluate(() => {

@@ -343,7 +343,10 @@ test.describe('focus of modals on top of each other', () => {
   test('closing the lowest one first leaves the focus in the top one, and later it skips the closed one', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'slow' } })
     await app.openByClick('a', 'b', 'c')
-    const zIndexes = () => page.evaluate(() => ['a', 'b', 'c'].map(name => document.getElementById(name)?.style.zIndex))
+    const zIndexes = () => page.evaluate(() => ['a', 'b', 'c'].map((name) => {
+      const root = document.getElementById(name)
+      return root?.checkVisibility() ? getComputedStyle(root).zIndex : undefined
+    }))
     const lockCount = () => page.evaluate(() => fixture.lockCount('body'))
     await page.evaluate(() => void fixture.close('a'))
     expect(await zIndexes()).toEqual(['1000', '1002', '1004'])
