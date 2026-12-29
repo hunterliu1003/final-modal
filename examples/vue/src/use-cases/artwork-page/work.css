@@ -88,17 +88,14 @@
 
 .work__place { min-width: 3.75rem; font-size: .9375rem; text-align: center; }
 
-/** The theme only shortens animations for people who prefer less motion: their first frame would still show, and the picture would blink. */
-@media (prefers-reduced-motion: no-preference) {
-  /** Only once the visitor has paged: the first view may come from the server, and stands still. */
-  .work[data-direction] {
-    --from: 2.5rem;
-    transition: background .3s;
+/** Only once the visitor has paged: the first view may come from the server, and stands still. */
+.work[data-direction] {
+  --from: 2.5rem;
+  transition: background .3s;
 
-    &[data-direction='previous'] { --from: -2.5rem; }
-    & .work__picture { animation: work-turn .32s var(--ease); }
-    & .work__label > * { animation: work-fade .32s var(--ease); }
-  }
+  &[data-direction='previous'] { --from: -2.5rem; }
+  & .work__picture { animation: work-turn .32s var(--ease); }
+  & .work__label > * { animation: work-fade .32s var(--ease); }
 }
 
 @keyframes work-turn { from { opacity: 0; translate: var(--from); } }

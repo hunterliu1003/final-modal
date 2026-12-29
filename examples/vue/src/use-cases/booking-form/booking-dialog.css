@@ -138,9 +138,7 @@
 }
 
 /** Comes out of the line below. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-place='after'] > .ticket { translate: 0 8rem; rotate: 5deg; }
-}
+[data-place='after'] > .ticket { translate: 0 8rem; rotate: 5deg; }
 
 .ticket__paper {
   --notch: .5rem;
