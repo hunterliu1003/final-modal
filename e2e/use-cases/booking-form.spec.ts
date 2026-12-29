@@ -82,6 +82,7 @@ test('books with the keyboard alone', { tag: '@desktop' }, async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(booking(page)).toBeHidden()
   await expect(page.getByRole('button', { name: 'Book tickets' })).toBeFocused()
+  await expect(page.getByText('We expect you on Saturday, June 13 at 13:00.')).toBeVisible()
 })
 
 test('takes a double tap for one', { tag: '@phone' }, async ({ page }) => {

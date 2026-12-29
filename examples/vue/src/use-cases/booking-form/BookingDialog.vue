@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Artwork } from '../../art'
-import type { Field, Rate, VisitDay } from './booking'
+import type { Booking, Field, Rate, VisitDay } from './booking'
 import { useModal } from '@final-modal/vue'
 import { computed, reactive, ref, useId } from 'vue'
 import { countTickets, formatDay, formatPeople, formatTickets, formatTotal, isStarted, newBooking, problems } from './booking'
@@ -18,6 +18,7 @@ const { days, rates, work } = defineProps<{
   work: Artwork
 }>()
 
+const emit = defineEmits<{ booked: [booking: Booking] }>()
 const open = defineModel<boolean>()
 /** Whether there is a booking to go on with: otherwise it starts over each time it opens. */
 const kept = defineModel<boolean>('kept', { required: true })
@@ -54,6 +55,8 @@ function next() {
   }
   step.value = target
   reviewed.value ||= target === REVIEW
+  if (booked.value)
+    emit('booked', { ...booking })
 }
 
 function start() {

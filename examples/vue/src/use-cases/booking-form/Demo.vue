@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { Booking } from './booking'
 import { useModal } from '@final-modal/vue'
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { artImage } from '../../art'
-import { formatPrice } from './booking'
+import { formatDay, formatPrice } from './booking'
 import BookingDialog from './BookingDialog.vue'
 import { directions, formatOpening, openingOn, openings, rates, visitDays, work } from './demo'
 import './demo.css'
@@ -11,6 +12,7 @@ const now = ref(new Date())
 const today = computed(() => openingOn(now.value))
 
 const kept = ref(false)
+const visit = shallowRef<Booking>()
 const booking = useModal({
   component: BookingDialog,
   /** What was entered stays while it is closed. */
@@ -21,6 +23,7 @@ const booking = useModal({
     work,
     kept,
     'onUpdate:kept': (value: boolean) => kept.value = value,
+    'onBooked': (booked: Booking) => visit.value = booked,
   },
 })
 /** Kept alive, it does not go away with this page. */
@@ -52,7 +55,7 @@ function book() {
       <div class="visit__body">
         <section class="visit__intro">
           <h1>Plan your visit</h1>
-          <p>Come in at the time you pick, and stay until we close.</p>
+          <p>{{ visit ? `We expect you on ${formatDay(visit.day)} at ${visit.time}.` : 'Come in at the time you pick, and stay until we close.' }}</p>
           <button type="button" class="button button--primary" @click="book">
             {{ kept ? 'Continue booking' : 'Book tickets' }}
           </button>
