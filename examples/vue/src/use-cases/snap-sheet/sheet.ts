@@ -79,8 +79,8 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
     highest = 0
     heights = stops.map(({ height }) => {
       const pixels = height === 'header' ? header.offsetHeight + margin : height > 1 ? height : height * dialog.clientHeight
-      /** With large text, the header alone can be higher than the next stop. */
-      highest = Math.max(highest, pixels)
+      /** With large text, the header alone can be higher than the next stop, or than the screen. */
+      highest = Math.min(Math.max(highest, pixels), dialog.clientHeight)
       return highest
     })
     spans = panel.offsetWidth === dialog.clientWidth
