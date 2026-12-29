@@ -4,9 +4,9 @@ import { VueFinalModal } from '@final-modal/vue'
 import CommandList from './CommandList.vue'
 import './command-palette.css'
 
-const { groups, placeholder = 'Search or run a command' } = defineProps<{
+defineProps<{
   groups: CommandGroup[]
-  placeholder?: string
+  placeholder: string
 }>()
 
 const emit = defineEmits<{ run: [command: Command] }>()

@@ -57,7 +57,7 @@ async function submit() {
         <span>Email</span>
         <input ref="emailField" v-model="email" type="email" required autocomplete="username" :aria-invalid="!!error" :aria-describedby="`${id}-error`">
       </label>
-      <p v-if="error" :id="`${id}-error`" class="sign-in__error" role="alert">
+      <p v-if="error" :id="`${id}-error`" class="hint" role="alert">
         {{ error }}
       </p>
       <label class="field">

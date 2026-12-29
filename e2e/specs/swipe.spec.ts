@@ -215,6 +215,52 @@ test.describe('swipe to close', () => {
     await expectSpringsBack(app)
   })
 
+  test('from right to left, a list that scrolls sideways goes first, until it is at its end', async ({ app, page }) => {
+    await app.goto({ content: { a: 'list' }, a: { swipeToClose: 'right' } })
+    const dragWithListAt = async (position: number) => {
+      await app.open('a')
+      await page.locator('#a-list').evaluate((list: HTMLElement, position) => {
+        list.dir = 'rtl'
+        list.style.display = 'flex'
+        list.scrollLeft = position
+      }, position)
+      await drag(page, 120, 0, [450, 300])
+    }
+    await dragWithListAt(-5000)
+    await expectOffset(app, 120, 0)
+    await page.mouse.up()
+    await app.expectEvent('a', 'closed')
+
+    await dragWithListAt(0)
+    await expectOffset(app, 0, 0)
+    await expectSpringsBack(app)
+  })
+
+  test('text that is cut off is nothing that scrolls', async ({ app, page }) => {
+    await app.goto({ content: { a: 'text' }, a: { swipeToClose: 'left' } })
+    await app.open('a')
+    await page.locator('#a-text').evaluate((text) => {
+      text.style.cssText = 'overflow: hidden; white-space: nowrap; text-overflow: ellipsis; user-select: none; -webkit-user-select: none'
+    })
+    const text = (await page.locator('#a-text').boundingBox())!
+    await drag(page, -120, 0, [text.x + 150, text.y + 10])
+    await expectOffset(app, -120, 0)
+    await page.mouse.up()
+    await app.expectEvent('a', 'closed')
+  })
+
+  test('a drag in a dialog that is in the content does not swipe the modal around it', async ({ app, page }) => {
+    await app.goto({ dialogInside: true, content: { d: 'list' }, a: { swipeToClose: 'down' } })
+    await app.open('a')
+    await app.open('d')
+    const list = (await page.locator('#d-list').boundingBox())!
+    await drag(page, 0, 120, [list.x + 10, list.y + 10])
+    await expectOffset(app, 0, 0)
+    await page.mouse.up()
+    await app.expectEvent('d', 'opened')
+    await app.expectEvent('a', 'opened')
+  })
+
   test('selecting text in the modal does not swipe it', async ({ app, page }) => {
     await app.goto({ content: { a: 'text' }, a: { swipeToClose: 'down' } })
     await app.open('a')
@@ -224,6 +270,16 @@ test.describe('swipe to close', () => {
     expect(await page.evaluate(() => String(getSelection()))).not.toBe('')
     await expectOffset(app, 0, 0)
     await expectSpringsBack(app)
+  })
+
+  test('pressed beside the text, the mouse swipes and selects nothing', async ({ app, page }) => {
+    await app.goto({ content: { a: 'text' }, a: { swipeToClose: 'down', contentStyle: { alignSelf: 'flex-end' } } })
+    await app.open('a')
+    await drag(page, 0, 120, [420, 690])
+    expect(await page.evaluate(() => String(getSelection()))).toBe('')
+    await expectOffset(app, 0, 120)
+    await page.mouse.up()
+    await app.expectEvent('a', 'closed')
   })
 
   test('released outside the content it closes too, leaves from there, and is back in its place the next time', async ({ app, page }) => {
@@ -341,6 +397,26 @@ test.describe('swipe to close with a finger', () => {
     await expectOffset(app, 0, 0)
     await send('touchEnd')
     await app.expectEvent('a', 'opened')
+  })
+
+  test('a finger that swipes from a button does not press it: the modal opened next gives the focus back to what has it', async ({ app, page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium lets a test touch the screen.')
+    await app.goto({ a: { swipeToClose: 'down' } })
+    await app.open('a')
+    await page.focus('#a-input')
+    await page.evaluate(() => fixture.stopNext('a', 'close'))
+    const { x, y } = (await page.locator('#a-close').boundingBox())!
+    const devtools = await page.context().newCDPSession(page)
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...touchPoints: { x: number, y: number }[]) => devtools.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await send('touchStart', { x: x + 20, y: y + 12 })
+    for (const step of [20, 60, 120])
+      await send('touchMove', { x: x + 20, y: y + 12 + step })
+    await expectOffset(app, 0, 120)
+    await send('touchEnd')
+    await expectOffset(app, 0, 0)
+    await app.open('b')
+    await app.close('b')
+    await app.expectFocus('a-input')
   })
 
   test('a second finger ends it', async ({ app }) => {

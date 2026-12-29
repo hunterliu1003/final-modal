@@ -15,6 +15,7 @@
     "*.ts",
     "astro",
     "shared",
-    "specs"
+    "specs",
+    "use-cases"
   ]
 }

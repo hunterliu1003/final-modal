@@ -17,7 +17,7 @@ export const products: Product[] = [
   print('harvesters', 'The Harvesters', 'oak', '50 × 40 cm', 6400),
 ]
 
-export const address: Address = { name: 'June Alder', street: '24 Linden Street', city: 'Portland, OR', postcode: '97209' }
+export const address: Address = { name: 'June Alder', street: '24 Linden Street', city: 'Dublin', postcode: 'D02 F4E2' }
 
 function inDays(days: number) {
   const date = new Date()

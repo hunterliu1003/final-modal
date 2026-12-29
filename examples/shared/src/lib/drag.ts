@@ -16,7 +16,8 @@ export interface DragOptions {
   end: (drag: Drag, cancelled: boolean) => void
 }
 
-const SLOP = 4
+/** A press that moves no further is a click. A finger is less steady, and a modal tells a swipe at the same distance. */
+const slopOf = ({ pointerType }: PointerEvent) => pointerType === 'mouse' ? 4 : 9
 /** The speed on release is that of the last moments: a pointer that stopped before it was lifted has none. */
 const RECENT = 80
 
@@ -51,7 +52,7 @@ export function onDrag(element: HTMLElement, { start, move, end }: DragOptions) 
         return
       const next = drag(event)
       if (!dragging) {
-        if (Math.hypot(next.x, next.y) < SLOP)
+        if (Math.max(Math.abs(next.x), Math.abs(next.y)) <= slopOf(down))
           return
         if (start?.(next) === false) {
           release!()

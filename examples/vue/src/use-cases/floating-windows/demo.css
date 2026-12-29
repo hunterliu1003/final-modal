@@ -53,6 +53,9 @@
   .plan__wall--dragging & { transition: none; }
 }
 
+/** Also where the system picks the colors: here they are what one looks at, and what one sets. */
+.plan__wall, .light input[type='range'], .light__paints label { forced-color-adjust: none; }
+
 /** An elevation to scale. The wall has 560 cm that fill the screen, or scroll sideways where the works would get too small. */
 .plan__wall {
   --cm: clamp(100cqh / 390, 100cqw / 560, 100cqh / 242);
@@ -245,7 +248,7 @@
   box-shadow: var(--shadow);
 
   & .button { background: none; color: var(--muted); }
-  & .button:hover { background: var(--hover); }
+  @media (hover: hover) { & .button:hover { background: var(--hover); } }
   & .button[aria-pressed='true'] { background: var(--line); color: var(--ink); }
 
   /** Large text on a small screen. */

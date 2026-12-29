@@ -11,8 +11,6 @@
   margin: auto;
   padding: 1.5rem;
   overflow: auto;
-  /** Its edge in the high contrast mode of a system, which has no shadows. */
-  border: 1px solid transparent;
   border-radius: 1.25rem;
   background: var(--surface);
   box-shadow: var(--shadow);
@@ -56,7 +54,6 @@
   justify-content: space-between;
   gap: .5rem;
 
-  & .button { white-space: normal; }
   @media (width < 30rem) { & .button { flex: auto; } }
 }
 

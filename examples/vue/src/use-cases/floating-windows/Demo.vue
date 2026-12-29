@@ -2,9 +2,9 @@
 import type { HungWork } from './demo'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { artImage, artwork } from '../../art'
+import { arrowStep } from '../../lib/arrow-step'
 import { onDrag } from '../../lib/drag'
 import { describePlace, gapsBeside, hanging, heightNear, kelvin, onWall, paints, scaleOf, showWork, tools, windows } from './demo'
-import { arrowStep } from './floating-window'
 import FloatingWindow from './FloatingWindow.vue'
 import './demo.css'
 
@@ -71,7 +71,7 @@ function onKeydown(event: KeyboardEvent, slug: string) {
     return
   event.preventDefault()
   selected.value = slug
-  move(work.value.x + step[0], work.value.y - step[1])
+  move(work.value.x + step.x, work.value.y - step.y)
   showWork(wall.value!, work.value)
 }
 

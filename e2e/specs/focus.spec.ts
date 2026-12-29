@@ -1,3 +1,4 @@
+import type { Props } from '../shared/fixture'
 import type { App } from '../support'
 import { expect, test } from '../support'
 
@@ -90,6 +91,27 @@ test.describe('focus while a modal is open', () => {
     await app.expectFocus('a-open-b')
   })
 
+  test('while it is open, a modal can take the keyboard from the page behind, and give it back', async ({ app, page }) => {
+    const beside: Props = { background: 'interactive', focusTrap: false }
+    await app.goto({ a: beside })
+    await page.click('#open-a')
+    await app.expectEvent('a', 'opened')
+    await page.focus('#page-input')
+    await app.setProps('a', { background: 'non-interactive', focusTrap: {} })
+    await app.expectFocus('content of a')
+    await page.focus('#page-input')
+    await app.expectFocus('content of a')
+    await app.setProps('a', beside)
+    await page.focus('#page-input')
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => !!document.activeElement!.closest('#a'))).toBe(false)
+
+    await page.focus('#a-input')
+    await app.setProps('a', { focusTrap: {} })
+    await closeWithEsc(app, 'a')
+    await app.expectFocus('open-a')
+  })
+
   test('focusTrap: false leaves the focus alone', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'vfm-fade', focusTrap: false } })
     await page.press('#open-a', 'Enter')
@@ -127,6 +149,17 @@ test.describe('focus after a modal has closed', () => {
       if (field === 'page-input')
         await app.open('a')
     }
+  })
+
+  test('a field that got disabled meanwhile leaves the focus to the content of its modal', async ({ app, page }) => {
+    await app.goto()
+    await app.open('a')
+    await page.focus('#a-input')
+    await app.open('b')
+    await app.expectFocus('content of b')
+    await page.locator('#a-input').evaluate((input: HTMLInputElement) => input.disabled = true)
+    await page.keyboard.press('Escape')
+    await app.expectFocus('content of a')
   })
 
   test('the focus goes back to where it was in the modal below, without a detour', async ({ app, page }) => {
@@ -171,6 +204,59 @@ test.describe('focus after a modal has closed', () => {
       await app.expectEvent('a', 'closed')
       await app.expectFocus(opener)
     }
+  })
+
+  test('modals kept mounted that take turns, as the steps of a wizard do, give it back to what opened the first one', async ({ app, page }) => {
+    await app.goto({ a: { keepMounted: true }, b: { keepMounted: true } })
+    await app.openByClick('a')
+    for (const [button, from, to, focused] of [['a-open-b', 'a', 'b', 'content of b'], ['b-input', 'b', 'a', 'a-open-b']] as const) {
+      await page.locator(`#${button}`).evaluate((button, [from, to]) => button.addEventListener('click', () => {
+        fixture.setShow(from, false)
+        fixture.setShow(to, true)
+      }), [from, to] as const)
+      await page.click(`#${button}`)
+      await app.expectEvent(from, 'closed')
+      await app.expectFocus(focused)
+    }
+    await page.keyboard.press('Escape')
+    await app.expectEvent('a', 'closed')
+    await app.expectFocus('open-a')
+  })
+
+  test('modals that replace each other in the page, as the steps of a wizard can, give it back to what opened the first one', async ({ app, page }) => {
+    await app.goto()
+    await page.evaluate(() => fixture.mount('b', false))
+    await page.evaluate(() => fixture.setShow('b', true))
+    await app.openByClick('a')
+    for (const [from, to] of [['a', 'b'], ['b', 'a']] as const) {
+      await page.locator(`#${from}-input`).evaluate((input, [from, to]) => input.addEventListener('keydown', () => {
+        fixture.mount(from, false)
+        fixture.mount(to, true)
+      }), [from, to] as const)
+      await page.focus(`#${from}-input`)
+      await page.keyboard.press('ArrowDown')
+      await app.expectFocus(`content of ${to}`)
+    }
+    await page.keyboard.press('Escape')
+    await app.expectEvent('a', 'closed')
+    await app.expectFocus('open-a')
+  })
+
+  test('content that focuses itself gives it back, also before the modal has trapped the focus', async ({ app, page }) => {
+    await app.goto({ content: { a: 'focus-on-mount' } })
+    await page.focus('#open-a')
+    await page.evaluate(async () => {
+      const { requestAnimationFrame } = window
+      /** As on a page that is busy: the trap starts in a frame. */
+      window.requestAnimationFrame = () => 0
+      fixture.setShow('a', true)
+      while (document.activeElement?.id !== 'a-input')
+        await new Promise(resolve => setTimeout(resolve))
+      fixture.setShow('a', false)
+      window.requestAnimationFrame = requestAnimationFrame
+    })
+    await app.expectEvent('a', 'closed')
+    await app.expectFocus('open-a')
   })
 
   test('the focus ends on the body without an opener, or with one that is hidden or gone', async ({ app, page }) => {

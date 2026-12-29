@@ -4,7 +4,8 @@
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 
-.responsive-modal__overlay { background: var(--scrim); }
+/** It fades with the finger that swipes the sheet away. */
+.responsive-modal__overlay { background: var(--scrim); opacity: calc(1 - var(--vfm-swipe-progress, 0)); }
 
 .responsive-modal__content {
   display: flex;
@@ -12,10 +13,6 @@
   max-height: 100%;
   overflow: clip;
   background: var(--surface);
-  /** Its edge in the high contrast mode of a system, which has no shadows. */
-  outline: 1px solid transparent;
-  /** For the way back of a swipe that did not close it. */
-  transition-timing-function: var(--ease);
 
   /** Clear of the home indicator. */
   & > :last-child { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
@@ -50,7 +47,7 @@
 }
 
 /** The part that scrolls has the focus first, for the arrow keys. The ring for it goes around the whole modal. */
-.responsive-modal__content:is(:focus-visible, :has(> .responsive-modal__body:focus-visible)) {
+.responsive-modal__content:has(> .responsive-modal__body:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
@@ -119,9 +116,6 @@
 .responsive-modal-dialog-enter-from { opacity: 0; scale: .95; }
 .responsive-modal-dialog-leave-to { opacity: 0; scale: .98; }
 
-.responsive-modal-sheet-enter-active { transition: translate .35s var(--ease), transform 0s var(--ease); }
-/** At about the speed of the finger that swiped it away. */
-.responsive-modal-sheet-leave-active { transition: translate .25s cubic-bezier(.3, .2, .7, .8); }
+.responsive-modal-sheet-enter-active { transition: translate .35s var(--ease); }
+.responsive-modal-sheet-leave-active { transition: translate .25s var(--ease-leave); }
 .responsive-modal-sheet-enter-from, .responsive-modal-sheet-leave-to { translate: 0 100%; }
-/** A swipe moves the sheet with `transform`. Opened again before it is gone, it comes back from there too, and yet follows a finger at once. */
-.responsive-modal-sheet-enter-from { transition-duration: .35s; }

@@ -52,7 +52,7 @@
     border-radius: 1.25rem 1.25rem 0 0;
 
     &.work-modal-enter-active { transition: translate .35s var(--ease); }
-    &.work-modal-leave-active { transition: translate .22s ease-in; }
+    &.work-modal-leave-active { transition: translate .25s var(--ease-leave); }
     &.work-modal-enter-from, &.work-modal-leave-to { opacity: 1; scale: none; translate: 0 100%; }
   }
 }

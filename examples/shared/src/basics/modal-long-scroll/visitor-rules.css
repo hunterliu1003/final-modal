@@ -12,8 +12,6 @@
   max-height: 100%;
   margin: auto;
   overflow: hidden;
-  /** Its edge in the high contrast mode of a system, which has no shadows. */
-  border: 1px solid transparent;
   border-radius: 1.25rem;
   background: var(--surface);
   box-shadow: var(--shadow);

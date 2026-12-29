@@ -12,7 +12,6 @@
   inset: 0;
   overflow: clip;
   background: light-dark(var(--ink), var(--page));
-  -webkit-tap-highlight-color: var(--hover);
 }
 
 .museum__page {

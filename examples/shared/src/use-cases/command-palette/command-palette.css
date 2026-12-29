@@ -86,7 +86,8 @@
   cursor: pointer;
   scroll-margin: .5rem;
 
-  &[aria-selected='true'] { background: var(--hover); }
+  /** The outline shows where the system picks the colors, and leaves out the background. */
+  &[aria-selected='true'] { outline: 2px solid transparent; background: var(--hover); }
 
   & > .icon { width: 2.25rem; height: 1.25rem; color: var(--muted); }
 

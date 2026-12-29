@@ -34,8 +34,8 @@ export interface Order extends Payment {
   lines: readonly BagLine[]
 }
 
-const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const euros = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' })
 
-export const money = (cents: number) => dollars.format(cents / 100)
+export const money = (cents: number) => euros.format(cents / 100)
 export const day = (date: Date, length: 'short' | 'long') => date.toLocaleDateString('en-US', { weekday: length, month: length, day: 'numeric' })
 export const items = (count: number) => `${count} ${count === 1 ? 'item' : 'items'}`

@@ -2,8 +2,6 @@
   width: 28rem;
   max-width: calc(100% - 2rem);
   padding: 1.5rem;
-  /** Its edge in the high contrast mode of a system, which has no shadows. */
-  border: 1px solid transparent;
   border-radius: 1.25rem;
   background: var(--surface);
   color: inherit;
@@ -36,6 +34,4 @@
   flex-wrap: wrap;
   justify-content: end;
   gap: .5rem;
-
-  & .button { white-space: normal; }
 }

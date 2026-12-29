@@ -1,18 +1,6 @@
-/** Says what a field is for, or what is wrong with it: in the same place, so nothing moves. */
-.hint {
-  margin-top: .375rem;
-  color: var(--muted);
-  font-size: .9375rem;
-
-  [aria-invalid='true'] &, :has(> [aria-invalid='true']) + & { color: var(--danger); }
-}
-
-.steps__panel .field {
-  margin-top: 1rem;
-
-  /** Not `:user-invalid`: for the browser, an address is wrong until it is complete. */
-  & [aria-invalid] { border-color: var(--line); }
-  & [aria-invalid='true'] { border-color: var(--danger); }
+.steps__panel {
+  & .field { margin-top: 1rem; }
+  & .hint { margin-top: .375rem; }
 }
 
 .visit-time {
@@ -56,13 +44,13 @@
   &:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
   &:has(:disabled) { background: none; color: var(--muted); cursor: not-allowed; }
 
-  /** As large as the option, for a finger that explores the screen, but it leaves the press to the label: a swipe cannot start on an input. */
+  /** As large as the option, for a finger that explores the screen. */
   & input {
     position: absolute;
     inset: 0;
     margin: 0;
     opacity: 0;
-    pointer-events: none;
+    cursor: inherit;
   }
 }
 
@@ -150,9 +138,7 @@
 }
 
 /** Comes out of the line below. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-place='after'] > .ticket { translate: 0 8rem; rotate: 5deg; }
-}
+[data-place='after'] > .ticket { translate: 0 8rem; rotate: 5deg; }
 
 .ticket__paper {
   --notch: .5rem;
@@ -230,7 +216,6 @@
 
   & h2 { font-size: 1.1875rem; }
   & p { margin-bottom: .75rem; font-size: .9375rem; text-wrap: balance; }
-  & .button { white-space: normal; }
 }
 
 .keep__discard { background: none; color: var(--danger); }

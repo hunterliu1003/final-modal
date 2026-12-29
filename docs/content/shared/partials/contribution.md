@@ -15,8 +15,12 @@ pnpm install
 # Run the docs of one framework: http://localhost:3000/
 FM_SITE=react pnpm dev:docs
 
-# Run the Storybook of one framework, or of all of them without its name
+# Run the Storybook of one framework, or of all of them without its name: http://localhost:6006/
+# With `--host 0.0.0.0`, a phone can open it as well
 pnpm storybook react
+
+# Check that every story opens
+pnpm test:storybook
 
 # Run the behavior tests of one platform
 PLATFORM=react pnpm --filter e2e test

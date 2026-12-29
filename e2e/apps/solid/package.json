@@ -1,0 +1,15 @@
+{
+  "name": "e2e-solid",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@final-modal/scroll-lock": "workspace:^",
+    "@final-modal/solid": "workspace:^",
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "vite": "^8.3.2"
+  }
+}

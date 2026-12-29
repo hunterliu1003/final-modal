@@ -11,3 +11,5 @@ node_modules
 .nuxt
 .astro
 .output
+.angular
+.svelte-kit

@@ -1,4 +1,5 @@
 export const poster = 2.4
+export const start = { x: 1010, y: 470 }
 
 /** The address and the buttons of the browser are half of the story, and a recording has neither. */
 const stage = `
@@ -35,15 +36,7 @@ function connect() {
   update()
 }
 
-/** Runs in the page and in the frame. The recorder gives each a pointer: only the one shows where the mouse is. */
-function sharePointer() {
-  const pointer = document.querySelector(':root > [popover]')
-  pointer.style.display = 'revert'
-  for (const type of ['pointerenter', 'pointermove'])
-    document.querySelector('iframe')?.addEventListener(type, () => pointer.hidePopover())
-}
-
-export default async function ({ page, wait, move, click }) {
+export async function setUp(page) {
   await page.evaluate((stage) => {
     document.body.innerHTML = stage
     return new Promise((resolve) => {
@@ -52,30 +45,20 @@ export default async function ({ page, wait, move, click }) {
       iframe.src = location.pathname
     })
   }, stage)
-  await page.waitForLoadState('networkidle')
   const site = page.frame('site')
-  /** Nuxt hydrates in steps, and each waits for a timer or a frame of the clock that the recorder has stopped. */
-  async function settle() {
-    for (let i = 0; i < 20; i++)
-      await page.clock.runFor(50)
-  }
-  await settle()
+  await site.waitForLoadState('networkidle')
 
   /** Opened and closed once before, so that Forward looks the same at the start as at the end. */
   await site.getByRole('link', { name: 'Under the Wave' }).click()
-  await settle()
+  await site.getByRole('dialog').waitFor()
   await site.evaluate(() => history.back())
-  await settle()
+  await site.getByRole('dialog').waitFor({ state: 'hidden' })
   await site.evaluate(() => scrollTo(0, 262))
   await page.evaluate(connect)
-  await page.evaluate(sharePointer)
-  await site.evaluate(sharePointer)
+}
 
-  const start = { x: 1010, y: 470 }
-  await page.mouse.move(start.x, start.y)
-  /** The picture is still lifted from that click, and would come down in the first frames. */
-  await site.evaluate(() => document.getAnimations().forEach(animation => animation.finish()))
-  await move(start, 20)
+export default async function ({ page, wait, move, click }) {
+  const site = page.frame('site')
   await wait(350)
   await click(site.getByRole('link', { name: 'Under the Wave' }), 700)
   await wait(1300)

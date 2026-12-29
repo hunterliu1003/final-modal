@@ -73,8 +73,7 @@ onBeforeUnmount(() => mounted.abort())
           <i class="icon icon--chevron-left" />
         </button>
         <span v-if="!ended" :id="`${id}-count`" class="steps__count" :style="{ '--progress': (step + 1) / count }">Step {{ step + 1 }} of {{ count }}</span>
-        <!-- Without taking the focus: who decides to stay is still in the same field. -->
-        <button type="button" class="icon-button steps__close" aria-label="Close" @mousedown.prevent @click="close()">
+        <button type="button" class="icon-button steps__close" aria-label="Close" @click="close()">
           <i class="icon icon--x" />
         </button>
       </div>

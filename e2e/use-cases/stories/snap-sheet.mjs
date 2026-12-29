@@ -4,7 +4,7 @@ export const poster = 6.6
 const FRAME = 1000 / 60
 const ease = t => t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2
 
-export default async function ({ page, wait, move }) {
+export default async function ({ page, wait }) {
   /** Real touches: a mouse moves the sheet by its header only, and the list with its wheel. */
   const client = await page.context().newCDPSession(page)
   const at = { x: 0, y: 0 }
@@ -68,7 +68,5 @@ export default async function ({ page, wait, move }) {
   await tap(sheet.getByRole('button', { name: 'Back to the works' }))
   await wait(450)
   await tap(sheet.getByRole('button', { name: 'Show all works' }))
-  /** The button no longer looks touched, and the clip ends as it began. */
-  await move({ x: 195, y: 690 }, 100)
-  await wait(400)
+  await wait(500)
 }

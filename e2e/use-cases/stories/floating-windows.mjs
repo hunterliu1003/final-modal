@@ -8,9 +8,6 @@ export default async function ({ page, wait, move, down, up, click }) {
     return { x: x + width * fromLeft, y: y + height / 2 }
   }
 
-  /** The pointer is drawn once it has moved. */
-  const start = { x: 794, y: 576 }
-  await page.mouse.move(start.x, start.y)
   await wait(200)
   await click(tool('Light'), 550)
   await wait(250)
@@ -50,5 +47,5 @@ export default async function ({ page, wait, move, down, up, click }) {
   await wait(350)
   await click(tool('Light'), 450)
   await click(tool('Position'), 250)
-  await move(start, 400)
+  await move({ x: 794, y: 576 }, 400)
 }

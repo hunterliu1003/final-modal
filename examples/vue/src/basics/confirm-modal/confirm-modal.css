@@ -11,8 +11,6 @@
   margin: auto;
   padding: 1.5rem;
   overflow: auto;
-  /** Its edge in the high contrast mode of a system, which has no shadows. */
-  border: 1px solid transparent;
   border-radius: 1.25rem;
   background: var(--raised);
   box-shadow: var(--shadow);
@@ -28,7 +26,6 @@
   gap: .5rem;
   margin-top: 1.5rem;
 
-  & .button { white-space: normal; }
   @media (width < 30rem) { & .button { flex: auto; } }
 }
 
@@ -36,7 +33,7 @@
   background: var(--danger);
   color: var(--page);
 
-  &:hover { background: color-mix(in srgb, var(--danger) 86%, var(--page)); }
+  @media (hover: hover) { &:hover { background: color-mix(in srgb, var(--danger) 86%, var(--page)); } }
 }
 
 .confirm-enter-active { transition: opacity .18s, scale .25s var(--ease); }

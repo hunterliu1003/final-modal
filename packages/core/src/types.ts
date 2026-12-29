@@ -36,7 +36,7 @@ export interface ModalOptions {
    */
   hideOverlay?: boolean | undefined
   /**
-   * With `auto`, only the topmost open modal of the page shows its overlay.
+   * Of the open modals with `auto`, only the topmost shows its overlay. One with `persist` always does.
    * @default 'auto'
    */
   overlayBehavior?: 'auto' | 'persist' | undefined
@@ -77,7 +77,7 @@ export interface ModalOptions {
    */
   zIndexFn?: ((context: { index: number }) => number | undefined) | undefined
   /**
-   * Close by swiping in this direction.
+   * Close by swiping in this direction. It moves the content with `transform`: place that with flex, grid, `inset` or `translate`.
    * @default 'none'
    */
   swipeToClose?: SwipeDirection | undefined

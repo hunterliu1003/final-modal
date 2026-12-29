@@ -4,6 +4,7 @@
   "version": "0.0.10",
   "private": false,
   "description": "The former name of @final-modal/scroll-lock",
+  "author": "Hunter Liu",
   "license": "MIT",
   "homepage": "https://scroll-lock.hunterliu.tw",
   "repository": {
@@ -11,6 +12,16 @@
     "url": "git+https://github.com/hunterliu1003/final-modal.git",
     "directory": "packages/hunterliu-scroll-lock"
   },
+  "bugs": {
+    "url": "https://github.com/hunterliu1003/final-modal/issues",
+    "email": "hunterliu1003@gmail.com"
+  },
+  "keywords": [
+    "scroll-lock",
+    "body-scroll",
+    "modal",
+    "dialog"
+  ],
   "sideEffects": false,
   "exports": {
     ".": {

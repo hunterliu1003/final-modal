@@ -1,5 +1,5 @@
-import type { Locator, Page } from '@playwright/test'
-import { expect, expectAccessible, settled, test, visit } from './support'
+import type { Page } from '@playwright/test'
+import { expect, expectAccessible, press, settled, test, touch, visit } from './support'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const modal = (page: Page, name?: string) => page.getByRole('dialog', { name })
@@ -19,25 +19,11 @@ async function form(page: Page) {
     return 'dialog'
 }
 
-/** Playwright only taps. */
-async function touch(target: Locator, type: 'touchstart' | 'touchmove' | 'touchend', y = 0) {
-  const touches = [{ identifier: 0, clientX: 150, clientY: 100 + y }]
-  await target.dispatchEvent(type, type === 'touchend' ? {} : { touches, targetTouches: touches, changedTouches: touches })
-}
-
-async function swipeDown(target: Locator, distance: number) {
-  await touch(target, 'touchstart')
-  for (const part of [0.1, 0.4, 0.7, 1])
-    await touch(target, 'touchmove', distance * part)
-}
-
 /** From a button: anywhere else in a dialog, a mouse selects text. */
 async function swipeWithMouse(page: Page) {
-  const { x, y, width, height } = (await modal(page).getByRole('button', { name: 'Close' }).boundingBox())!
-  await page.mouse.move(x + width / 2, y + height / 2)
-  await page.mouse.down()
-  await page.mouse.move(x + width / 2, y + 200, { steps: 4 })
-  await page.mouse.up()
+  const mouse = await press(page, button(page, 'Close'))
+  await mouse.move(0, 180)
+  await mouse.up()
   await settled(page)
 }
 
@@ -65,15 +51,16 @@ test('is a sheet at the bottom edge, that a finger takes away', { tag: '@phone' 
 
   const end = modal(page).getByText('It sits among the violets')
   await end.scrollIntoViewIfNeeded()
-  await swipeDown(end, 180)
+  const scrolling = await touch(page, end)
+  await scrolling.move(0, 180)
   expect(await top(page)).toBe(rest)
-  await touch(end, 'touchend')
+  await scrolling.up()
   await expect(modal(page)).toBeVisible()
 
-  const heading = modal(page).getByRole('heading', { name: 'The hunt for the unicorn' })
-  await swipeDown(heading, 180)
+  const finger = await touch(page, modal(page).getByRole('heading', { name: 'The hunt for the unicorn' }))
+  await finger.move(0, 180)
   expect(await top(page)).toBe(rest + 180)
-  await touch(heading, 'touchend')
+  await finger.up()
   await expect(modal(page)).toHaveCount(0)
 })
 

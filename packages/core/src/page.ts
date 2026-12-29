@@ -4,6 +4,8 @@ export interface StackEntry {
   element: () => HTMLElement | undefined
   /** What takes the focus when nothing else in the modal has it. */
   content?: () => HTMLElement | undefined
+  /** What it opened from. */
+  opener?: Opener | undefined
   /** `none` for a modal without an overlay of its own, such as a native dialog. */
   overlay: () => 'auto' | 'persist' | 'none'
   /** Whether the keyboard cannot reach the modals below it. */
@@ -16,8 +18,8 @@ export interface StackEntry {
   dialogsChanged?: () => void
   /** A modal opened, started to leave or went away. */
   stackChanged?: () => void
-  /** The modal it is in was moved to another place of the page, which takes everything in there out of the top layer. */
-  moved?: () => void
+  /** One below it entered the top layer, and is above everything that was in there. */
+  reenter?: () => void
 }
 
 /** What a modal opened from, and the root of the modal that was in. */
@@ -46,6 +48,8 @@ interface Page {
   openers: WeakMap<Element, Opener>
   /** What the click in progress pressed. */
   press: { element: Element | null, tracked: boolean }
+  /** What gets the focus back in a moment. */
+  returning?: Opener | undefined
   /** Esc presses a modal already took. */
   handled: WeakSet<Event>
 }

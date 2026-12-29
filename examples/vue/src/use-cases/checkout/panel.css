@@ -4,18 +4,17 @@
   padding: .75rem;
 }
 
-.panel__overlay { background: var(--scrim); }
+/** It fades with the finger that swipes the panel away. */
+.panel__overlay { background: var(--scrim); opacity: calc(1 - var(--vfm-swipe-progress, 0)); }
 
 /** Each further panel dims what is below it by a little more. */
 .panel ~ .panel > .panel__overlay { background: color-mix(in srgb, var(--scrim) 25%, transparent); }
 
-.panel__content { width: min(27rem, 100%); }
-
-/** The library moves the content: in, out, and with a finger. The card in it steps back below other panels, and nudges. */
-.panel__card {
+/** It steps back below other panels. */
+.panel__content {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  width: min(27rem, 100%);
   overflow: auto;
   border-radius: 1.25rem;
   background: var(--surface);
@@ -48,36 +47,29 @@
 }
 
 /** Sideways it is the panel that moves, also from what scrolls in it. */
-.panel__card, .panel__body { touch-action: pan-y; }
+.panel__content, .panel__body { touch-action: pan-y; }
 
 .panel__footer {
   display: grid;
   gap: .75rem;
   padding: 1.125rem 1.75rem 1.5rem;
   border-top: 1px solid var(--line);
-
-  & .button { white-space: normal; }
 }
 
 /** In parts of the screen, so that larger text gets the space. */
 @media (max-width: 30rem) {
   .panel { padding: 2vw 2vw 2vw 7vw; }
-  .panel__card { translate: calc(var(--above) * -2.5vw); }
+  .panel__content { translate: calc(var(--above) * -2.5vw); }
   .panel__header { padding: .875rem 3.5vw .5rem 5vw; }
   .panel__body { padding-inline: 5vw; }
   .panel__footer { padding: .875rem 5vw 1.25rem; }
 }
 
-.panel-enter-active { transition: translate .35s var(--ease); }
 /** A double click on what opens a panel must not also press what comes in under the pointer. */
-.panel-enter-active > .panel__card { pointer-events: none; }
+.panel-enter-active { pointer-events: none; }
 /** Closed all at once, the topmost leaves first. */
-.panel-leave-active { transition: translate .3s var(--ease) calc(var(--above) * 45ms); }
-.panel-enter-from, .panel-leave-to { translate: calc(100% + 1rem); }
+.panel-leave-active { transition-timing-function: var(--ease-leave); transition-delay: calc(var(--above) * 45ms); }
+.panel__content:is(.panel-enter-from, .panel-leave-to) { translate: calc(100% + 1rem); }
 
 .panel-overlay-enter-active, .panel-overlay-leave-active { transition: opacity .3s; }
 .panel-overlay-enter-from, .panel-overlay-leave-to { opacity: 0; }
-
-@media (prefers-reduced-motion: reduce) {
-  .panel-leave-active { transition-delay: 0s; }
-}

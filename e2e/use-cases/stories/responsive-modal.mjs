@@ -1,4 +1,5 @@
 export const poster = 3.6
+export const start = { x: 700, y: 690 }
 
 const stage = `
   <style>
@@ -13,23 +14,7 @@ const stage = `
   <div class="window"><div class="window__bar"><i></i><i></i><i></i></div><iframe name="window" width="800" height="680"></iframe></div>
   <div class="phone"><iframe name="phone" width="340" height="700"></iframe></div>`
 
-/** Runs in each of the frames. The recorder gives every one a pointer: it goes when the mouse does, and on the phone it is a finger. */
-function preparePointer() {
-  const pointer = document.querySelector(':root > [popover]')
-  const hide = () => pointer.hidePopover()
-  pointer.style.display = 'revert'
-  for (const iframe of document.querySelectorAll('iframe')) {
-    iframe.addEventListener('pointerenter', hide)
-    iframe.addEventListener('pointermove', hide)
-  }
-  if (window.name === 'phone') {
-    pointer.style.cssText += 'margin: -11px -9px; border-radius: 50%; background: rgb(128 128 128 / .4); box-shadow: 0 0 0 1.5px rgb(255 255 255 / .85), 0 1px 6px rgb(0 0 0 / .4); opacity: 0; transition: opacity .25s;'
-    addEventListener('pointermove', () => pointer.style.opacity = 1)
-    addEventListener('pointerup', () => pointer.style.opacity = 0)
-  }
-}
-
-export default async function ({ page, wait, move, down, up, click }) {
+export async function setUp(page) {
   await page.evaluate((stage) => {
     document.body.innerHTML = stage
     return Promise.all([...document.querySelectorAll('iframe')].map(iframe => new Promise((resolve) => {
@@ -37,13 +22,12 @@ export default async function ({ page, wait, move, down, up, click }) {
       iframe.src = location.href
     })))
   }, stage)
-  await page.waitForLoadState('networkidle')
-  await Promise.all(page.frames().map(frame => frame.evaluate(preparePointer)))
+  await Promise.all(page.frames().map(frame => frame.waitForLoadState('networkidle')))
+}
 
+export default async function ({ page, wait, move, down, up, click }) {
   const desktop = page.frame('window')
   const phone = page.frame('phone')
-  const start = { x: 700, y: 690 }
-  await move(start, 0)
   await wait(400)
   await click(desktop.getByRole('button', { name: 'Share' }), 650)
   await wait(800)

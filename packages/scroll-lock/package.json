@@ -3,12 +3,23 @@
   "version": "0.0.10",
   "description": "A lightweight, SSR-safe scroll locking library with reference counting support. Perfect for modals, dialogs, and overlays that need to prevent background scrolling.",
   "private": false,
+  "author": "Hunter Liu",
   "homepage": "https://scroll-lock.hunterliu.tw",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/hunterliu1003/final-modal.git",
     "directory": "packages/scroll-lock"
   },
+  "bugs": {
+    "url": "https://github.com/hunterliu1003/final-modal/issues",
+    "email": "hunterliu1003@gmail.com"
+  },
+  "keywords": [
+    "scroll-lock",
+    "body-scroll",
+    "modal",
+    "dialog"
+  ],
   "license": "MIT",
   "sideEffects": false,
   "type": "module",

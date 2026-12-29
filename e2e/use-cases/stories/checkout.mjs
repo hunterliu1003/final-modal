@@ -11,7 +11,7 @@ export default async function ({ page, wait, move, click }) {
   await wait(750)
   await click(button('Check out'), 600)
   await wait(800)
-  await click(button('Pay $96.00'), 300)
+  await click(button('Pay €96.00'), 300)
   await wait(150)
   /** Outside: the panel says no. */
   await click({ x: 640, y: 420 }, 500)

@@ -21,7 +21,7 @@ const stop = defineModel<number>('stop', { required: true })
 
 const header = useTemplateRef('header')
 const list = useTemplateRef('list')
-/** The page behind is out of use while the sheet is all the way up, unless there is room beside it. */
+/** The sheet takes over from the page while it is all the way up, unless there is room beside it. */
 const covers = ref(false)
 
 let sheet: ReturnType<typeof createSheet> | undefined
@@ -79,7 +79,7 @@ function onFocusin({ target }: FocusEvent) {
     :content-transition="transition"
     :background="covers ? 'non-interactive' : 'interactive'"
     :click-to-close="false"
-    :focus-trap="false"
+    :focus-trap="covers ? undefined : false"
     :lock-scroll="false"
     hide-overlay
     @click-outside="stop--"

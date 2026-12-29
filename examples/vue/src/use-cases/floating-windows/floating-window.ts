@@ -1,5 +1,6 @@
+import { arrowStep } from '../../lib/arrow-step'
 import { onDrag } from '../../lib/drag'
-import { reducedMotion } from '../../lib/motion'
+import { EASE, reducedMotion } from '../../lib/motion'
 
 /** Where a window is and how big, as CSS lengths. The style sheet has the last word: it keeps the window on the screen. */
 export interface Place {
@@ -18,16 +19,8 @@ export interface FloatingOptions {
 }
 
 /** A window that is thrown glides on. The easing starts at 4.5 times its average speed, and that has to be the speed of the pointer. */
-const GLIDE = { duration: 350, easing: 'cubic-bezier(.2, .9, .25, 1)' }
+const GLIDE = { duration: 350, easing: EASE }
 const GLIDE_TIME = GLIDE.duration / 4.5
-
-const directions: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
-
-/** Where an arrow key goes: a step, or five with Shift. Nothing for another key. */
-export function arrowStep({ key, shiftKey, altKey, ctrlKey, metaKey }: KeyboardEvent, step: number) {
-  if (key in directions && !altKey && !ctrlKey && !metaKey)
-    return directions[key]!.map(side => side * step * (shiftKey ? 5 : 1)) as [number, number]
-}
 
 /** The windows on the page, from the back to the front. */
 let order: FloatingOptions['level'][] = []
@@ -89,7 +82,7 @@ export function makeFloating(bar: HTMLElement, corner: HTMLElement, { change, le
         return
       event.preventDefault()
       hold()
-      act(...step)
+      act(step.x, step.y)
     }, { signal })
   }
 
