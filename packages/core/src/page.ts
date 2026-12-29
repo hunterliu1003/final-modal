@@ -4,6 +4,8 @@ export interface StackEntry {
   element: () => HTMLElement | undefined
   /** What takes the focus when nothing else in the modal has it. */
   content?: () => HTMLElement | undefined
+  /** What it opened from. */
+  opener?: Opener | undefined
   /** `none` for a modal without an overlay of its own, such as a native dialog. */
   overlay: () => 'auto' | 'persist' | 'none'
   /** Whether the keyboard cannot reach the modals below it. */
@@ -46,6 +48,8 @@ interface Page {
   openers: WeakMap<Element, Opener>
   /** What the click in progress pressed. */
   press: { element: Element | null, tracked: boolean }
+  /** What gets the focus back in a moment. */
+  returning?: Opener | undefined
   /** Esc presses a modal already took. */
   handled: WeakSet<Event>
 }

@@ -105,9 +105,14 @@ watch(visible, (isVisible) => {
   teleportKey.value++
   findTarget()
 })
-watch(teleportTarget, findTarget, { flush: 'post' })
 /** KeepAlive leaves what is teleported on the page. */
 const hidden = useMount(modal, isDropped)
+watch(teleportTarget, () => {
+  findTarget()
+  /** What Vue moves loses the focus. */
+  if (!hidden.value)
+    modal.mount()
+}, { flush: 'post' })
 onMounted(() => {
   isMounted.value = true
   findTarget()
