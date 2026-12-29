@@ -51,6 +51,17 @@ export function useModals(): UseModalsReturn {
   }, [modals, opened])
 }
 
+/** `useModals()` outside of a component, such as in an interceptor that logs out: the modals outside of every `ModalsProvider`. */
+export const modals: Readonly<UseModalsReturn> = {
+  open: pageModals.open,
+  close: pageModals.close,
+  toggle: pageModals.toggle,
+  closeAll: pageModals.closeAll,
+  get opened() {
+    return pageModals.get().opened.map(modal => modal.id())
+  },
+}
+
 /** What the content of a modal gets from the modal it is in. */
 export interface ModalContextValue {
   /** Gives nothing to wait for: a form action that waits for its modal to close would keep React from closing it. `onClosed` tells when it has. */
