@@ -20,6 +20,34 @@ const expectStop = (page: Page, name: string) => expect(handle(page)).toHaveAttr
 /** Until the sheet, which a script moves, is where it goes. */
 const arrived = (page: Page) => rest(handle(page))
 
+/** From here on, the time of the page moves by hand: a busy machine would skip what happens in between, and a finger cannot aim at what moves. */
+async function stopClock(page: Page) {
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 60_000)
+}
+
+/** Pulls the sheet up by its list in one gesture that ends in a flick, and stops the time while the list glides on. */
+async function flickList(page: Page) {
+  const work = row(page, /^Cypresses/)
+  await handle(page).press('ArrowUp')
+  await arrived(page)
+  await stopClock(page)
+  const finger = await touch(page, work)
+  await finger.move(0, -400, 3)
+  /** The page measures the speed with its own clock. */
+  for (let i = 0; i < 5; i++) {
+    await page.clock.runFor(16)
+    await finger.move(0, -12)
+  }
+  const released = await top(work)
+  await finger.up({ moving: true })
+  await expectStop(page, 'Full height')
+  await expect.poll(async () => {
+    await page.clock.runFor(16)
+    return top(work)
+  }, { intervals: [16] }).toBeLessThan(released - 100)
+}
+
 test.beforeEach(({ page }) => visit(page, 'snap-sheet'))
 
 test('follows a finger, and comes to rest where its place and its speed lead', { tag: '@phone' }, async ({ page }) => {
@@ -101,24 +129,27 @@ test('goes from moving the sheet to scrolling the list and back in one gesture',
 })
 
 test('scrolls on after a flick, and the touch that stops it chooses nothing', { tag: '@phone' }, async ({ page }) => {
-  await handle(page).press('End')
-  await arrived(page)
-  const work = row(page, /^The Chariot of Apollo/)
-  const flick = await touch(page, work)
-  await flick.move(0, -150, 2)
-  const released = await top(work)
-  await flick.up({ moving: true })
-  await expect.poll(() => top(work)).toBeLessThan(released - 100)
-
-  await (await touch(page, row(page, /^The Harvesters/))).up()
+  await flickList(page)
+  const work = row(page, /^The Dance Class/)
   const stopped = await top(work)
-  await page.waitForTimeout(100)
-  expect(await top(work)).toBe(stopped)
+  await (await touch(page, work)).up()
+  await page.clock.runFor(100)
   await expect(heading(page)).toHaveText('On view')
+  expect(await top(work)).toBeCloseTo(stopped, 0)
 
-  await (await touch(page, row(page, /^The Harvesters/))).up()
-  await expect(heading(page)).toHaveText('The Harvesters')
+  await (await touch(page, work)).up()
+  await expect(heading(page)).toHaveText('The Dance Class')
   await expectStop(page, 'Half height')
+})
+
+test('fits the screen again when the phone is turned, also while the list scrolls on', { tag: '@phone' }, async ({ page }) => {
+  await flickList(page)
+  const { width, height } = page.viewportSize()!
+  await page.setViewportSize({ width: height, height: width })
+  await expect.poll(async () => {
+    await page.clock.runFor(1000)
+    return top(handle(page))
+  }).toBeCloseTo(width * 0.1, 0)
 })
 
 test('closes when it is pulled down from the lowest stop, and comes back with a button', { tag: '@phone' }, async ({ page }) => {
@@ -194,9 +225,7 @@ test('shows the works of a room, and the way to one of them', async ({ page }) =
 test('turns around in the middle of a motion, without a jump', async ({ page }) => {
   await handle(page).press('Home')
   await arrived(page)
-  /** From here on, the time of the page moves by hand, or a busy machine would skip what happens in between. */
-  await page.clock.install()
-  await page.clock.pauseAt(Date.now() + 60_000)
+  await stopClock(page)
   const tops = [await top(handle(page))]
   async function run(frames: number) {
     for (let i = 0; i < frames; i++) {

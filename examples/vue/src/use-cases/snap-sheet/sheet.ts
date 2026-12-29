@@ -112,8 +112,8 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
     })
   }
 
-  /** Takes the sheet to its stop, from where it is and with the speed it has, or a part of it. */
-  function spring(part = 1) {
+  /** Takes the sheet to its stop, from where it is and with the speed it has, or a part of it. That of a list that glides on is not its own. */
+  function spring(part = motion === 'glide' ? 0 : 1) {
     motion = undefined
     velocity = clamp(velocity * part, -TOP_SPEED, TOP_SPEED)
     animate((time) => {
@@ -142,11 +142,15 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
       const decay = Math.exp(-time / GLIDE)
       const next = scrolled + velocity * GLIDE * (1 - decay)
       velocity *= decay
-      scrollTo(next)
-      if (Math.abs(velocity) < 0.02)
-        motion = undefined
-      else if (scrolled !== next)
-        spring(0.4)
+      /** Something else may have scrolled the list, such as a page that shows a work in it. */
+      if (Math.abs(velocity) < 0.02 || Math.abs(list.scrollTop - scrolled) > 1) {
+        spring()
+      }
+      else {
+        scrollTo(next)
+        if (scrolled !== next)
+          spring(0.4)
+      }
       return motion === 'glide'
     })
   }
@@ -168,22 +172,26 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
     show(pulled > highest ? highest + give(pulled - highest) : pulled)
   }
 
+  function settleAt(target: number) {
+    stop = heights.indexOf(target)
+    settle(stop)
+  }
+
   /** Takes the stop next to where the speed leads. Below the lowest one, that can be the edge of the screen. */
   function release() {
-    if (scrolls && pulled === highest)
+    if (scrolls && pulled === highest) {
+      settleAt(highest)
       return glide()
+    }
     const aim = height + velocity * REACH
     const all = height < heights[0]! ? [0, ...heights] : heights
     const ahead = all.filter(next => (next - height) * velocity > 0)
     const target = (Math.abs(velocity) > FLICK && ahead.length ? ahead : all)
       .reduce((best, next) => Math.abs(next - aim) < Math.abs(best - aim) ? next : best)
-    if (target) {
-      stop = heights.indexOf(target)
-      settle(stop)
-    }
-    else {
+    if (target)
+      settleAt(target)
+    else
       close()
-    }
     spring()
   }
 
@@ -217,16 +225,14 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
       return
     scrolls = list.contains(target as Node)
     caught = motion === 'glide'
-    if (caught) {
-      cancelAnimationFrame(frame)
-      motion = undefined
-    }
+    if (caught)
+      spring()
   }, { signal })
   panel.addEventListener('click', event => caught && event.detail && event.stopPropagation(), { capture: true, signal })
 
   const observer = new ResizeObserver(() => {
     measure()
-    if (!motion)
+    if (motion !== 'drag')
       spring()
   })
   observer.observe(header)
@@ -247,6 +253,9 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
       spring()
     },
     moveTo(next: number) {
+      /** What `settle` has told comes back here. */
+      if (next === stop)
+        return
       stop = next
       spring()
     },
