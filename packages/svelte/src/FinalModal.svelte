@@ -38,6 +38,7 @@
   import { BROWSER } from 'esm-env'
   import { untrack } from 'svelte'
   import { createAttachmentKey } from 'svelte/attachments'
+  import { hearEventsIn } from './events.js'
   import { connect, entryFor, lifecycleConfig } from './lifecycle.svelte.js'
   import { isFromServer, provideModal, readable, setParent } from './modals.js'
   import { readTransition } from './transition.js'
@@ -153,8 +154,11 @@
     /** Svelte removes only what is still where it was created. */
     [createAttachmentKey()]: (root: HTMLElement) => () => root.remove(),
     [createAttachmentKey()]: (root: HTMLElement) => {
-      if (target)
-        moveInto(coveringDialog ?? target, root)
+      if (!target)
+        return
+      const place = coveringDialog ?? target
+      moveInto(place, root)
+      hearEventsIn(place)
     },
   }
 
