@@ -3,7 +3,7 @@
 layout: home
 
 hero:
-  name: "@hunterliu/scroll-lock"
+  name: "@final-modal/scroll-lock"
   tagline: A lightweight, SSR-safe scroll locking library with reference counting support.
   actions:
     - theme: brand
