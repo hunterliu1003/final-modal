@@ -23,6 +23,7 @@ export interface ModalLifecycleMembers {
 
 function injectAfterRender(): AfterRender {
   const { injector } = inject(ApplicationRef)
+  const destroyRef = injector.get(DestroyRef)
   const zone = inject(NgZone)
   let queue: (() => void)[] = []
 
@@ -34,6 +35,9 @@ function injectAfterRender(): AfterRender {
   }
 
   return (callback) => {
+    /** An application that goes takes one modal after the other away, and each tells the ones that are left. */
+    if (destroyRef.destroyed)
+      return
     if (queue.push(callback) === 1)
       afterNextRender(flush, { injector })
   }
