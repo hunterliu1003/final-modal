@@ -1,4 +1,5 @@
 /** Builds the fixture app of a platform and serves it: rendered in the browser at `/`, by the server at `/ssr`. */
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
@@ -11,21 +12,13 @@ const [platform, port] = process.argv.slice(2)
 process.env.NODE_ENV ??= 'development'
 
 const root = path.resolve(import.meta.dirname, 'apps', platform)
-const appRequire = createRequire(path.join(root, 'package.json'))
-const { build } = await import(pathToFileURL(appRequire.resolve('vite')).href)
-
-const shared = { root, mode: process.env.NODE_ENV, logLevel: 'warn' }
-await Promise.all([
-  build({
-    ...shared,
-    build: { outDir: `dist/${port}/client`, minify: false, sourcemap: true, chunkSizeWarningLimit: Infinity, rollupOptions: { input: path.join(root, 'src/client'), output: { entryFileNames: 'client.js' } } },
-  }),
-  build({ ...shared, build: { outDir: `dist/${port}/server`, ssr: 'src/server', rollupOptions: { output: { entryFileNames: 'server.js' } } } }),
-])
-const { render } = await import(pathToFileURL(path.join(root, 'dist', port, 'server/server.js')).href)
+const ownBuild = path.join(root, 'build.mjs')
+const { default: buildApp } = await import(existsSync(ownBuild) ? pathToFileURL(ownBuild).href : './vite.mjs')
+/** `client` is the folder of client.js. `render(config, document)` gives the `html` for the app and for the `body`, or the whole `document`. */
+const { client, render } = await buildApp({ root, outDir: path.join(root, 'dist', port), mode: process.env.NODE_ENV })
 
 const files = {
-  '/style.css': appRequire.resolve(`@final-modal/${platform}/style.css`),
+  '/style.css': createRequire(path.join(root, 'package.json')).resolve(`@final-modal/${platform}/style.css`),
   '/fixture.css': path.join(import.meta.dirname, 'shared/fixture.css'),
 }
 
@@ -49,11 +42,13 @@ function page({ config, html = '', body = '', server }) {
 async function respond({ pathname, searchParams }) {
   if (pathname !== '/' && pathname !== '/ssr') {
     const type = pathname.endsWith('.css') ? 'text/css' : 'text/javascript'
-    return { type, body: await readFile(files[pathname] ?? path.join(root, 'dist', port, 'client', pathname)) }
+    return { type, body: await readFile(files[pathname] ?? path.join(client, pathname)) }
   }
   const config = JSON.parse(searchParams.get('config') ?? '{}')
-  const server = pathname === '/ssr'
-  return { type: 'text/html', body: page({ config, server, ...(server && await render(config)) }) }
+  if (pathname === '/')
+    return { type: 'text/html', body: page({ config }) }
+  const { document, ...parts } = await render(config, page({ config, server: true }))
+  return { type: 'text/html', body: document ?? page({ config, server: true, ...parts }) }
 }
 
 createServer(async (request, response) => {
