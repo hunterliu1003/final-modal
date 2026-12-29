@@ -164,7 +164,7 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
           ref={element('content')}
           class={[view().content.class, props.contentClass]}
           style={styleOf(view().content, props.contentStyle)}
-          tabindex="0"
+          tabindex={view().content.tabindex}
         >
           <ParentContext value={modal}>
             <ModalContent modal={context}>{props.children}</ModalContent>
