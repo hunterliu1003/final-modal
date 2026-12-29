@@ -201,6 +201,9 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     setElement(next) {
       if (!next)
         return
+      /** Another one took its place: it would go on covering the modals of the page. */
+      if (element && next !== element)
+        dialogsChanged(dialogs => removeFrom(dialogs, element))
       element = next
       hooks.mount()
     },
