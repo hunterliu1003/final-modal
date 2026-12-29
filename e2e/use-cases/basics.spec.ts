@@ -74,15 +74,18 @@ for (const slug of ['use-modal', 'v-model', 'modal-id'] as const) {
   })
 }
 
-test('modal-await-confirm waits for the answer', async ({ page }) => {
+test('modal-await-confirm waits for the answer, and goes on with a yes and a no', async ({ page }) => {
   await button(await open(page, 'modal-await-confirm'), 'Keep it').click()
-  await expect(modal(page)).toHaveCount(0)
+  const status = page.getByRole('status')
+  await expect(status).toHaveText('Your list stays as it is.')
   await expect(page.getByRole('listitem')).toHaveCount(3)
   await button(page, 'Remove Irises').click()
   await button(modal(page), 'Remove').click()
+  await expect(status).toHaveText('Irises is off your list.')
   await expect(page.getByRole('listitem')).toHaveCount(2)
-  await expect(page.getByText('Irises')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Your list' })).toBeFocused()
+  await button(page, 'Put everything back').click()
+  await expect(page.getByRole('listitem')).toHaveCount(3)
 })
 
 test('modal-login-form checks the fields, and keeps them when the server says no', async ({ page }) => {
