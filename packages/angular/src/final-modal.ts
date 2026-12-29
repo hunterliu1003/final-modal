@@ -83,7 +83,7 @@ export class FinalModal extends ModalElement {
    */
   readonly hideOverlay = input(undefined, { transform: toBoolean })
   /**
-   * With `auto`, only the topmost open modal of the page shows its overlay.
+   * Of the open modals with `auto`, only the topmost shows its overlay. One with `persist` always does.
    * @default 'auto'
    */
   readonly overlayBehavior = input<'auto' | 'persist'>()
