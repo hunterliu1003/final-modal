@@ -22,6 +22,11 @@ body {
   height: 200px;
 }
 
+/* Of the dialogs of the page. */
+::backdrop {
+  background: rgba(0, 0, 0, 0.3);
+}
+
 /* A class of its own must not show one that fell out of the top layer: without it, a modal is not displayed then. */
 [popover]:not(:popover-open) {
   display: none !important;
