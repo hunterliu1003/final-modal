@@ -60,7 +60,7 @@ function setReturnFocus(previous: HTMLElement | SVGElement) {
 }
 
 function follow(rel: 'prev' | 'next') {
-  document.querySelector<HTMLElement>(`a[rel=${rel}]`)?.click()
+  document.querySelector<HTMLElement>(`.work-modal a[rel=${rel}]`)?.click()
 }
 </script>
 
