@@ -1,5 +1,5 @@
-import { createVfm } from 'vue-final-modal'
-import 'vue-final-modal/style.css'
+import { createVfm } from '@final-modal/vue'
+import '@final-modal/vue/style.css'
 
 createVfm()
 

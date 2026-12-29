@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineTemplate, ModalsContainer, useModal, VueFinalModal } from 'vue-final-modal'
+import { defineTemplate, ModalsContainer, useModal, VueFinalModal } from '@final-modal/vue'
 import DefaultSlot from './DefaultSlot.vue'
 
 const bottomSheet = useModal({

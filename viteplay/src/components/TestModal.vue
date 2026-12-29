@@ -1,11 +1,11 @@
 <script lang="ts" setup>
 import type { PropType } from 'vue'
-// import type { VueFinalModalEmits } from 'vue-final-modal'
+// import type { VueFinalModalEmits } from '@final-modal/vue'
 import {
   useVfmAttrs,
   VueFinalModal,
   vueFinalModalProps,
-} from 'vue-final-modal'
+} from '@final-modal/vue'
 
 // export interface TestModalEmits extends VueFinalModalEmits {
 // }
