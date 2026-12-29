@@ -33,7 +33,7 @@
   background: var(--danger);
   color: var(--page);
 
-  &:hover { background: color-mix(in srgb, var(--danger) 86%, var(--page)); }
+  @media (hover: hover) { &:hover { background: color-mix(in srgb, var(--danger) 86%, var(--page)); } }
 }
 
 .confirm-enter-active { transition: opacity .18s, scale .25s var(--ease); }

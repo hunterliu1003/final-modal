@@ -37,7 +37,7 @@
   color: var(--muted);
   font-size: .875rem;
 
-  &:hover { color: var(--ink); text-decoration: underline; }
+  @media (hover: hover) { &:hover { color: var(--ink); text-decoration: underline; } }
 }
 
 .bag__empty {
@@ -75,7 +75,7 @@
     height: 2.25rem;
     border-radius: 50%;
 
-    &:hover { background: var(--hover); }
+    @media (hover: hover) { &:hover { background: var(--hover); } }
     &[aria-disabled='true'] { cursor: default; }
     &[aria-disabled='true'] .icon { opacity: .35; }
   }

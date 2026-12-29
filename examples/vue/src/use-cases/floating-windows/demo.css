@@ -245,7 +245,7 @@
   box-shadow: var(--shadow);
 
   & .button { background: none; color: var(--muted); }
-  & .button:hover { background: var(--hover); }
+  @media (hover: hover) { & .button:hover { background: var(--hover); } }
   & .button[aria-pressed='true'] { background: var(--line); color: var(--ink); }
 
   /** Large text on a small screen. */

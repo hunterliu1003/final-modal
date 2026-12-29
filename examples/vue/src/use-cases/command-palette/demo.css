@@ -31,7 +31,7 @@
   color: var(--muted);
   text-align: start;
 
-  &:hover { border-color: var(--muted); }
+  @media (hover: hover) { &:hover { border-color: var(--muted); } }
   & span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 

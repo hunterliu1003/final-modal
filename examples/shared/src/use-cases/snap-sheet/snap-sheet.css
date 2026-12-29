@@ -60,7 +60,7 @@
     content: '';
   }
 
-  &:hover::before { background: var(--muted); }
+  @media (hover: hover) { &:hover::before { background: var(--muted); } }
   &:focus-visible::before { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
 
