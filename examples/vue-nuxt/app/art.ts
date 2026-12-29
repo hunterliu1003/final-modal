@@ -1,0 +1,226 @@
+/** The collection of the museum in the examples: public-domain works of The Metropolitan Museum of Art (CC0, https://www.metmuseum.org/art/collection). */
+export interface Artwork {
+  slug: string
+  title: string
+  artist: string
+  date: string
+  /** To sort by: the first year of its date, negative before the common era. */
+  year: number
+  medium: string
+  size: string
+  /** The proportions of its image. */
+  width: number
+  height: number
+  /** The average color of its image, to show until it has loaded. */
+  color: string
+  room: string
+  note: string
+}
+
+export const artworks: Artwork[] = [
+  {
+    slug: 'great-wave',
+    title: 'Under the Wave off Kanagawa',
+    artist: 'Katsushika Hokusai',
+    date: 'ca. 1830–32',
+    year: 1830,
+    medium: 'Woodblock print; ink and color on paper',
+    size: '25.7 × 37.9 cm',
+    width: 1400,
+    height: 942,
+    color: '#c0c3b9',
+    room: 'East Wing 2',
+    note: 'Three fishing boats ride out a wave that dwarfs Mount Fuji. The deep blue is Prussian blue, a pigment that had only just become affordable in Japan.',
+  },
+  {
+    slug: 'wheat-field-with-cypresses',
+    title: 'Wheat Field with Cypresses',
+    artist: 'Vincent van Gogh',
+    date: '1889',
+    year: 1889,
+    medium: 'Oil on canvas',
+    size: '73.2 × 93.4 cm',
+    width: 1400,
+    height: 1108,
+    color: '#78816d',
+    room: 'North Hall 1',
+    note: 'Painted in the open near Saint-Rémy, in the summer he spent at the asylum there. Even the clouds are laid on thick.',
+  },
+  {
+    slug: 'young-woman-with-a-water-pitcher',
+    title: 'Young Woman with a Water Pitcher',
+    artist: 'Johannes Vermeer',
+    date: 'ca. 1662',
+    year: 1662,
+    medium: 'Oil on canvas',
+    size: '45.7 × 40.6 cm',
+    width: 1238,
+    height: 1400,
+    color: '#504f47',
+    room: 'North Hall 4',
+    note: 'One hand on the window, one on the pitcher: a pause in an ordinary morning, held together by blue, yellow and daylight.',
+  },
+  {
+    slug: 'irises-at-yatsuhashi',
+    title: 'Irises at Yatsuhashi',
+    artist: 'Ogata Kōrin',
+    date: 'after 1709',
+    year: 1709,
+    medium: 'Folding screen; ink and color on gold leaf on paper',
+    size: '163.7 × 352.4 cm',
+    width: 1400,
+    height: 674,
+    color: '#86815b',
+    room: 'East Wing 1',
+    note: 'One of a pair of six-panel screens. A plank bridge zigzags through the irises of a scene from The Tales of Ise.',
+  },
+  {
+    slug: 'irises',
+    title: 'Irises',
+    artist: 'Vincent van Gogh',
+    date: '1890',
+    year: 1890,
+    medium: 'Oil on canvas',
+    size: '73.7 × 92.1 cm',
+    width: 1400,
+    height: 1110,
+    color: '#9faaa9',
+    room: 'North Hall 1',
+    note: 'The background was once pink. The red in it has faded, and left the violet flowers bluer than he painted them.',
+  },
+  {
+    slug: 'cypresses',
+    title: 'Cypresses',
+    artist: 'Vincent van Gogh',
+    date: '1889',
+    year: 1889,
+    medium: 'Oil on canvas',
+    size: '93.4 × 74 cm',
+    width: 1096,
+    height: 1400,
+    color: '#66765a',
+    room: 'North Hall 1',
+    note: 'He wondered why nobody had painted cypresses the way he saw them, and gave the trees almost the whole canvas.',
+  },
+  {
+    slug: 'still-life-with-apples',
+    title: 'Still Life with Apples and a Pot of Primroses',
+    artist: 'Paul Cézanne',
+    date: 'ca. 1890',
+    year: 1890,
+    medium: 'Oil on canvas',
+    size: '73 × 92.4 cm',
+    width: 1400,
+    height: 1106,
+    color: '#637e76',
+    room: 'North Hall 2',
+    note: 'The apples are scattered with great care. Claude Monet, a keen gardener, once owned this painting.',
+  },
+  {
+    slug: 'chariot-of-apollo',
+    title: 'The Chariot of Apollo',
+    artist: 'Odilon Redon',
+    date: '1905–16',
+    year: 1905,
+    medium: 'Oil on canvas',
+    size: '66 × 81.3 cm',
+    width: 1400,
+    height: 1128,
+    color: '#7e7768',
+    room: 'North Hall 2',
+    note: 'The horses of the sun god climb through a sky that is mostly color. Redon returned to the subject for years.',
+  },
+  {
+    slug: 'sudden-shower',
+    title: 'Sudden Shower over Shin-Ōhashi Bridge and Atake',
+    artist: 'Utagawa Hiroshige',
+    date: '1857',
+    year: 1857,
+    medium: 'Woodblock print; ink and color on paper',
+    size: '34 × 24.1 cm',
+    width: 956,
+    height: 1400,
+    color: '#848779',
+    room: 'East Wing 2',
+    note: 'The rain is cut as fine lines at two angles. Thirty years later, Van Gogh copied the print in oil.',
+  },
+  {
+    slug: 'dance-class',
+    title: 'The Dance Class',
+    artist: 'Edgar Degas',
+    date: '1874',
+    year: 1874,
+    medium: 'Oil on canvas',
+    size: '83.5 × 77.2 cm',
+    width: 1294,
+    height: 1400,
+    color: '#5c5944',
+    room: 'North Hall 3',
+    note: 'Some two dozen dancers and their mothers wait while one is examined by the ballet master Jules Perrot.',
+  },
+  {
+    slug: 'ejiri',
+    title: 'Ejiri in Suruga Province',
+    artist: 'Katsushika Hokusai',
+    date: 'ca. 1830–32',
+    year: 1830,
+    medium: 'Woodblock print; ink and color on paper',
+    size: '25.1 × 37.5 cm',
+    width: 1400,
+    height: 938,
+    color: '#bcb7a0',
+    room: 'East Wing 2',
+    note: 'A gust takes a hat and a sheaf of papers across the fields. Mount Fuji, a single line, does not move.',
+  },
+  {
+    slug: 'harvesters',
+    title: 'The Harvesters',
+    artist: 'Pieter Bruegel the Elder',
+    date: '1565',
+    year: 1565,
+    medium: 'Oil on oak',
+    size: '119 × 162 cm',
+    width: 1400,
+    height: 1028,
+    color: '#8b6f49',
+    room: 'North Hall 5',
+    note: 'Lunch under a pear tree while others still work. It belongs to a series on the seasons of the year.',
+  },
+  {
+    slug: 'unicorn',
+    title: 'The Unicorn Rests in a Garden',
+    artist: 'Unknown weavers',
+    date: '1495–1505',
+    year: 1495,
+    medium: 'Wool, silk, silver and gilt threads',
+    size: '368 × 251.5 cm',
+    width: 964,
+    height: 1400,
+    color: '#5b523d',
+    room: 'West Wing 1',
+    note: 'The fence is low enough to jump. The most famous of seven hangings about the hunt for the unicorn.',
+  },
+  {
+    slug: 'hippo',
+    title: 'Hippopotamus (“William”)',
+    artist: 'Unknown maker, Egypt',
+    date: 'ca. 1961–1878 BCE',
+    year: -1961,
+    medium: 'Faience',
+    size: '11.2 × 20 × 7.5 cm',
+    width: 1248,
+    height: 1400,
+    color: '#809c9f',
+    room: 'West Wing 3',
+    note: 'River plants cover his skin, as if he had just come up for air. Visitors have called him William for a century.',
+  },
+]
+
+/** Relative, so that the examples also work below a path. */
+export function artImage(slug: string, size: 640 | 1400 = 640) {
+  return `art/${slug}-${size}.webp`
+}
+
+export function artwork(slug: string) {
+  return artworks.find(work => work.slug === slug)!
+}

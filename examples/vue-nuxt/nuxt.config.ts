@@ -1,0 +1,24 @@
+export default defineNuxtConfig({
+  compatibilityDate: '2026-12-01',
+  modules: ['@final-modal/vue/nuxt'],
+  css: [
+    '@fontsource-variable/hanken-grotesk',
+    '@fontsource-variable/newsreader/standard.css',
+    '@fontsource-variable/newsreader/standard-italic.css',
+    '~/theme.css',
+    '~/icons.css',
+  ],
+  app: {
+    head: {
+      htmlAttrs: { lang: 'en' },
+      titleTemplate: '%s · Atrium',
+      viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
+    },
+  },
+  runtimeConfig: {
+    public: {
+      /** Canonical links and Open Graph images have to be absolute. Set NUXT_PUBLIC_SITE_URL to where yours is. */
+      siteUrl: 'https://atrium.example',
+    },
+  },
+})
