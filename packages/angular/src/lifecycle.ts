@@ -39,10 +39,7 @@ function injectAfterRender(): AfterRender {
   }
 }
 
-interface Tied extends Pick<Lifecycle, 'get' | 'mount' | 'suspend' | 'unmount' | 'sync' | 'whenMounted'> {
-  /** Whether it fell out of the top layer, as an open one does that moves in the page together with the row it is in. */
-  hasFallen?: () => boolean
-}
+type Tied = Pick<Lifecycle, 'get' | 'mount' | 'suspend' | 'unmount' | 'sync' | 'whenMounted'>
 
 /** By the elements that have their content in them. */
 const modalsByElement = new WeakMap<Node, Tied>()
@@ -123,12 +120,12 @@ export function injectLifecycle<T extends Tied>(
   }
 
   const late = signal(0)
-    members.hideOverlay?.()
   effect(() => {
-    members.overlayBehavior?.()
     open()
     members.modalId?.()
+    members.hideOverlay?.()
     members.lockScroll?.()
+    members.overlayBehavior?.()
     untracked(() => {
       /** The one around it may open in the same change. When that belongs to another component, it only gets its inputs after this. */
       if (findAround(host)?.get().open === false)
@@ -145,10 +142,6 @@ export function injectLifecycle<T extends Tied>(
     earlyRead() {
       if (host.isConnected !== present)
         zone.run(follow)
-    },
-    mixedReadWrite() {
-      if (present && lifecycle.hasFallen?.())
-        lifecycle.mount()
     },
   })
   inject(DestroyRef).onDestroy(() => {

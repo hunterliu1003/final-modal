@@ -206,10 +206,6 @@ export class FinalModal extends ModalElement {
         this.present.set(false)
         modal.suspend()
       },
-      hasFallen: () => {
-        const root = this.root()?.nativeElement
-        return !!root?.popover && !root.matches(':popover-open')
-      },
     }
   })
 

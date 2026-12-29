@@ -59,17 +59,8 @@ export class FinalDialog extends ModalElement {
     lockScroll: this.lockScroll(),
   }))
 
-  private readonly dialog = injectLifecycle(this.openInput, this, (config) => {
-    const dialog = createDialog({ ...config, options: () => untracked(this.options) })
-    return {
-      ...dialog,
-      hasFallen: () => {
-        const { nativeElement } = this.element()
-        /** The DOM of a unit test has neither popovers nor a top layer: there it would be shown again and again. */
-        return 'popover' in nativeElement && nativeElement.matches('[open]:not(:modal)')
-      },
-    }
-  })
+  private readonly dialog = injectLifecycle(this.openInput, this, config =>
+    createDialog({ ...config, options: () => untracked(this.options) }))
 
   private readonly state = toState(this.dialog)
   readonly status = computed(() => this.state().status)
