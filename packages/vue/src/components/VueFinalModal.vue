@@ -83,7 +83,7 @@ const setRoot = (el: unknown) => modal.setElement('root', el as HTMLElement)
 const setContent = (el: unknown) => modal.setElement('content', el as HTMLElement)
 const setSwipeBanner = (el: unknown) => modal.setElement('swipeBanner', el as HTMLElement)
 
-watch([() => props.modelValue, () => props.lockScroll], () => modal.sync())
+watch(() => [props.modelValue, props.lockScroll, props.overlayBehavior, props.hideOverlay], () => modal.sync())
 
 const isDropped = ref(isTeleportDropped(teleportTarget.value))
 /** KeepAlive leaves what is teleported on the page. */

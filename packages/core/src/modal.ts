@@ -154,6 +154,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   let keys: AbortController | undefined
   /** The root while it is in the top layer. */
   let raised: HTMLElement | undefined
+  let lastOverlay: ReturnType<StackEntry['overlay']> | undefined
 
   const report: Modal['report'] = { content: layer('content'), overlay: layer('overlay') }
   const runner = transitions?.({
@@ -307,6 +308,16 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   function setOverlayVisible(overlayVisible: boolean) {
     store.set({ overlayVisible })
     showLayers()
+  }
+
+  /** One that was covered may have hidden it, and those below may show theirs instead. */
+  function syncOverlay() {
+    const overlay = entry.overlay()
+    if (lastOverlay && lastOverlay !== overlay) {
+      setOverlayVisible(true)
+      showTopOverlay(stack)
+    }
+    lastOverlay = overlay
   }
 
   /** A dialog that does not hold this modal makes it inert. */
@@ -488,6 +499,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     sync() {
       lifecycle.sync()
       holdScroll()
+      syncOverlay()
     },
     setElement(name, element) {
       if ((element ?? undefined) === elements[name])
