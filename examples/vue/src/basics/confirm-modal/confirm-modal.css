@@ -14,6 +14,7 @@
   border-radius: 1.25rem;
   background: var(--raised);
   box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
 
   & h2 { font-size: 1.25rem; }
   & p { margin-top: .5rem; color: var(--muted); }
