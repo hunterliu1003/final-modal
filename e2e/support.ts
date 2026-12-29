@@ -11,14 +11,16 @@ interface WindowFixture extends Omit<Manager, 'handles'> {
   log: string[]
   samples: Sample[]
   hookCalls: string[]
+  reactionResults: string[]
   statuses: (name: Name) => string[]
   handle: (name: 'h' | 'k') => Manager['handles']['h']
   setShow: (name: Name, value: boolean) => void
   getShow: (name: Name) => boolean
   setProps: (name: Name, patch: Props) => void
   stopNext: (name: Name, change: 'open' | 'close', late?: boolean) => void
-  onEvent: (name: Name, event: string, reaction?: { open?: Name, close?: Name, focus?: string }) => void
+  onEvent: (name: Name, event: string, reaction?: { open?: Name, close?: Name, focus?: string, once?: boolean }) => void
   mount: (name: Name | 'page', value: boolean) => void
+  hide: (hidden: boolean) => void
   mountContainer: (index: 0 | 1, value: boolean) => void
   lockCount: (selector: string) => number
 }
@@ -76,9 +78,22 @@ export class App {
     await this.expectEvent(name, 'opened')
   }
 
+  /** Opens modals from each other with the button of each, `a` with the one of the page, and waits until it has the focus. */
+  async openByClick(...names: ('a' | 'b' | 'c')[]) {
+    for (const name of names) {
+      await this.page.click({ a: '#open-a', b: '#a-open-b', c: '#b-open-c' }[name])
+      await this.expectEvent(name, 'opened')
+      await this.expectFocus(`content of ${name}`)
+    }
+  }
+
   async close(name: Name) {
     await this.page.evaluate(name => fixture.setShow(name, false), name)
     await this.expectEvent(name, 'closed')
+  }
+
+  async setProps(name: Name, patch: Props) {
+    await this.page.evaluate(([name, patch]) => fixture.setProps(name, patch), [name, patch] as const)
   }
 
   log() {
@@ -93,9 +108,9 @@ export class App {
     await expect.poll(() => this.log()).toEqual(log)
   }
 
-  /** The last thing that happened to a modal. */
+  /** The last thing that happened to a modal, but for the native `close` of a dialog, which has no fixed place among its events. */
   async expectEvent(name: Name, event: string) {
-    await expect.poll(async () => (await this.log()).findLast(entry => entry.startsWith(`${name}:`))).toBe(`${name}:${event}`)
+    await expect.poll(async () => (await this.log()).findLast(entry => entry.startsWith(`${name}:`) && !entry.startsWith(`${name}:close(`))).toBe(`${name}:${event}`)
   }
 
   /** The id of what has the focus, `content of a` for the content of a modal, or the name of the element. */
@@ -113,6 +128,17 @@ export class App {
   async expectLocked(locked = true) {
     await expect.poll(() => this.page.evaluate(() => document.body.style.overflowY)).toBe(locked ? 'hidden' : '')
   }
+}
+
+/** Sends the events of one finger to an element, and tells which of them the page prevented. Playwright has no real touches but a tap. */
+export function touch(target: Locator, ...steps: ['touchstart' | 'touchmove' | 'touchend', x: number, y: number][]) {
+  return target.evaluate((element, steps) => steps.map(([type, clientX, clientY]) => {
+    const finger = { identifier: 0, target: element, clientX, clientY }
+    const touches = type === 'touchend' ? [] : [finger]
+    const event = new Event(type, { bubbles: true, cancelable: true, composed: true })
+    element.dispatchEvent(Object.assign(event, { touches, targetTouches: touches, changedTouches: [finger] }))
+    return event.defaultPrevented
+  }), steps)
 }
 
 export const test = base.extend<{ platform: PlatformName, app: App }>({

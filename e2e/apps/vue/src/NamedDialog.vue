@@ -3,19 +3,20 @@ import { VueFinalDialog } from '@final-modal/vue'
 import { useFixture } from './fixture'
 import ModalContent from './ModalContent.vue'
 
+const { name } = defineProps<{ name: 'd' | 'e' }>()
 const { fixture, state } = useFixture()
-const events = fixture.events('d')
+const events = fixture.events(name)
 </script>
 
 <template>
   <VueFinalDialog
-    v-if="state.mounted.d"
-    id="d"
-    v-bind="{ ...state.props.d.attributes, closedby: state.props.d.closedby }"
-    :model-value="state.shows.d"
-    :modal-id="state.props.d.modalId"
-    :modal="state.props.d.modal ?? true"
-    :lock-scroll="state.props.d.lockScroll"
+    v-if="state.mounted[name]"
+    :id="name"
+    v-bind="{ ...state.props[name].attributes, closedby: state.props[name].closedby }"
+    :model-value="state.shows[name]"
+    :modal-id="state.props[name].modalId"
+    :modal="state.props[name].modal ?? true"
+    :lock-scroll="state.props[name].lockScroll"
     @update:model-value="events.change"
     @before-open="events.beforeOpen"
     @opened="events.opened"
@@ -25,7 +26,7 @@ const events = fixture.events('d')
     @close="events.close($event.currentTarget as HTMLDialogElement)"
   >
     <template #default="{ close }">
-      <ModalContent name="d" :close="close" />
+      <ModalContent :name="name" :close="close" />
     </template>
   </VueFinalDialog>
 </template>

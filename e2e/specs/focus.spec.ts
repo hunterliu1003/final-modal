@@ -1,0 +1,310 @@
+import type { App } from '../support'
+import { expect, test } from '../support'
+
+/** The log at the moment an element gets the focus. */
+async function logAtFocus(app: App, selector: string) {
+  const log = await app.page.waitForFunction(selector => document.activeElement!.matches(selector) && [...fixture.log], selector)
+  return log.jsonValue()
+}
+
+/** Waits as well for the timer in which a trap gives the focus back: it can come after the modal is gone. */
+async function closeWithEsc(app: App, name: 'a' | 'b') {
+  await app.page.keyboard.press('Escape')
+  await expect(app.root(name)).toHaveCount(0)
+  await app.page.evaluate(() => new Promise(resolve => setTimeout(resolve)))
+}
+
+test.describe('focus while a modal is open', () => {
+  test('opening moves the focus to the content while it still enters, without a focus ring', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'slow' } })
+    /** With the keyboard, after which a browser does show the ring. */
+    await page.press('#open-a', 'Enter')
+    expect(await logAtFocus(app, '.vfm__content')).toEqual(['a:beforeOpen'])
+    await expect(app.content('a')).toHaveCSS('outline-style', 'none')
+  })
+
+  test('Tab and Shift+Tab go round inside the modal', async ({ app, page }) => {
+    await app.goto({ content: { a: 'inputs' } })
+    await app.openByClick('a')
+    for (const [key, where] of [
+      ['Tab', 'a-one'],
+      ['Tab', 'a-two'],
+      ['Tab', 'content of a'],
+      ['Shift+Tab', 'a-two'],
+      ['Shift+Tab', 'a-one'],
+      ['Shift+Tab', 'content of a'],
+    ]) {
+      await page.keyboard.press(key)
+      await app.expectFocus(where)
+    }
+  })
+
+  test('Tab stays on the content of a modal without controls', async ({ app, page }) => {
+    await app.goto({ content: { a: 'text' } })
+    await app.openByClick('a')
+    for (const key of ['Tab', 'Tab', 'Shift+Tab']) {
+      await page.keyboard.press(key)
+      expect(await app.focused()).toBe('content of a')
+    }
+  })
+
+  test('focus that a script moves out comes back, and goes to the content when the element that had it is removed', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await page.focus('#a-input')
+    await page.focus('#page-input')
+    await app.expectFocus('a-input')
+    await page.locator('#a-input').evaluate(input => input.remove())
+    await app.expectFocus('content of a')
+  })
+
+  test('initialFocus gets the focus, with its text selected', async ({ app, page }) => {
+    await app.goto({ a: { focusTrap: { initialFocus: '#a-input' } } })
+    await app.open('a')
+    await app.expectFocus('a-input')
+    await page.keyboard.type('bye')
+    await expect(page.locator('#a-input')).toHaveValue('bye')
+  })
+
+  test('the content gets the focus when initialFocus matches nothing', async ({ app }) => {
+    await app.goto({ a: { focusTrap: { initialFocus: '#nope' } } })
+    await app.open('a')
+    await app.expectFocus('content of a')
+  })
+
+  test('initialFocus: false leaves the focus where it is until Tab brings it in', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'vfm-fade', focusTrap: { initialFocus: false } } })
+    await page.press('#open-a', 'Enter')
+    await app.expectEvent('a', 'opened')
+    expect(await app.focused()).toBe('open-a')
+    await page.keyboard.press('Tab')
+    await app.expectFocus('content of a')
+  })
+
+  test('focusTrap: false leaves the focus alone', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'vfm-fade', focusTrap: false } })
+    await page.press('#open-a', 'Enter')
+    await app.expectEvent('a', 'opened')
+    expect(await app.focused()).toBe('open-a')
+    await page.focus('#a-input')
+    await page.focus('#page-input')
+    expect(await app.focused()).toBe('page-input')
+    await page.click('#a-close')
+    await app.expectEvent('a', 'closed')
+    expect(await app.focused()).not.toBe('open-a')
+  })
+
+  test('content that focuses itself keeps the focus, and closing still gives it back to the opener', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'vfm-fade' }, content: { a: 'focus-on-mount' } })
+    await page.press('#open-a', 'Enter')
+    await app.expectEvent('a', 'opened')
+    expect(await app.focused()).toBe('a-input')
+    await page.keyboard.press('Escape')
+    await app.expectFocus('open-a')
+  })
+})
+
+test.describe('focus after a modal has closed', () => {
+  test('the button that opened the modal gets the focus back as soon as the leave starts', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'slow' } })
+    await app.openByClick('a')
+    await app.clearLog()
+    await page.click('#a-close')
+    expect(await logAtFocus(app, '#open-a')).toEqual(['a:beforeClose', 'a:update:false'])
+  })
+
+  test('a button that a click does not focus gets it back too, from the first click on the page', async ({ app, page }) => {
+    await app.goto()
+    /** What every button in Safari is like. */
+    await page.locator('#open-a').evaluate(button => button.addEventListener('mousedown', event => event.preventDefault()))
+    await app.openByClick('a')
+    await closeWithEsc(app, 'a')
+    expect(await app.focused()).toBe('open-a')
+  })
+
+  test('a modal kept mounted gives the focus back to its latest opener', async ({ app, page }) => {
+    await app.goto({ a: { keepMounted: true } })
+    await page.locator('#page-button').evaluate(button => button.addEventListener('click', () => fixture.setShow('a', true)))
+    for (const opener of ['open-a', 'page-button']) {
+      await page.click(`#${opener}`)
+      await app.expectFocus('content of a')
+      await page.keyboard.press('Escape')
+      await app.expectEvent('a', 'closed')
+      await app.expectFocus(opener)
+    }
+  })
+
+  test('the focus ends on the body without an opener, or with one that is hidden or gone', async ({ app, page }) => {
+    await app.goto()
+    await app.open('a')
+    await app.expectFocus('content of a')
+    await closeWithEsc(app, 'a')
+    expect(await app.focused()).toBe('body')
+
+    const opener = page.locator('#open-a')
+    await app.openByClick('a')
+    await opener.evaluate(button => button.style.display = 'none')
+    await closeWithEsc(app, 'a')
+    expect(await app.focused()).toBe('body')
+
+    await opener.evaluate(button => button.style.display = '')
+    await app.openByClick('a')
+    await opener.evaluate(button => button.remove())
+    await closeWithEsc(app, 'a')
+    expect(await app.focused()).toBe('body')
+  })
+
+  test('the options of the focus trap decide who gets the focus back', async ({ app, page }) => {
+    await app.goto({ a: { focusTrap: { returnFocusOnDeactivate: false } }, b: { focusTrap: { setReturnFocus: '#page-input' } } })
+    await app.openByClick('a')
+    await closeWithEsc(app, 'a')
+    expect(await app.focused()).toBe('body')
+
+    await page.focus('#open-a')
+    await app.open('b')
+    await app.expectFocus('content of b')
+    await closeWithEsc(app, 'b')
+    expect(await app.focused()).toBe('page-input')
+  })
+
+  test('the app can move the focus once the modal has closed', async ({ app, page }) => {
+    await app.goto()
+    await page.evaluate(() => fixture.onEvent('a', 'closed', { focus: '#page-input' }))
+    await app.openByClick('a')
+    await closeWithEsc(app, 'a')
+    expect(await app.focused()).toBe('page-input')
+  })
+})
+
+test.describe('focus of modals on top of each other', () => {
+  /** Only a trap leads from the content back to the last button, and from there on to the content. */
+  async function expectTrapInA(app: App) {
+    await app.page.focus('#a .vfm__content')
+    for (const [key, where] of [['Shift+Tab', 'a-close'], ['Tab', 'content of a']]) {
+      await app.page.keyboard.press(key)
+      await app.expectFocus(where)
+    }
+  }
+
+  test('closing the top one gives the focus back to its opener in the one below, which traps it again', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    for (const [open, close] of [
+      [() => page.click('#a-open-b'), () => page.click('#b-close')],
+      [() => page.click('#a-open-b'), () => page.mouse.click(20, 680)],
+      [() => page.press('#a-open-b', 'Enter'), () => page.press('#b-close', 'Enter')],
+    ]) {
+      await open()
+      await app.expectFocus('content of b')
+      await close()
+      await expect(app.root('b')).toHaveCount(0)
+      await app.expectFocus('a-open-b')
+      await expectTrapInA(app)
+    }
+  })
+
+  test('the focus goes back level by level when one is declared in the other', async ({ app, page }) => {
+    await app.goto({ inside: 'b-in-a' })
+    await app.openByClick('a', 'b')
+    await page.keyboard.press('Escape')
+    await app.expectFocus('a-open-b')
+    await page.keyboard.press('Escape')
+    await app.expectFocus('open-a')
+  })
+
+  test('the focus goes back level by level between modals opened from code', async ({ app, page }) => {
+    await app.goto()
+    await page.click('#open-h')
+    await app.expectFocus('content of h')
+    await page.locator('#h-input').evaluate(input => input.addEventListener('click', () => void fixture.handle('k').open()))
+    await page.click('#h-input')
+    await app.expectFocus('content of k')
+    await page.keyboard.press('Escape')
+    await app.expectFocus('h-input')
+    await page.keyboard.press('Escape')
+    await app.expectFocus('open-h')
+  })
+
+  test('focus that a script moves into the one below comes back to the top one', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a', 'b')
+    await page.focus('#b-input')
+    await page.focus('#a-input')
+    await app.expectFocus('b-input')
+  })
+
+  test('closing the lowest one first leaves the focus in the top one, and later it skips the closed one', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'slow' } })
+    await app.openByClick('a', 'b', 'c')
+    const zIndexes = () => page.evaluate(() => ['a', 'b', 'c'].map(name => document.getElementById(name)?.style.zIndex))
+    const lockCount = () => page.evaluate(() => fixture.lockCount('body'))
+    await page.evaluate(() => void fixture.close('a'))
+    expect(await zIndexes()).toEqual(['1000', '1002', '1004'])
+    await expect.poll(zIndexes).toEqual([undefined, '1000', '1002'])
+    expect(await lockCount()).toBe(2)
+    await page.focus('#page-input')
+    await app.expectFocus('content of c')
+
+    await page.keyboard.press('Escape')
+    await app.expectFocus('b-open-c')
+    await page.keyboard.press('Escape')
+    await app.expectFocus('open-a')
+    await expect.poll(lockCount).toBe(0)
+  })
+
+  test('openers are right when the next modals open before the focus has moved in', async ({ app, page }) => {
+    await app.goto()
+    const { x, y, width, height } = (await page.locator('#open-a').boundingBox())!
+    /** The double click is where `a` and `b` both have the button for the next one. */
+    await Promise.all([page.mouse.click(x + width / 2, y + height / 2), page.mouse.dblclick(445, 262)])
+    await app.expectFocus('content of c')
+    for (const opener of ['b-open-c', 'a-open-b', 'open-a']) {
+      await page.keyboard.press('Escape')
+      await app.expectFocus(opener)
+    }
+  })
+
+  test('focus that a script puts into the top one as soon as it is open stays there', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    const focused = await page.evaluate(async () => {
+      await fixture.handle('h').open()
+      const input = document.querySelector<HTMLElement>('#h-input')!
+      input.focus()
+      const atOnce = document.activeElement === input
+      await new Promise(resolve => setTimeout(resolve, 100))
+      return [atOnce, document.activeElement === input]
+    })
+    expect(focused).toEqual([true, true])
+  })
+
+  test('one that closes before the focus has moved in leaves it where it was in the one below', async ({ app, page }) => {
+    await app.goto({ a: { focusTrap: { initialFocus: '#a-input' } } })
+    await page.click('#open-a')
+    await app.expectFocus('a-input')
+    await page.focus('#a-open-b')
+    await page.evaluate(() => Promise.all([fixture.open('b'), fixture.close('b')]))
+    await page.evaluate(() => new Promise<unknown>(resolve => requestAnimationFrame(() => {
+      fixture.open('b')
+      /** After it has rendered, and before the next frame. */
+      setTimeout(() => resolve(fixture.close('b')))
+    })))
+    await expect(app.root('b')).toHaveCount(0)
+    await app.expectFocus('a-open-b')
+    await expectTrapInA(app)
+  })
+
+  test('one without a trap can be typed in on top of one with a trap', async ({ app, page }) => {
+    await app.goto({ b: { focusTrap: false } })
+    await app.openByClick('a')
+    await page.click('#a-open-b')
+    await app.expectEvent('b', 'opened')
+    await page.click('#b-input')
+    await page.keyboard.type('x')
+    await expect(page.locator('#b-input')).toHaveValue(/x/)
+    await page.keyboard.press('Escape')
+    await expect(app.root('b')).toHaveCount(0)
+    await app.expectEvent('a', 'opened')
+    await expectTrapInA(app)
+  })
+})
