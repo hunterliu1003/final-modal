@@ -37,6 +37,9 @@ const { open, close } = useModal({
   component: ConfirmModal,
   attrs: {
     title: 'Cancel your visit?',
+    text: 'You get your money back.',
+    yes: 'Cancel visit',
+    no: 'Keep visit',
     async onConfirm() {
       await fetch(`/visits/${visit}`, { method: 'DELETE' })
       close()

@@ -15,8 +15,8 @@ pnpm install
 # Run the docs of one framework: http://localhost:3000/
 FM_SITE=react pnpm dev:docs
 
-# Run viteplay: http://localhost:5173/
-pnpm dev:viteplay
+# Run the Storybook of one framework, or of all of them without its name
+pnpm storybook react
 
 # Run the behavior tests of one platform
 PLATFORM=react pnpm --filter e2e test
