@@ -66,6 +66,9 @@ function onKeydown(event: KeyboardEvent) {
     move(1)
   else if (event.key === 'ArrowUp' && commands.value.length)
     move(-1)
+  /** A key held down for a little too long is not for what it has just opened. */
+  else if (event.repeat)
+    return
   else if (event.key === 'Enter' && commands.value.length)
     choose(commands.value[active.value]!)
   else if (path.value.length && (event.key === 'Escape' || (event.key === 'Backspace' && !query.value)))

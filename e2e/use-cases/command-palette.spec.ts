@@ -30,9 +30,15 @@ test('opens with the keyboard, runs what the arrows pick, and gives the focus ba
 test('goes into a submenu, and Esc goes back before it closes', { tag: '@desktop' }, async ({ page }) => {
   await page.getByRole('button', { name: /^Irises Vincent/ }).click()
   await page.keyboard.press('ControlOrMeta+k')
-  await page.keyboard.press('Enter')
+  /** Held down for a little too long. */
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
   await expect(active(page)).toHaveText('North Hall 1')
   await page.keyboard.press('Escape')
+  await expect(active(page)).toHaveText('Move to a room')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Backspace')
   await expect(active(page)).toHaveText('Move to a room')
   await page.keyboard.press('Enter')
   await page.keyboard.type('stor')
