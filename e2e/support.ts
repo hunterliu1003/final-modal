@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import type { Platform, PlatformName } from './platforms'
-import type { Config, Name, Platform as Manager, Props, Sample } from './shared/fixture'
+import type { Config, Platform as Manager, Name, Props, Sample } from './shared/fixture'
 import { test as base, expect } from '@playwright/test'
 import { PLATFORMS } from './platforms'
 

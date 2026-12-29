@@ -79,7 +79,11 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
   function stopped(next: boolean) {
     untouched = false
     let stop = false
-    const event = { stop: () => { stop = true } }
+    const event = {
+      stop() {
+        stop = true
+      },
+    }
     asking = next
     try {
       if (next)

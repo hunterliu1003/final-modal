@@ -103,7 +103,6 @@ onBeforeUnmount(() => {
 function closeFromSlot() {
   modal.setOpen(false)
 }
-
 </script>
 
 <script lang="ts">
