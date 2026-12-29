@@ -17,7 +17,7 @@ const title = computed(() => works.value.find(({ slug }) => slug === selected.va
 const palette = useModal({
   component: CommandPalette,
   attrs: {
-    placeholder: 'Search the collection or run a command',
+    placeholder: 'Search or run a command',
     groups: computed(() => commandsFor(selected.value)),
     onRun: run,
   },
