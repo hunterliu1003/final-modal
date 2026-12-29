@@ -1,26 +1,22 @@
 import { FinalModal } from '@final-modal/react'
-import { actions, looks, modalOptions } from '../../shared/options'
+import { describe, keepMounted, looks, modal } from '../../shared/options'
 import preview from '../.storybook/preview'
 import { AnotherModal } from './AnotherModal'
 import { ModalPage } from './ModalPage'
 import { StoppedPage } from './StoppedPage'
 
+const { args, argTypes } = describe({ ...modal, keepMounted }, ['onOpenChange', 'onBeforeOpen', 'onOpened', 'onBeforeClose', 'onClosed', 'onClickOutside'])
+
 const meta = preview.meta({
   title: 'FinalModal',
   component: FinalModal,
   args: {
-    ...modalOptions.args,
-    keepMounted: false,
+    ...args,
     contentClassName: 'card',
     contentTransition: 'vfm-fade',
     overlayTransition: 'vfm-fade',
   },
-  argTypes: {
-    ...modalOptions.argTypes,
-    contentClassName: looks,
-    keepMounted: { control: 'select', options: [false, true, 'visibility'], description: 'Keep the closed modal in the DOM: hidden with `display`, or with `visibility`, which also keeps its layout.' },
-    ...actions('onOpenChange', 'onBeforeOpen', 'onOpened', 'onBeforeClose', 'onClosed', 'onClickOutside'),
-  },
+  argTypes: { ...argTypes, contentClassName: looks },
   render: (args, { name }) => <ModalPage {...args} name={name} />,
 })
 

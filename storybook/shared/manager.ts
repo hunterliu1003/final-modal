@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useEffect } from 'react'
 import { GLOBALS_UPDATED, SET_CURRENT_STORY, SET_GLOBALS, UPDATE_GLOBALS } from 'storybook/internal/core-events'
 import { addons, types, useStorybookApi, useStorybookState } from 'storybook/manager-api'
@@ -28,12 +29,13 @@ export function setUpManager(platform: string) {
   })
 
   addons.register('same-story', () => {
-    addons.add('same-story/tool', { type: types.TOOL, title: 'Same story', render: SameStory })
+    /** Around the story, as a tool is gone when the toolbar is hidden. */
+    addons.add('same-story/preview', { type: types.PREVIEW, render: SameStory })
   })
 }
 
 /** From a story to the one with the same id in another Storybook, the window does not tell the other to show it. */
-function SameStory() {
+function SameStory({ children }: { children?: ReactNode }) {
   const api = useStorybookApi()
   const { storyId, refId, viewMode } = useStorybookState()
 
@@ -41,5 +43,5 @@ function SameStory() {
     api.emit(SET_CURRENT_STORY, { storyId, viewMode, options: { target: frameOf(refId) } })
   }, [refId])
 
-  return null
+  return children
 }

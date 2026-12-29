@@ -13,10 +13,12 @@ export const reloadOnChange: Plugin = {
   name: 'reload-on-change',
   hotUpdate: {
     order: 'post',
-    handler({ file }) {
+    handler({ file, server }) {
       if (!file.startsWith(source('')))
         return
-      this.environment.hot.send({ type: 'full-reload' })
+      /** Vite keeps it for the next page when none is open, and that one then never gets past loading. */
+      if (server.ws.clients.size)
+        this.environment.hot.send({ type: 'full-reload' })
       return []
     },
   },
@@ -28,6 +30,7 @@ export const shared = {
   core: { disableTelemetry: true },
   features: {
     backgrounds: false,
+    componentsManifest: false,
     /** So that a build has the warnings of the frameworks as well. */
     developmentModeForBuild: true,
     docgenServer: false,

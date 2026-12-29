@@ -1,27 +1,26 @@
 import { VueFinalModal } from '@final-modal/vue'
 import { h } from 'vue'
-import { actions, looks, modalOptions } from '../../shared/options'
+import { choice, describe, looks, modal } from '../../shared/options'
 import preview from '../.storybook/preview'
 import AnotherModal from './AnotherModal.vue'
 import ModalPage from './ModalPage.vue'
 import StoppedPage from './StoppedPage.vue'
 
+const { args, argTypes } = describe(
+  { ...modal, displayDirective: choice(['if', 'show', 'visible'], 'How the closed modal is hidden.') },
+  ['onUpdate:modelValue', 'onBeforeOpen', 'onOpened', 'onBeforeClose', 'onClosed', 'onClickOutside'],
+)
+
 const meta = preview.meta({
   title: 'FinalModal',
   component: VueFinalModal,
   args: {
-    ...modalOptions.args,
-    displayDirective: 'if',
+    ...args,
     contentClass: 'card',
     contentTransition: 'vfm-fade',
     overlayTransition: 'vfm-fade',
   },
-  argTypes: {
-    ...modalOptions.argTypes,
-    contentClass: looks,
-    displayDirective: { control: 'select', options: ['if', 'show', 'visible'], description: 'How the closed modal is hidden.' },
-    ...actions('onUpdate:modelValue', 'onBeforeOpen', 'onOpened', 'onBeforeClose', 'onClosed', 'onClickOutside'),
-  },
+  argTypes: { ...argTypes, contentClass: looks },
   render: (args, { name }) => () => h(ModalPage, { ...args, name }),
 })
 

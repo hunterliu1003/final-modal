@@ -1,6 +1,6 @@
 import { VueFinalDialog } from '@final-modal/vue'
 import { h } from 'vue'
-import { actions, dialogOptions } from '../../shared/options'
+import { describe, dialog } from '../../shared/options'
 import preview from '../.storybook/preview'
 import AnotherModal from './AnotherModal.vue'
 import DialogPage from './DialogPage.vue'
@@ -8,11 +8,7 @@ import DialogPage from './DialogPage.vue'
 const meta = preview.meta({
   title: 'FinalDialog',
   component: VueFinalDialog,
-  args: dialogOptions.args,
-  argTypes: {
-    ...dialogOptions.argTypes,
-    ...actions('onUpdate:modelValue', 'onBeforeOpen', 'onOpened', 'onBeforeClose', 'onClosed', 'onCancel', 'onClose'),
-  },
+  ...describe(dialog, ['onUpdate:modelValue', 'onBeforeOpen', 'onOpened', 'onBeforeClose', 'onClosed', 'onCancel', 'onClose']),
   render: (args, { name }) => () => h(DialogPage, { ...args, name }),
 })
 
