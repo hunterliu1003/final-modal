@@ -78,11 +78,16 @@ export const FinalDialog = forwardRef<HTMLDialogElement, FinalDialogProps>((prop
         onCancel?.(event)
         dialog.onCancel(event.nativeEvent)
       }}
+      /** In React these two also come up from a dialog inside this one. */
       onClose={(event) => {
+        if (event.target !== event.currentTarget)
+          return
         onClose?.(event)
         dialog.onClose()
       }}
     >
+        if (event.target !== event.currentTarget)
+          return
       <ModalContent modal={context}>{children}</ModalContent>
     </dialog>
   )
