@@ -62,6 +62,8 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
   let run = 0
   let pending: (Pending<ModalOpenResult | ModalCloseResult> & { show: boolean }) | undefined
   let lastOwned = owner()
+  /** What the owner was told since: until it renders again, its state is an older one. */
+  let told: boolean | undefined
   /** Set while `beforeOpen` or `beforeClose` runs: the same change asked for from inside it is this one. */
   let asking: boolean | undefined
   /** What `beforeOpen` or `beforeClose` let through and the owner has not answered. They are not asked again when it does, however late. */
@@ -90,7 +92,7 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
     }
     if (!stop)
       return false
-    events.openChange(!next, true)
+    tell(!next, true)
     events.stopped(next)
     settle('stopped')
     return true
@@ -106,7 +108,7 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
     }
     asked = next
     waiting = true
-    events.openChange(next, false)
+    tell(next)
     const answered = () => {
       waiting = false
       sync()
@@ -118,11 +120,17 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
       answered()
   }
 
+  function tell(open: boolean, bounced = false) {
+    told = open
+    events.openChange(open, bounced)
+  }
+
   function sync() {
     const owned = owner()
     if (owned === lastOwned)
       return
     lastOwned = owned
+    told = undefined
     const next = !!owned
     if (next === store.get().open)
       return
@@ -139,8 +147,8 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
     setStatus(next ? 'opening' : 'closing')
     if (!unmounted)
       transition(next)
-    if (next !== owner() && !starting)
-      events.openChange(next, false)
+    if (next !== (told ?? owner()) && !starting)
+      tell(next)
   }
 
   function transition(opening: boolean) {
@@ -177,8 +185,10 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
 
   /** Asking for the opposite ends what was asked for before. */
   function overtake(show: boolean) {
-    if (asked === !show)
+    if (asked === !show) {
       asked = undefined
+      tell(show)
+    }
     if (pending?.show === !show)
       settle('toggled-again')
   }

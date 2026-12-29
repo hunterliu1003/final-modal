@@ -18,6 +18,8 @@ export interface ModalHandleConfig {
 export interface ModalHandle {
   get: () => Readonly<LifecycleState>
   subscribe: (listener: () => void) => () => void
+  /** For the modal it opens: calls back when that has to open or close. Not when it is destroyed, which takes the modal away without asking it. */
+  follow: (sync: () => void) => () => void
   /** Opens it from the start: unlike `open()`, it is rendered open by a server without asking `beforeOpen` first. */
   start: () => void
   /** Called while the modal is opening, it settles with that opening. */
@@ -73,6 +75,11 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
   return {
     get: store.get,
     subscribe: store.subscribe,
+    follow: sync => store.subscribe(() => {
+      const { open, status } = store.get()
+      if (open || status !== 'closed')
+        sync()
+    }),
 
     start() {
       store.set({ open: true })
