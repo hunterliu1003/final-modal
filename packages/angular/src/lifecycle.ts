@@ -63,7 +63,7 @@ export function injectLifecycle<T extends Mountable>(
     handle: () => untracked(() => {
       if (!slot || !ready || owner() !== undefined)
         return undefined
-      if (!slot.modal())
+      if (!slot.modal() && host.isConnected)
         slot.modal.set(members)
       return slot.modal() === members ? slot.handle : undefined
     }),
