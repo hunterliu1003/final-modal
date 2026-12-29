@@ -5,13 +5,13 @@ import NamedDialog from './NamedDialog.vue'
 import NamedModal from './NamedModal.vue'
 import { NodeList } from './NodeList'
 
-const { name } = defineProps<{ name: Name, close: () => void }>()
+const { name } = defineProps<{ name: Name, close: () => void, text?: string }>()
 const { fixture } = useFixture()
 const { inside, dialogInside } = fixture.config
 </script>
 
 <template>
-  <NodeList :nodes="fixture.content(name)" :close="close" />
+  <NodeList :nodes="fixture.content(name, text)" :close="close" />
   <NamedModal v-if="name === 'a' && inside" name="b" />
-  <NamedDialog v-if="name === 'a' && dialogInside" />
+  <NamedDialog v-if="name === 'a' && dialogInside" name="d" />
 </template>

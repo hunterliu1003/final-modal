@@ -1,13 +1,15 @@
-# @hunterliu/scroll-lock
+# @final-modal/scroll-lock
 
 <!-- automd:badges color=yellow -->
 
-[![npm version](https://img.shields.io/npm/v/@hunterliu/scroll-lock?color=yellow)](https://npmjs.com/package/@hunterliu/scroll-lock)
-[![npm downloads](https://img.shields.io/npm/dm/@hunterliu/scroll-lock?color=yellow)](https://npm.chart.dev/@hunterliu/scroll-lock)
+[![npm version](https://img.shields.io/npm/v/@final-modal/scroll-lock?color=yellow)](https://npmjs.com/package/@final-modal/scroll-lock)
+[![npm downloads](https://img.shields.io/npm/dm/@final-modal/scroll-lock?color=yellow)](https://npm.chart.dev/@final-modal/scroll-lock)
 
 <!-- /automd -->
 
 A lightweight, SSR-safe scroll locking library with reference counting support. Perfect for modals, dialogs, and overlays that need to prevent background scrolling.
+
+It is what locks the page under the modals of [Final Modal](https://final-modal.org), and was called `@hunterliu/scroll-lock` before.
 
 ## Features
 
@@ -25,7 +27,7 @@ A lightweight, SSR-safe scroll locking library with reference counting support. 
 
 ```sh
 # ✨ Auto-detect (supports npm, yarn, pnpm, deno and bun)
-npx nypm install @hunterliu/scroll-lock
+npx nypm install @final-modal/scroll-lock@beta
 ```
 
 ## Basic Usage
@@ -35,7 +37,7 @@ import {
   lockScroll,
   unlockScroll,
   isScrollLocked,
-} from "@hunterliu/scroll-lock";
+} from "@final-modal/scroll-lock";
 
 // Lock body scroll (default target)
 lockScroll(document.body);
@@ -113,7 +115,7 @@ iOS ignores `overflow: hidden` on the page, so on iOS a lock cancels `touchmove`
 Reset all scroll locks across all targets:
 
 ```ts
-import { clearAllScrollLocks } from "@hunterliu/scroll-lock";
+import { clearAllScrollLocks } from "@final-modal/scroll-lock";
 
 // Lock multiple targets
 lockScroll(document.body);
@@ -129,7 +131,7 @@ clearAllScrollLocks(); // all targets unlocked
 The functions exported from the package share one lock registry. `createScrollLock()` returns the same functions bound to a registry of their own, so a library or widget can count and clear its locks without touching the ones the app made:
 
 ```ts
-import { createScrollLock, lockScroll } from "@hunterliu/scroll-lock";
+import { createScrollLock, lockScroll } from "@final-modal/scroll-lock";
 
 const drawerLocks = createScrollLock();
 const drawer = document.querySelector<HTMLElement>(".drawer");
@@ -280,7 +282,7 @@ interface ReservedScrollBarGap {
 Advanced usage - access the internal state of the shared instance:
 
 ```ts
-import { lockStateMap, lockedElementSet } from "@hunterliu/scroll-lock";
+import { lockStateMap, lockedElementSet } from "@final-modal/scroll-lock";
 
 // WeakMap storing lock state for each element
 const state = lockStateMap.get(document.body);

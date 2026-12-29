@@ -9,7 +9,7 @@
   "homepage": "https://vue.final-modal.org/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hunterliu1003/final-modal.git",
+    "url": "git+https://github.com/hunterliu1003/final-modal.git",
     "directory": "packages/vue-final-modal"
   },
   "bugs": {
@@ -21,6 +21,9 @@
     "modal",
     "dialog",
     "popup"
+  ],
+  "sideEffects": [
+    "*.css"
   ],
   "exports": {
     ".": {

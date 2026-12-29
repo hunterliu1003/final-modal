@@ -19,22 +19,44 @@ export function useLatest<T>(value: T) {
   return latest
 }
 
-/** Asks for a render and calls back once it is in the DOM, before the browser paints it. */
+interface Renders {
+  asked: number
+  done: number
+  queue: (() => void)[]
+  listener: (() => void) | undefined
+}
+
+/**
+ * Asks for a render and calls back once it is in the DOM, before the browser paints it. Through a store, which always renders
+ * at once: in a transition or a form action that closes the modal, a state change would wait until that has ended.
+ */
 export function useAfterRender(): AfterRender {
-  const [renders, render] = useReducer((count: number) => count + 1, 0)
-  const done = useRef(renders)
-  const [queue] = useState<(() => void)[]>(() => [])
+  const [renders] = useState<Renders>(() => ({ asked: 0, done: 0, queue: [], listener: undefined }))
+  const [, render] = useReducer((count: number) => count + 1, 0)
+  const subscribe = useCallback((listener: () => void) => {
+    renders.listener = listener
+    return () => {
+      renders.listener = undefined
+    }
+  }, [renders])
+  const getAsked = () => renders.asked
+  const asked = useSyncExternalStore(subscribe, getAsked, getAsked)
   useIsomorphicLayoutEffect(() => {
     /** React in development runs an effect twice without a render in between. */
-    if (done.current === renders)
+    if (renders.done === asked)
       return
-    done.current = renders
-    queue.splice(0).forEach(callback => callback())
+    renders.done = asked
+    renders.queue.splice(0).forEach(callback => callback())
   })
   return useCallback((callback) => {
-    queue.push(callback)
-    render()
-  }, [queue])
+    renders.queue.push(callback)
+    renders.asked++
+    /** React listens only once it has painted. */
+    if (renders.listener)
+      renders.listener()
+    else
+      render()
+  }, [renders])
 }
 
 interface Source<T> {
@@ -43,36 +65,74 @@ interface Source<T> {
 }
 
 export function useSource<T>({ get, subscribe }: Source<T>, getInitial = get): T {
-  return useSyncExternalStore(subscribe, get, getInitial)
+  const listen = useCallback((listener: () => void) => {
+    const stop = subscribe(listener)
+    /** React 19.2 misses what changed before it listens again to a tree that was hidden. */
+    listener()
+    return stop
+  }, [subscribe])
+  return useSyncExternalStore(listen, get, getInitial)
 }
 
 const nothingToSubscribe = () => () => {}
 
 /** True on a server and while the client takes its HTML over, false from the first render of anything mounted later. */
 export function useHydrating() {
-  return useSyncExternalStore(nothingToSubscribe, () => false, () => true)
+  /** Preact 10 does not ask for the server value on a server. */
+  return useSyncExternalStore(nothingToSubscribe, () => isServer, () => true)
+}
+
+interface Mount {
+  /** Before the browser paints. */
+  mount: () => void
+  /** The part of the page it is in is hidden, by an `<Activity>` or because something in it loads again. `mount` comes again. */
+  suspend: () => void
+  unmount: () => void
 }
 
 /**
- * Mounts something that must not be mounted twice. React in development runs every effect a second time right after it cleaned
- * up the first, so `unmount` waits a moment to see whether it does.
+ * React also cleans up the layout effects of what it only hides. The ones of an insertion effect it cleans up when the
+ * component is gone, or right before it runs them again after a hot reload.
  */
-export function useMount(mount: () => void, unmount: () => void) {
-  const latest = useLatest({ mount, unmount })
-  const [state] = useState({ attached: false, mounted: false })
-  useIsomorphicLayoutEffect(() => {
-    state.attached = true
-    if (!state.mounted) {
-      state.mounted = true
-      latest.current.mount()
-    }
+export function useMount({ mount, suspend, unmount }: Mount) {
+  const latest = useLatest({ mount, suspend, unmount })
+  const [state] = useState({ present: false })
+  useInsertionEffect(() => {
+    state.present = true
     return () => {
-      state.attached = false
+      state.present = false
+      queueMicrotask(() => state.present || latest.current.unmount())
+    }
+  }, [latest, state])
+  useIsomorphicLayoutEffect(() => {
+    latest.current.mount()
+    return () => latest.current.suspend()
+  }, [latest])
+}
+
+/**
+ * For what belongs to a page: `leave` runs once the component is gone or an `<Activity>` hides it, not when something in it
+ * loads again. In development React runs every effect a second time right after it cleaned up the first.
+ */
+export function useStay(enter: () => void, leave: () => void) {
+  const latest = useLatest({ enter, leave })
+  const [state] = useState({ present: false, entered: false })
+  useIsomorphicLayoutEffect(() => {
+    state.present = true
+    if (state.entered)
+      return
+    state.entered = true
+    latest.current.enter()
+  }, [latest, state])
+  useEffect(() => {
+    state.present = true
+    return () => {
+      state.present = false
       queueMicrotask(() => {
-        if (state.attached || !state.mounted)
+        if (state.present)
           return
-        state.mounted = false
-        latest.current.unmount()
+        state.entered = false
+        latest.current.leave()
       })
     }
   }, [latest, state])
@@ -80,14 +140,15 @@ export function useMount(mount: () => void, unmount: () => void) {
 
 /** Hands the element to the component and to the ref of its user. */
 export function useMergedRef<T>(own: (element: T | null) => void, ref: ForwardedRef<T>) {
-  const cleanup = useRef<void | (() => void)>(undefined)
+  const cleanup = useRef<unknown>(undefined)
   return useCallback((element: T | null) => {
     own(element)
     if (typeof ref !== 'function') {
       if (ref)
         ref.current = element
     }
-    else if (!element && cleanup.current) {
+    /** Like React, which takes `el => node = el` for one without a cleanup. */
+    else if (!element && typeof cleanup.current === 'function') {
       cleanup.current()
       cleanup.current = undefined
     }

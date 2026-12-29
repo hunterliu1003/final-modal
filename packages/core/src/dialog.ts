@@ -1,8 +1,6 @@
-import type { LifecycleConfig, LifecycleState } from './lifecycle'
-import type { ModalRegistry } from './modal'
+import type { LifecycleConfig, LifecycleState, ModalParent } from './lifecycle'
 import type { StackEntry } from './page'
 import type { ModalToggle } from './types'
-import type { AfterRender } from './utils'
 import { createHookTransitions, createLifecycle } from './lifecycle'
 import { getPage } from './page'
 import { createScrollHold } from './scroll'
@@ -22,97 +20,128 @@ export interface DialogOptions {
   lockScroll?: boolean | undefined
 }
 
-export interface DialogConfig extends Pick<LifecycleConfig, 'owner' | 'defaultOpen' | 'ask' | 'events'> {
-  element: () => HTMLDialogElement | undefined
+export interface DialogConfig extends Omit<LifecycleConfig, 'transitions'> {
   options: () => DialogOptions
-  afterRender: AfterRender
-  registry?: Omit<ModalRegistry, 'leaving'>
 }
 
-export interface Dialog {
+export interface Dialog extends ModalParent {
   get: () => Readonly<LifecycleState>
   subscribe: (listener: () => void) => () => void
   setOpen: (open: boolean) => void
   toggle: ModalToggle
-  /** Follows the options that changed: the owner's open state and `lockScroll`. */
+  /** Follows the options that changed: the owner's open state, the id and `lockScroll`. */
   sync: () => void
+  /** Tells which `<dialog>` it is, once that is in the page. */
+  setElement: (element: HTMLDialogElement | undefined | null) => void
   /** For the native `cancel` event, after the listeners of the user. */
   onCancel: (event: Event) => void
-  /** For the native `close` event. */
-  onClose: () => void
+  /** For the native `close` event. `tell` calls the listeners of the user, unless the dialog only closed because it is hidden with the part of the page it is in. */
+  onClose: (tell: () => void) => void
   mount: () => void
   /** Like the one of a modal. */
-  suspend: (mayBeGone?: boolean) => void
+  suspend: () => void
   unmount: () => void
 }
 
-export function createDialog({ element, options, afterRender, registry, ...config }: DialogConfig): Dialog {
-  const hooks = createHookTransitions({ open: show, close: hide }, afterRender)
-  const lifecycle = createLifecycle({ ...config, transitions: hooks })
+export function createDialog({ options, ...config }: DialogConfig): Dialog {
+  const { stack } = getPage()
+  const server = !!config.modals?.server
+  const isModal = () => options().modal ?? true
+  const hooks = createHookTransitions({ open: show, close: hide }, config.afterRender)
+  const lifecycle = createLifecycle({
+    ...config,
+    transitions: {
+      open(done) {
+        takePlace()
+        hooks.open(done)
+      },
+      close(done) {
+        leaveStack(stack, entry)
+        /** Before the next render: a modal that opens in it would go into this dialog, and be created again once that has closed. */
+        conceal()
+        hooks.close(done)
+      },
+      release(gone) {
+        hidden = !gone
+        hooks.release(gone)
+        letGo()
+      },
+      resume() {
+        hidden = false
+        if (!lifecycle.get().open)
+          return
+        takePlace()
+        if (element)
+          display(element)
+      },
+    },
+  })
   const entry: StackEntry = {
-    element,
+    element: () => element,
     overlay: () => 'none',
-    trapsFocus: () => options().modal ?? true,
+    trapsFocus: isModal,
+    covers: isModal,
     setIndex: noop,
     setOverlayVisible: noop,
   }
   const scroll = createScrollHold(() => undefined)
-  let shown: HTMLDialogElement | undefined
-  let suspended = false
+  let element: HTMLDialogElement | undefined
+  /** Shown and not closed by this one: a `close` event that comes later, when it opens again, is about the last time. */
+  let showing = false
+  let hidden = false
+  /** `close` events to come that nobody hears of. */
+  let silent = 0
 
-  async function show() {
-    display()
-    await animationsFinished(shown!)
+  /** Before it renders: a modal that opens together with it goes above it, and into it. */
+  function takePlace() {
+    if (server)
+      return
+    pushToStack(stack, entry)
+    if (element && isModal())
+      dialogsChanged(dialogs => moveToLast(dialogs, element))
   }
 
-  function display() {
-    const el = shown = element()!
-    const { modal = true } = options()
-    pushToStack(getPage().stack, entry)
-    registry?.opened()
+  async function show() {
+    if (!hidden)
+      display(element!)
+    await animationsFinished(element!)
+  }
+
+  function display(el: HTMLDialogElement) {
     if (!el.open)
-      modal ? el.showModal() : el.show()
-    if (modal)
+      isModal() ? el.showModal() : el.show()
+    showing = true
+    if (isModal())
       dialogsChanged(dialogs => moveToLast(dialogs, el))
     if (options().lockScroll)
       scroll.hold(true)
   }
 
-  function conceal(el: HTMLDialogElement) {
-    if (el.open)
-      el.close()
-    dialogsChanged(dialogs => removeFrom(dialogs, el))
+  function conceal() {
+    showing = false
+    if (element?.open)
+      element.close()
+    dialogsChanged(dialogs => removeFrom(dialogs, element))
   }
 
   async function hide() {
-    const el = element()!
-    leaveStack(getPage().stack, entry)
-    conceal(el)
-    await animationsFinished(el)
+    await animationsFinished(element!)
     /** Shown again while it was closing. */
-    if (lifecycle.get().open)
-      return
-    left()
+    if (!lifecycle.get().open)
+      left()
   }
 
   function left() {
-    removeFromStack(getPage().stack, entry)
-    registry?.closed()
+    removeFromStack(stack, entry)
     scroll.release()
   }
 
   /** Closed as well: a modal dialog that is hidden while open leaves the page inert. */
   function letGo() {
-    if (shown)
-      conceal(shown)
+    if (element?.open)
+      silent++
+    conceal()
     left()
-  }
-
-  function unmount() {
-    suspended = false
-    hooks.unmount()
-    lifecycle.unmount()
-    letGo()
   }
 
   return {
@@ -124,47 +153,38 @@ export function createDialog({ element, options, afterRender, registry, ...confi
       lifecycle.sync()
       if (!options().lockScroll)
         scroll.release()
-      else if (lifecycle.get().open)
+      else if (showing)
         scroll.hold(true)
+    },
+    setElement(next) {
+      if (!next)
+        return
+      element = next
+      hooks.mount()
     },
     /** A close request, by Esc or `closedby`: the browser closes the dialog after this event unless it is prevented. */
     onCancel(event) {
       /** The one of a file input inside the dialog bubbles up to it. */
-      if (event.defaultPrevented || event.target !== element())
+      if (event.defaultPrevented || event.target !== element)
         return
       lifecycle.setOpen(false)
       if (lifecycle.get().open)
         event.preventDefault()
     },
     /** Also fired for a close no cancel asked about first, such as a form with `method="dialog"`. A dialog shown again before this event fired stays open. */
-    onClose() {
-      if (!suspended && !element()?.open)
-        lifecycle.reportClosed()
-    },
-    mount() {
-      if (suspended) {
-        suspended = false
-        if (shown && lifecycle.get().open)
-          display()
+    onClose(tell) {
+      if (silent > 0) {
+        silent--
         return
       }
-      lifecycle.mount()
-      hooks.mount()
+      tell()
+      if (showing && !element?.open)
+        lifecycle.reportClosed()
     },
-    suspend(mayBeGone = false) {
-      const el = element()
-      suspended = true
-      letGo()
-      queueMicrotask(() => {
-        if (!suspended)
-          return
-        if (mayBeGone && !el?.isConnected)
-          unmount()
-        else
-          lifecycle.abandon()
-      })
-    },
-    unmount,
+    mount: lifecycle.mount,
+    whenMounted: lifecycle.whenMounted,
+    suspend: lifecycle.suspend,
+    unmount: lifecycle.unmount,
   }
 }
 

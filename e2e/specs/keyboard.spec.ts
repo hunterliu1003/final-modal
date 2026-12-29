@@ -1,0 +1,136 @@
+import { expect, test } from '../support'
+
+const CLOSED_BY_USER = ['a:beforeClose', 'a:update:false', 'a:closed']
+
+test.describe('Esc', () => {
+  test('Esc closes the modal that has the focus, once', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'slow' } })
+    /** With nothing to give the focus back to, it stays in the modal while that leaves. */
+    await app.open('a')
+    await app.expectFocus('content of a')
+    await app.clearLog()
+    await page.keyboard.press('Escape')
+    expect(await app.focused()).toBe('content of a')
+    await page.keyboard.press('Escape')
+    await expect(app.root('a')).toHaveCount(0)
+    expect(await app.log()).toEqual(CLOSED_BY_USER)
+  })
+
+  test('the page gets the Esc that closes a modal too, and nothing has prevented it', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await page.evaluate(() => document.addEventListener('keydown', event => Object.assign(window, { seen: event })))
+    await page.keyboard.press('Escape')
+    await app.expectEvent('a', 'closed')
+    expect(await page.evaluate(() => {
+      const { key, defaultPrevented } = (window as unknown as { seen: KeyboardEvent }).seen
+      return { key, defaultPrevented }
+    })).toEqual({ key: 'Escape', defaultPrevented: false })
+  })
+
+  test('Esc does nothing while the focus is outside the modal', async ({ app, page }) => {
+    await app.goto({ a: { focusTrap: false } })
+    await page.focus('#page-input')
+    await app.open('a')
+    await app.clearLog()
+    await page.keyboard.press('Escape')
+    expect(await app.log()).toEqual([])
+    await page.press('#a-input', 'Escape')
+    await app.expectLog(CLOSED_BY_USER)
+  })
+
+  test('escToClose: false keeps the modal open, the focus in it, and the one below open', async ({ app, page }) => {
+    await app.goto({ b: { escToClose: false }, content: { b: 'inputs' } })
+    await app.openByClick('a', 'b')
+    await app.clearLog()
+    await page.keyboard.press('Escape')
+    for (const where of ['b-one', 'b-two', 'content of b']) {
+      await page.keyboard.press('Tab')
+      await app.expectFocus(where)
+    }
+    expect(await app.log()).toEqual([])
+  })
+
+  test('escapeDeactivates gives the keyboard back to the page while the modal stays open', async ({ app, page }) => {
+    await app.goto({ a: { escToClose: false, focusTrap: { escapeDeactivates: true } } })
+    await app.openByClick('a')
+    await app.clearLog()
+    await page.keyboard.press('Escape')
+    await app.expectFocus('open-a')
+    await page.focus('#page-input')
+    expect(await app.focused()).toBe('page-input')
+    expect(await app.log()).toEqual([])
+    await expect(app.content('a')).toBeVisible()
+  })
+
+  test('content that stops the Esc event keeps the modal open', async ({ app, page }) => {
+    await app.goto({ content: { a: 'stops-esc' } })
+    await app.openByClick('a')
+    await app.clearLog()
+    await page.press('#a-input', 'Escape')
+    expect(await app.log()).toEqual([])
+    await page.press('#a-close', 'Escape')
+    await app.expectLog(CLOSED_BY_USER)
+  })
+
+  test('content that only prevents the default of Esc does not keep the modal open', async ({ app, page }) => {
+    await app.goto({ content: { a: 'prevents-esc' } })
+    await app.openByClick('a')
+    await app.clearLog()
+    await page.press('#a-input', 'Escape')
+    await app.expectLog(CLOSED_BY_USER)
+  })
+
+  test('one Esc closes only the inner one of two modals rendered in each other', async ({ app, page }) => {
+    await app.goto({ inside: 'b-in-a', b: { appendTo: false } })
+    await app.openByClick('a', 'b')
+    await page.keyboard.press('Escape')
+    await app.expectEvent('b', 'closed')
+    await app.expectEvent('a', 'opened')
+    await app.expectFocus('a-open-b')
+  })
+
+  test('holding Esc down closes only the top modal', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a', 'b')
+    await page.keyboard.down('Escape')
+    await app.expectEvent('b', 'closed')
+    await app.expectFocus('a-open-b')
+    await app.clearLog()
+    /** Down again without an up in between is how a held key repeats. */
+    await page.keyboard.down('Escape')
+    expect(await app.log()).toEqual([])
+    await page.keyboard.up('Escape')
+    await page.keyboard.press('Escape')
+    await app.expectLog(CLOSED_BY_USER)
+  })
+
+  test('Esc right after a modal opened does not close the one below', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      /** As soon as it has rendered: the focus only moves in a frame later, no real key is that quick. */
+      new MutationObserver((_, observer) => {
+        if (!document.getElementById('b'))
+          return
+        observer.disconnect()
+        document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        resolve()
+      }).observe(document.body, { childList: true })
+      fixture.open('b')
+    }))
+    await app.expectEvent('b', 'opened')
+    await app.expectEvent('a', 'opened')
+  })
+
+  test('Esc does not close a modal covered by one without a trap', async ({ app, page }) => {
+    await app.goto({ b: { focusTrap: false } })
+    await app.openByClick('a')
+    await page.press('#a-open-b', 'Enter')
+    await app.expectEvent('b', 'opened')
+    expect(await app.focused()).toBe('a-open-b')
+    await app.clearLog()
+    await page.keyboard.press('Escape')
+    expect(await app.log()).toEqual([])
+  })
+})

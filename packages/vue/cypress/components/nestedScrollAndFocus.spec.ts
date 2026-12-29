@@ -1,4 +1,4 @@
-import { lockStateMap } from '@hunterliu/scroll-lock'
+import { lockStateMap } from '@final-modal/scroll-lock'
 import { h } from 'vue'
 import { createVfm, ModalsContainer, useModal } from '~/index'
 import ModalConfirm from './ModalConfirm.vue'

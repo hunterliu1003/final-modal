@@ -9,7 +9,7 @@
   "homepage": "https://react.final-modal.org/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hunterliu1003/final-modal.git",
+    "url": "git+https://github.com/hunterliu1003/final-modal.git",
     "directory": "packages/react"
   },
   "bugs": {

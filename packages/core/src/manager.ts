@@ -1,19 +1,11 @@
 import type { ModalHandle } from './handle'
-import type { LifecycleState } from './lifecycle'
-import type { ModalRegistry } from './modal'
-import type { ModalStack } from './page'
-import type { ModalCloseResult, ModalId, ModalOpenResult, ModalToggle } from './types'
+import type { ModalInstance, ModalRegistry } from './lifecycle'
+import type { ModalCloseResult, ModalId, ModalOpenResult } from './types'
 import { trackPresses } from './focus'
 import { createModalHandle } from './handle'
 import { createStack, getPage } from './page'
 import { createStore } from './store'
-
-/** A modal of the app, as whoever did not render it sees it. */
-export interface ModalInstance {
-  id: () => ModalId | undefined
-  get: () => Readonly<LifecycleState>
-  toggle: ModalToggle
-}
+import { noop, removeFrom } from './utils'
 
 /** A modal opened from code, for a container to render. `content` is what it renders, in the terms of the framework. */
 export interface ModalEntry<Content> {
@@ -32,16 +24,10 @@ export interface ModalsState<Content> {
   container: object | undefined
 }
 
-/** The modals of one app. On a server, of one request. */
-export interface Modals<Content = unknown> {
+/** The modals of one app. On a server, of one request. Given to each modal, it hears of them. */
+export interface Modals<Content = unknown> extends Partial<ModalRegistry> {
   get: () => Readonly<ModalsState<Content>>
   subscribe: (listener: () => void) => () => void
-  stack: ModalStack
-  server: boolean
-  /** Makes a modal known by its id. Gives back how to forget it. */
-  add: (modal: ModalInstance) => () => void
-  /** Keeps `opened`, for the `registry` of a modal. */
-  registryOf: (modal: ModalInstance) => ModalRegistry
   addContainer: (container: object) => () => void
   /** A modal that its container renders once it opens. */
   createHandle: (content: Content, options: { keepAlive: boolean }) => ModalHandle
@@ -68,6 +54,8 @@ export interface ModalsConfig {
 export function createModals<Content>({ server = false, shared = false }: ModalsConfig = {}): Modals<Content> {
   if (!server)
     trackPresses()
+  /** Nothing unmounts on a server, so what each request puts into the one that all of them share would stay. */
+  const idle = server && shared
   const store = createStore<ModalsState<Content>>({ opened: [], entries: [], container: undefined })
   const modals: ModalInstance[] = []
   const containers: object[] = []
@@ -80,46 +68,57 @@ export function createModals<Content>({ server = false, shared = false }: Modals
     return list.includes(item) ? list.filter(other => other !== item) : list
   }
 
+  const registry: Partial<ModalRegistry> = {
+    stack: server ? createStack() : getPage().stack,
+    add(modal) {
+      modals.push(modal)
+      return () => removeFrom(modals, modal)
+    },
+    /** A new list, for whoever reads ids from it. */
+    renamed(modal) {
+      const { opened } = store.get()
+      if (opened.includes(modal))
+        store.set({ opened: [...opened] })
+    },
+    opened: modal => store.set({ opened: [...without(store.get().opened, modal), modal] }),
+    closed: modal => store.set({ opened: without(store.get().opened, modal) }),
+  }
+
   return {
     get: store.get,
     subscribe: store.subscribe,
-    stack: server ? createStack() : getPage().stack,
     server,
-    add(modal) {
-      modals.push(modal)
-      return () => {
-        modals.splice(modals.indexOf(modal), 1)
-        store.set({ opened: without(store.get().opened, modal) })
-      }
-    },
-    registryOf: modal => ({
-      opened: () => store.set({ opened: [...without(store.get().opened, modal), modal] }),
-      leaving: () => {},
-      closed: () => store.set({ opened: without(store.get().opened, modal) }),
-    }),
+    ...(idle ? {} : registry),
     addContainer(container) {
+      if (idle)
+        return noop
       containers.push(container)
       store.set({ container: containers[0] })
       return () => {
-        containers.splice(containers.indexOf(container), 1)
+        removeFrom(containers, container)
         store.set({ container: containers[0] })
       }
     },
     createHandle(content, { keepAlive }) {
+      let entry: ModalEntry<Content> | undefined
       const handle = createModalHandle({
         keepAlive: () => keepAlive,
         server,
         attach() {
-          if (server && shared)
+          if (idle)
             return false
-          const { entries } = store.get()
-          if (!entries.includes(entry))
-            store.set({ entries: [...entries, entry] })
+          if (!entry) {
+            /** With a key of its own each time: destroyed and opened in one go, a framework would keep the modal it has. */
+            entry = { key: keys++, handle, keepAlive, content }
+            store.set({ entries: [...store.get().entries, entry] })
+          }
           return true
         },
-        detach: () => store.set({ entries: without(store.get().entries, entry) }),
+        detach() {
+          store.set({ entries: store.get().entries.filter(other => other !== entry) })
+          entry = undefined
+        },
       })
-      const entry: ModalEntry<Content> = { key: keys++, handle, keepAlive, content }
       return handle
     },
     toggle,

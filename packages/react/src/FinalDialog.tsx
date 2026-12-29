@@ -1,12 +1,12 @@
-import type { DialogOptions, ModalInstance } from '@final-modal/core'
+import type { DialogOptions } from '@final-modal/core'
 import type { ComponentPropsWithoutRef } from 'react'
 import type { ModalLifecycleProps } from './lifecycle'
 import type { ModalChildren } from './modals'
 import { createDialog } from '@final-modal/core'
-import { forwardRef, useContext, useMemo, useState } from 'react'
-import { useAfterRender, useIsomorphicLayoutEffect, useLatest, useMergedRef, useSource } from './hooks'
-import { lifecycleConfig, useEntry, useRegistered } from './lifecycle'
-import { ModalContextProvider, ModalsContext } from './modals'
+import { forwardRef, Suspense, useContext, useMemo, useState } from 'react'
+import { useAfterRender, useHydrating, useIsomorphicLayoutEffect, useLatest, useMergedRef, useMount, useSource } from './hooks'
+import { lifecycleConfig, useEntry } from './lifecycle'
+import { ModalContextProvider, ModalsContext, ParentContext } from './modals'
 
 export interface FinalDialogProps extends ModalLifecycleProps, DialogOptions, Omit<ComponentPropsWithoutRef<'dialog'>, 'open' | 'children'> {
   children?: ModalChildren
@@ -35,45 +35,24 @@ export const FinalDialog = /* @__PURE__ */ forwardRef<HTMLDialogElement, FinalDi
     ...attributes
   } = props
 
-  const entry = useEntry(props)
+  const latest = useLatest({ props, entry: useEntry(props) })
   const afterRender = useAfterRender()
   const modals = useContext(ModalsContext)
-  const latest = useLatest({ props, entry })
-
-  const [{ dialog, instance, setElement }] = useState(() => {
-    let element: HTMLDialogElement | undefined
-    const instance: ModalInstance = {
-      id: () => latest.current.props.modalId,
-      get: () => dialog.get(),
-      toggle: ((show?: boolean) => dialog.toggle(show)) as ModalInstance['toggle'],
-    }
-    const dialog = createDialog({
-      ...lifecycleConfig(latest, afterRender),
-      element: () => element,
-      options: () => latest.current.props,
-      afterRender,
-      registry: modals.registryOf(instance),
-    })
-    return {
-      dialog,
-      instance,
-      setElement: (el: HTMLDialogElement | null) => {
-        element = el ?? undefined
-      },
-    }
-  })
+  const parent = useContext(ParentContext)
+  const [dialog] = useState(() => createDialog({
+    ...lifecycleConfig(latest, modals, parent, afterRender),
+    options: () => latest.current.props,
+  }))
   const { status } = useSource(dialog)
+  const [hydrated] = useState(useHydrating())
 
-  useRegistered(instance, entry, dialog.sync)
-  useIsomorphicLayoutEffect(() => {
-    dialog.mount()
-    return () => dialog.suspend(true)
-  }, [dialog])
+  useMount(dialog)
   useIsomorphicLayoutEffect(dialog.sync)
 
-  const setRoot = useMergedRef(setElement, ref)
-  const context = useMemo(() => ({ close: () => dialog.toggle(false), status }), [dialog, status])
+  const setRoot = useMergedRef(dialog.setElement, ref)
+  const context = useMemo(() => ({ close: () => void dialog.toggle(false), status }), [dialog, status])
 
+  const content = <ModalContextProvider modal={context}>{children}</ModalContextProvider>
   return (
     <dialog
       {...attributes}
@@ -88,11 +67,12 @@ export const FinalDialog = /* @__PURE__ */ forwardRef<HTMLDialogElement, FinalDi
       onClose={(event) => {
         if (event.target !== event.currentTarget)
           return
-        onClose?.(event)
-        dialog.onClose()
+        dialog.onClose(() => onClose?.(event))
       }}
     >
-      <ModalContextProvider modal={context}>{children}</ModalContextProvider>
+      <ParentContext.Provider value={dialog}>
+        {hydrated ? content : <Suspense fallback={null}>{content}</Suspense>}
+      </ParentContext.Provider>
     </dialog>
   )
 })

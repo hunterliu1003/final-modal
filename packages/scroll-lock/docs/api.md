@@ -4,7 +4,7 @@ outline: deep
 
 # API Reference
 
-Complete reference for all functions and types in the `@hunterliu/scroll-lock` library.
+Complete reference for all functions and types in the `@final-modal/scroll-lock` library.
 
 ## Functions
 
@@ -32,7 +32,7 @@ function lockScroll(
 **Example:**
 
 ```js
-import { lockScroll } from "@hunterliu/scroll-lock";
+import { lockScroll } from "@final-modal/scroll-lock";
 
 // Lock body scroll (pass null/undefined for default)
 lockScroll(document.body);
@@ -74,7 +74,7 @@ function unlockScroll(
 **Example:**
 
 ```js
-import { unlockScroll } from "@hunterliu/scroll-lock";
+import { unlockScroll } from "@final-modal/scroll-lock";
 
 // Normal unlock (respects reference counting)
 unlockScroll(document.body);
@@ -105,7 +105,7 @@ function isScrollLocked(target: ScrollLockTarget): boolean;
 **Example:**
 
 ```js
-import { isScrollLocked, lockScroll } from "@hunterliu/scroll-lock";
+import { isScrollLocked, lockScroll } from "@final-modal/scroll-lock";
 
 console.log(isScrollLocked(document.body)); // false
 
@@ -128,7 +128,7 @@ function clearAllScrollLocks(): void;
 **Example:**
 
 ```js
-import { clearAllScrollLocks, lockScroll } from "@hunterliu/scroll-lock";
+import { clearAllScrollLocks, lockScroll } from "@final-modal/scroll-lock";
 
 // Lock multiple elements
 lockScroll(document.body);
@@ -161,7 +161,7 @@ function createScrollLock(): {
 **Example:**
 
 ```js
-import { createScrollLock, lockScroll } from "@hunterliu/scroll-lock";
+import { createScrollLock, lockScroll } from "@final-modal/scroll-lock";
 
 const drawerLocks = createScrollLock();
 const drawer = document.querySelector(".drawer");
@@ -257,7 +257,7 @@ export const lockStateMap: WeakMap<HTMLElement | SVGElement, LockState>;
 **Usage:**
 
 ```js
-import { lockStateMap, lockScroll } from "@hunterliu/scroll-lock";
+import { lockStateMap, lockScroll } from "@final-modal/scroll-lock";
 
 lockScroll(document.body);
 const state = lockStateMap.get(document.body);
@@ -275,7 +275,7 @@ export const lockedElementSet: Set<HTMLElement | SVGElement>;
 **Usage:**
 
 ```js
-import { lockedElementSet, lockScroll } from "@hunterliu/scroll-lock";
+import { lockedElementSet, lockScroll } from "@final-modal/scroll-lock";
 
 lockScroll(document.body);
 console.log(lockedElementSet.has(document.body)); // true

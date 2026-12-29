@@ -12,23 +12,23 @@ export type TransitionHook = (element: HTMLElement, done: () => void) => unknown
 /** How the content or the overlay enters and leaves: with CSS classes, with hooks that animate the element, or both. */
 export interface TransitionOptions {
   /** The prefix of the classes: `fade` stands for `fade-enter-from`, `fade-enter-active`, `fade-enter-to`, and the same with `leave`. */
-  name?: string
-  enterFromClass?: string
-  enterActiveClass?: string
-  enterToClass?: string
-  leaveFromClass?: string
-  leaveActiveClass?: string
-  leaveToClass?: string
+  name?: string | undefined
+  enterFromClass?: string | undefined
+  enterActiveClass?: string | undefined
+  enterToClass?: string | undefined
+  leaveFromClass?: string | undefined
+  leaveActiveClass?: string | undefined
+  leaveToClass?: string | undefined
   /** How long it lasts in milliseconds, rather than as long as its CSS says. */
-  duration?: number | Partial<Record<Phase, number>>
-  onEnter?: TransitionHook
-  onAfterEnter?: (element: HTMLElement) => void
+  duration?: number | Partial<Record<Phase, number>> | undefined
+  onEnter?: TransitionHook | undefined
+  onAfterEnter?: ((element: HTMLElement) => void) | undefined
   /** Closed again before it had entered. */
-  onEnterCancelled?: (element: HTMLElement) => void
-  onLeave?: TransitionHook
-  onAfterLeave?: (element: HTMLElement) => void
+  onEnterCancelled?: ((element: HTMLElement) => void) | undefined
+  onLeave?: TransitionHook | undefined
+  onAfterLeave?: ((element: HTMLElement) => void) | undefined
   /** Opened again before it had left. */
-  onLeaveCancelled?: (element: HTMLElement) => void
+  onLeaveCancelled?: ((element: HTMLElement) => void) | undefined
 }
 
 type BuiltInTransition = 'vfm-fade' | 'vfm-slide-down' | 'vfm-slide-up' | 'vfm-slide-right' | 'vfm-slide-left'
