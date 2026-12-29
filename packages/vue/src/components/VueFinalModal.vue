@@ -3,9 +3,9 @@ import type { ModalComponentEmits } from '../types/ModalComponent'
 import type { VueFinalModalEmits } from '../types/VueFinalModalEmits'
 import type { VfmInternal } from '~/plugin'
 import { createModal, getContentTabindex, getSwipeView } from '@final-modal/core'
-import { computed, getCurrentInstance, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, useAttrs, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useAttrs, watch } from 'vue'
 import { VfmLayer } from '~/components/VfmLayer'
-import { afterRender, lifecycleEvents, useCoreState } from '~/composables/useCore'
+import { afterRender, lifecycleEvents, useCoreState, useMount } from '~/composables/useCore'
 import { useInternalExposed } from '~/composables/useInternalExposed'
 import { layerListeners, mergeTransition } from '~/composables/useTransition'
 import { useVfm } from '~/composables/useVfm'
@@ -84,28 +84,10 @@ const setSwipeBanner = (el: unknown) => modal.setElement('swipeBanner', el as HT
 
 watch([() => props.modelValue, () => props.lockScroll], () => modal.sync())
 
-/** Hydration points the vnode at the server-rendered node, still in the page, before setup; a vnode mounted again on the client still points at its old, detached node. */
-modal.mount(!!getCurrentInstance()?.vnode.el?.isConnected)
-
-onMounted(() => {
-  arrayMoveItemToLast(modals, modalExposed)
-})
-
 /** KeepAlive leaves what is teleported on the page. */
-const deactivated = ref(false)
-onActivated(() => {
-  deactivated.value = false
-  modal.mount()
-})
-onDeactivated(() => {
-  deactivated.value = true
-  modal.suspend()
-})
-
-onBeforeUnmount(() => {
-  modal.unmount()
-  arrayRemoveItem(modals, modalExposed)
-})
+const hidden = useMount(modal)
+onMounted(() => arrayMoveItemToLast(modals, modalExposed))
+onBeforeUnmount(() => arrayRemoveItem(modals, modalExposed))
 
 function closeFromSlot() {
   modal.setOpen(false)
@@ -122,7 +104,7 @@ export default {
   <Teleport :to="teleportTarget || 'body'" :disabled="!teleportTarget">
     <div
       v-if="displayDirective !== 'if' || visible"
-      v-show="!deactivated && (displayDirective !== 'show' || visible)"
+      v-show="!hidden && (displayDirective !== 'show' || visible)"
       role="dialog"
       :aria-modal="background === 'interactive' ? undefined : true"
       v-bind="attrs"
