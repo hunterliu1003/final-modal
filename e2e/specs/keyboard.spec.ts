@@ -5,12 +5,10 @@ const CLOSED_BY_USER = ['a:beforeClose', 'a:update:false', 'a:closed']
 test.describe('Esc', () => {
   test('Esc closes the modal that has the focus, once', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'slow' } })
-    /** With nothing to give the focus back to, it stays in the modal while that leaves. */
     await app.open('a')
     await app.expectFocus('content of a')
     await app.clearLog()
     await page.keyboard.press('Escape')
-    expect(await app.focused()).toBe('content of a')
     await page.keyboard.press('Escape')
     await expect(app.root('a')).toHaveCount(0)
     expect(await app.log()).toEqual(CLOSED_BY_USER)

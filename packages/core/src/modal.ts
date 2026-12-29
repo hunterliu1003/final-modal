@@ -176,6 +176,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     done = finished
     swipe.goBack()
     if (!server) {
+      if (elements.root)
+        elements.root.inert = false
       focus.rememberOpener()
       listenToKeys()
     }
@@ -189,6 +191,12 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     swipe.letGo()
     leaveStack(stack, entry)
     focus.blur()
+    const { root } = elements
+    /** Focus that comes in now would go away with it, such as to a field that turns out to be wrong. */
+    focus.afterReturn(() => {
+      if (root && !lifecycle.get().open)
+        root.inert = true
+    })
     advance()
   }
 

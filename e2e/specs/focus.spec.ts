@@ -348,6 +348,19 @@ test.describe('focus after a modal has closed', () => {
     expect(await app.focused()).toBe('page-input')
   })
 
+  test('a modal that leaves takes no focus any more, until it is opened again', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'slowest' } })
+    await app.openByClick('a')
+    await page.keyboard.press('Escape')
+    await app.expectFocus('open-a')
+    await expect(app.root('a')).toHaveJSProperty('inert', true)
+    await page.evaluate(() => document.getElementById('a-input')!.focus())
+    expect(await app.focused()).toBe('open-a')
+    await page.evaluate(() => fixture.setShow('a', true))
+    await app.expectFocus('content of a')
+    await page.focus('#a-input')
+  })
+
   test('the app can move the focus once the modal has closed', async ({ app, page }) => {
     await app.goto()
     await page.evaluate(() => fixture.onEvent('a', 'closed', { focus: '#page-input' }))
