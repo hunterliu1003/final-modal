@@ -6,30 +6,38 @@ import { getModals, isInComponent, onceMounted, readable } from './modals.js'
 
 export type ModalComponent = Component<any, any, any>
 
+type NoProps = Record<never, never>
+
+/** Applied to each member of a union, so that props which depend on each other stay together. */
 type OwnProps<Props> = Props extends unknown ? Omit<Props, 'open' | 'keepMounted'> : never
+/** Without any props, `{}` would take everything. */
+type SomeOf<Props> = Props extends unknown ? [keyof Props] extends [never] ? Record<string, never> : Partial<Props> : never
+type Rest<Props, Given extends PropertyKey> = Props extends unknown ? Omit<Props, Given> & Partial<Props> : never
 
 /** What to render the modal with. Whether it is open is up to `open()` and `close()`. */
 export type ModalComponentProps<C extends ModalComponent> = OwnProps<ComponentProps<C>>
 
-type NoProps = Record<never, never>
-type Latest<Props> = Props | (() => Props)
-type PropsOption<Props> = NoProps extends Props ? { props?: Latest<Props> | undefined } : { props: Latest<Props> }
-type Arguments<C extends ModalComponent> = NoProps extends ModalComponentProps<C> ? [options?: UseModalOptions<C>] : [options: UseModalOptions<C>]
+type PropName<C extends ModalComponent> = ModalComponentProps<C> extends infer Props ? Props extends unknown ? keyof Props : never : never
+type GivenProps<C extends ModalComponent, Given extends PropName<C>> = Partial<Record<Given, unknown>> & SomeOf<ModalComponentProps<C>>
 
-/** `props` can be an object with getters, a `$state`, or a function: the modal follows them while it is open. */
-export type UseModalOptions<C extends ModalComponent = typeof FinalModal> = PropsOption<ModalComponentProps<C>> & {
+/** `Given` are the names of the props that the options have. */
+export interface UseModalOptions<C extends ModalComponent = typeof FinalModal, Given extends PropName<C> = PropName<C>> {
   /** What to render: `FinalModal`, or a component that renders one modal, others only inside that one, or uses `useModalLifecycle()`. */
   component?: C | undefined
+  /** An object, also one with getters or a `$state`, or a function: an open modal follows them. `open()` takes the props that are left out. */
+  props?: GivenProps<C, Given> | (() => GivenProps<C, Given>) | undefined
   /** Keep it mounted after it has closed, and after the component that called `useModal()` is gone. Call `destroy()` when it is no longer needed. */
   keepMounted?: boolean | undefined
   /** Open right away. */
-  defaultOpen?: boolean | undefined
+  defaultOpen?: (NoProps extends Rest<ModalComponentProps<C>, Given> ? boolean : false) | undefined
 }
 
+type OpenArguments<Props> = NoProps extends Props ? [props?: Props] : [props: Props]
+
 /** Read `status` from the object, and do not destructure it: it would not change any more. */
-export interface UseModalReturn<C extends ModalComponent = typeof FinalModal> {
+export interface UseModalReturn<C extends ModalComponent = typeof FinalModal, Given extends PropName<C> = PropName<C>> {
   /** Resolves once it has opened, or with why it did not. The props given here go over the ones in the options until the next `open()`. */
-  open: (props?: Partial<ModalComponentProps<C>>) => Promise<ModalOpenResult>
+  open: (...[props]: OpenArguments<Rest<ModalComponentProps<C>, Given>>) => Promise<ModalOpenResult>
   /** Resolves once it has closed, or with why it did not. */
   close: () => Promise<ModalCloseResult>
   /** Takes it away at once, without its transition and its events. It can be opened again. */
@@ -39,7 +47,7 @@ export interface UseModalReturn<C extends ModalComponent = typeof FinalModal> {
 
 interface LooseOptions {
   component?: ModalComponent
-  props?: Latest<object>
+  props?: object | (() => object)
   keepMounted?: boolean
   defaultOpen?: boolean
 }
@@ -48,8 +56,8 @@ interface LooseOptions {
  * Creates a modal to open from code, which a `ModalsContainer` renders. In a component it goes together with that one.
  * Elsewhere, such as in a module or an event handler, it belongs to the page.
  */
-export function useModal<C extends ModalComponent = typeof FinalModal>(...[options]: Arguments<C>): UseModalReturn<C> {
-  const { component = FinalModal, props = {}, keepMounted = false, defaultOpen = false }: LooseOptions = options ?? {}
+export function useModal<C extends ModalComponent = typeof FinalModal, Given extends PropName<C> = never>(options: UseModalOptions<C, Given> = {}): UseModalReturn<C, NoInfer<Given>> {
+  const { component = FinalModal, props = {}, keepMounted = false, defaultOpen = false }: LooseOptions = options
   let opened = $state.raw<object>({})
   const handle = getModals().createHandle({
     component,
@@ -69,7 +77,7 @@ export function useModal<C extends ModalComponent = typeof FinalModal>(...[optio
   }
 
   return {
-    open(next = {}) {
+    open(next: object = {}) {
       /** `onclick={modal.open}` gives it the event. */
       opened = next instanceof Event ? {} : next
       return handle.open()
