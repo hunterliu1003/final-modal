@@ -62,21 +62,28 @@ export function createTransitions(transitions: Record<ModalLayer, () => ModalTra
   return ({ element, update, report, afterRender }: TransitionHost): TransitionRunner => {
     function createLayer(layer: ModalLayer) {
       let heading = false
+      let onScreen = false
       /** Bumped by every enter and leave, so an overtaken one does not end. */
       let run = 0
       let cancel: (() => void) | undefined
+
+      function render(state: LayerState) {
+        onScreen = state.shown
+        update(layer, state)
+      }
 
       function show(shown: boolean) {
         if (shown === heading)
           return
         heading = shown
+        const keptLayout = !onScreen && !!element(layer)?.getClientRects().length
         const current = ++run
         cancel?.()
         cancel = undefined
 
         const transition = transitions[layer]()
         if (!transition) {
-          update(layer, { shown, classes: '' })
+          render({ shown, classes: '' })
           return
         }
 
@@ -96,7 +103,7 @@ export function createTransitions(transitions: Record<ModalLayer, () => ModalTra
         const finish = ifCurrent(() => {
           const last = ++run
           cancel = () => shown && ended()
-          update(layer, { shown, classes: '' })
+          render({ shown, classes: '' })
           afterRender(() => {
             if (last !== run)
               return
@@ -118,7 +125,7 @@ export function createTransitions(transitions: Record<ModalLayer, () => ModalTra
         }
 
         started()
-        update(layer, { shown: true, classes: classesOf(options, phase, 'From', 'Active') })
+        render({ shown: true, classes: classesOf(options, phase, 'From', 'Active') })
         afterRender(ifCurrent(() => {
           const el = element(layer)
           if (!el) {
@@ -128,8 +135,10 @@ export function createTransitions(transitions: Record<ModalLayer, () => ModalTra
           const hooked = hook?.(el, finish)
           /** The browser has to compute the first styles for a transition to start from them. */
           el.getBoundingClientRect()
+          if (keptLayout)
+            skipTransitions(el)
           ifCurrent(() => {
-            update(layer, { shown: true, classes: classesOf(options, phase, 'Active', 'To') })
+            render({ shown: true, classes: classesOf(options, phase, 'Active', 'To') })
             if (hook && hook.length > 1)
               return
             if (hooked instanceof Promise)
@@ -146,7 +155,7 @@ export function createTransitions(transitions: Record<ModalLayer, () => ModalTra
           heading = shown
           run++
           cancel = undefined
-          update(layer, { shown, classes: '' })
+          render({ shown, classes: '' })
         },
       }
     }
@@ -174,17 +183,32 @@ function durationOf({ duration }: TransitionOptions, phase: Phase) {
   return typeof duration === 'object' ? duration[phase] : duration
 }
 
-function whenEnded(el: HTMLElement, duration: number | undefined, callback: () => void) {
+/**
+ * Puts an element at once where its CSS transitions take it. One that was hidden but kept its layout would set out for the
+ * place its enter starts from, and turn back before it got there.
+ */
+export function skipTransitions(el: HTMLElement) {
+  el.getAnimations?.().forEach(animation => animation instanceof CSSTransition && animation.cancel())
+}
+
+/** Not one that is paused or repeats for ever, nor one that follows a scroll position, whose end is not a number. */
+export function willEnd({ playState, effect }: Animation) {
+  return playState !== 'paused' && Number.isFinite(effect?.getComputedTiming().endTime)
+}
+
+/** Calls back once the transitions and animations of the element have ended, or after `duration`. */
+export function whenEnded(el: HTMLElement, duration: number | undefined, callback: () => void, type?: 'transition' | 'animation') {
   if (duration !== undefined) {
     setTimeout(callback, duration)
     return
   }
   /** A hidden page runs no transition, and jsdom knows none. */
   const animations = document.visibilityState === 'hidden' ? [] : el.getAnimations?.() ?? []
-  const running = animations.filter(animation => animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity)
+  const running = animations.filter(animation => animation.playState === 'running' && willEnd(animation)
+    && (!type || animation instanceof (type === 'animation' ? CSSAnimation : CSSTransition)))
   if (!running.length)
     callback()
   else
     /** Looked at again: a transition whose target changed meanwhile goes on as a new one. */
-    Promise.allSettled(running.map(animation => animation.finished)).then(() => whenEnded(el, undefined, callback))
+    Promise.allSettled(running.map(animation => animation.finished)).then(() => whenEnded(el, undefined, callback, type))
 }

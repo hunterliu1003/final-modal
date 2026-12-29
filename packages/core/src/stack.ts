@@ -24,10 +24,13 @@ export function isUnder(stack: ModalStack, entry: StackEntry) {
     (above.trapsFocus() || above.covers()) && !contains(above.element(), entry.element() ?? null))
 }
 
-/** Puts a modal that opens on top of the others. */
+/** Puts a modal that opens on top of the others, but below what is open inside of it, which React and Solid open first. */
 export function pushToStack(stack: ModalStack, entry: StackEntry) {
-  moveToLast(stack.opened, entry)
-  moveToLast(stack.active, entry)
+  const inside = stack.opened.filter(other => other !== entry && contains(entry.element(), other.element() ?? null))
+  for (const list of [stack.opened, stack.active]) {
+    moveToLast(list, entry)
+    inside.filter(other => list.includes(other)).forEach(other => moveToLast(list, other))
+  }
   reindex(stack, entry)
   changed(stack)
 }
@@ -45,6 +48,14 @@ export function removeFromStack(stack: ModalStack, entry: StackEntry) {
   changed(stack)
 }
 
+/** A listener on window does not see into a closed shadow root: in there the key went to what has the focus. */
+function isPressedIn(root: Element | undefined, path: EventTarget[]) {
+  if (!root || path.includes(root))
+    return !!root
+  const tree = root.getRootNode()
+  return tree instanceof ShadowRoot && path.includes(tree.host) && contains(root, tree.activeElement)
+}
+
 /** The modal a key belongs to: the topmost one it was pressed in, unless one above it holds the focus. */
 export function findPressed(stack: ModalStack, event: Event): StackEntry | undefined {
   const path = event.composedPath()
@@ -53,7 +64,7 @@ export function findPressed(stack: ModalStack, event: Event): StackEntry | undef
   if (event.target === document.body && entries[0]?.trapsFocus())
     return entries[0]
   return entries.find((entry, index) =>
-    path.includes(entry.element()!) && !entries.slice(0, index).some(above => above.trapsFocus() || above.covers()))
+    isPressedIn(entry.element(), path) && !entries.slice(0, index).some(above => above.trapsFocus() || above.covers()))
 }
 
 /** The root of the modal an element is in. */
@@ -61,10 +72,15 @@ export function findContaining(stack: ModalStack, element: Element): Element | n
   return stack.opened.map(entry => entry.element()).findLast(root => contains(root, element)) ?? null
 }
 
-/** The dialog that makes a modal above it inert, unless that is rendered inside. */
+/** The dialog that makes a modal above it inert, unless that is rendered inside. One declared in the modal opened over it can come below it as well. */
 export function findDialogBelow(stack: ModalStack, entry: StackEntry): HTMLDialogElement | undefined {
   const below = stack.opened.slice(0, stack.opened.indexOf(entry)).map(({ element }) => element())
-  return getPage().dialogs.findLast(dialog => below.includes(dialog))
+  return getPage().dialogs.findLast(dialog => below.includes(dialog) && !contains(entry.element(), dialog))
+}
+
+/** After one entered the top layer. */
+export function reenterAbove(stack: ModalStack, entry: StackEntry) {
+  stack.opened.slice(stack.opened.indexOf(entry) + 1).forEach(other => other.reenter?.())
 }
 
 /** Among the modals whose overlay is `auto`, only the topmost one shows it. */

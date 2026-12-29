@@ -106,6 +106,82 @@ test.describe('swipe to close', () => {
     await expectSpringsBack(app)
   })
 
+  test('the way it starts decides: later the pointer may drift, or go back past the start', async ({ app, page }) => {
+    await open(app, { swipeToClose: 'down' })
+    await drag(page, 0, 30)
+    await page.mouse.move(500, 300, { steps: 4 })
+    await expectOffset(app, 0, 0)
+    await page.mouse.move(700, 410, { steps: 4 })
+    await expectOffset(app, 0, 60)
+    await page.mouse.up()
+    await app.expectEvent('a', 'closed')
+  })
+
+  test('caught on its way back it stays under the pointer, and goes on from there', async ({ app, page }) => {
+    await open(app, { swipeToClose: 'down' })
+    await drag(page, 0, 150)
+    await page.mouse.move(500, 495)
+    await expectOffset(app, 0, 145)
+    const [caught, held, moved] = await app.content('a').evaluate(async (content) => {
+      const mouse = (type: string, clientY: number) => content.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: 500, clientY }))
+      const offsetAfter = async (frames: number) => {
+        while (frames--)
+          await new Promise(requestAnimationFrame)
+        return new DOMMatrix(getComputedStyle(content).transform).m42
+      }
+      mouse('mouseup', 495)
+      await offsetAfter(3)
+      mouse('mousedown', 400)
+      const offsets = [await offsetAfter(2), await offsetAfter(5)]
+      mouse('mousemove', 410)
+      return [...offsets, await offsetAfter(2)]
+    })
+    expect(caught).toBeGreaterThan(0)
+    expect(caught).toBeLessThan(145)
+    expect(held).toBe(caught)
+    expect(moved).toBeCloseTo(caught + 10, 1)
+  })
+
+  test('its place is at once where it is with less motion', async ({ app, page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(app, { swipeToClose: 'down' })
+    await drag(page, 0, 80)
+    await page.mouse.move(500, 420)
+    await expectOffset(app, 0, 70)
+    expect(await app.content('a').evaluate(async (content) => {
+      content.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, clientX: 500, clientY: 420 }))
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      return getComputedStyle(content).transform
+    })).toBe('matrix(1, 0, 0, 1, 0, 0)')
+  })
+
+  test('the root says how far it is, for an overlay that fades with it', async ({ app, page }) => {
+    await open(app, { swipeToClose: 'left' })
+    const variables = () => app.root('a').evaluate(root => ['offset', 'progress'].map(name => getComputedStyle(root).getPropertyValue(`--vfm-swipe-${name}`)))
+    expect(await variables()).toEqual(['', ''])
+    await drag(page, -50, 0)
+    await expect.poll(variables).toEqual(['-50px', '0.25'])
+    await page.mouse.move(460, 350)
+    await page.mouse.up()
+    await expect.poll(variables).toEqual(['', ''])
+  })
+
+  test('with the mouse it does not click as well what it started on, but a hand may slip on a button', async ({ app, page }) => {
+    await app.goto({ a: { swipeToClose: 'down' } })
+    await app.open('a')
+    const { x, y } = (await page.locator('#a-open-b').boundingBox())!
+    await drag(page, 0, 7, [x + 20, y + 8])
+    await page.mouse.up()
+    await app.expectEvent('b', 'opened')
+    await app.close('b')
+    await app.expectEvent('a', 'opened')
+    await app.clearLog()
+    await drag(page, 0, 100, [x + 20, y + 8])
+    await page.mouse.up()
+    await app.expectLog(['a:beforeClose', 'a:update:false', 'a:closed'])
+  })
+
   test('the content stays until the pointer has passed the threshold, and follows from there', async ({ app, page }) => {
     await open(app, { swipeToClose: 'down', threshold: 50 })
     await drag(page, 0, 30)
@@ -139,6 +215,52 @@ test.describe('swipe to close', () => {
     await expectSpringsBack(app)
   })
 
+  test('from right to left, a list that scrolls sideways goes first, until it is at its end', async ({ app, page }) => {
+    await app.goto({ content: { a: 'list' }, a: { swipeToClose: 'right' } })
+    const dragWithListAt = async (position: number) => {
+      await app.open('a')
+      await page.locator('#a-list').evaluate((list: HTMLElement, position) => {
+        list.dir = 'rtl'
+        list.style.display = 'flex'
+        list.scrollLeft = position
+      }, position)
+      await drag(page, 120, 0, [450, 300])
+    }
+    await dragWithListAt(-5000)
+    await expectOffset(app, 120, 0)
+    await page.mouse.up()
+    await app.expectEvent('a', 'closed')
+
+    await dragWithListAt(0)
+    await expectOffset(app, 0, 0)
+    await expectSpringsBack(app)
+  })
+
+  test('text that is cut off is nothing that scrolls', async ({ app, page }) => {
+    await app.goto({ content: { a: 'text' }, a: { swipeToClose: 'left' } })
+    await app.open('a')
+    await page.locator('#a-text').evaluate((text) => {
+      text.style.cssText = 'overflow: hidden; white-space: nowrap; text-overflow: ellipsis; user-select: none; -webkit-user-select: none'
+    })
+    const text = (await page.locator('#a-text').boundingBox())!
+    await drag(page, -120, 0, [text.x + 150, text.y + 10])
+    await expectOffset(app, -120, 0)
+    await page.mouse.up()
+    await app.expectEvent('a', 'closed')
+  })
+
+  test('a drag in a dialog that is in the content does not swipe the modal around it', async ({ app, page }) => {
+    await app.goto({ dialogInside: true, content: { d: 'list' }, a: { swipeToClose: 'down' } })
+    await app.open('a')
+    await app.open('d')
+    const list = (await page.locator('#d-list').boundingBox())!
+    await drag(page, 0, 120, [list.x + 10, list.y + 10])
+    await expectOffset(app, 0, 0)
+    await page.mouse.up()
+    await app.expectEvent('d', 'opened')
+    await app.expectEvent('a', 'opened')
+  })
+
   test('selecting text in the modal does not swipe it', async ({ app, page }) => {
     await app.goto({ content: { a: 'text' }, a: { swipeToClose: 'down' } })
     await app.open('a')
@@ -159,6 +281,35 @@ test.describe('swipe to close', () => {
     await app.expectEvent('a', 'closed')
     await app.open('a')
     await expectOffset(app, 0, 0)
+  })
+
+  test('closed another way in the middle of it, the content no longer follows the pointer', async ({ app, page }) => {
+    await open(app, { swipeToClose: 'down', contentTransition: { name: 'slow', duration: { enter: 0, leave: 1000 } } })
+    await drag(page, 0, 60)
+    await page.keyboard.press('Escape')
+    await expect(app.content('a')).toContainClass('slow-leave-active')
+    await page.mouse.move(500, 500)
+    await expectOffset(app, 0, 60)
+    await page.mouse.up()
+    await app.expectEvent('a', 'closed')
+  })
+
+  test('opened again while it leaves, the content goes to its place from where it was let go', async ({ app, page }) => {
+    await open(app, { swipeToClose: 'down', contentTransition: { name: 'slow', duration: { enter: 0, leave: 1000 } } })
+    await drag(page, 0, 150)
+    await page.mouse.up()
+    await expect(app.content('a')).toContainClass('slow-leave-active')
+    const offsets = await app.content('a').evaluate(async (content) => {
+      const offsets: number[] = []
+      fixture.setShow('a', true)
+      while (offsets.at(-1) !== 0) {
+        await new Promise(requestAnimationFrame)
+        offsets.push(new DOMMatrix(getComputedStyle(content).transform).m42)
+      }
+      return offsets
+    })
+    expect(offsets.some(offset => offset > 0 && offset < 150)).toBe(true)
+    await app.expectEvent('a', 'opened')
   })
 
   test('a swipe that beforeClose stops springs back', async ({ app, page }) => {
@@ -210,6 +361,44 @@ test.describe('swipe to close with a finger', () => {
     await expectOffset(app, 0, 60)
     await send('touchEnd')
     await app.expectEvent('a', 'closed')
+  })
+
+  test('a finger that goes back moves the content alone, and does not scroll the list it is on as well', async ({ app, page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium lets a test touch the screen.')
+    await app.goto({ content: { a: 'list' }, a: { swipeToClose: 'down' } })
+    await app.open('a')
+    const list = page.locator('#a-list')
+    const { x, y } = (await list.boundingBox())!
+    const devtools = await page.context().newCDPSession(page)
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...touchPoints: { x: number, y: number }[]) => devtools.send('Input.dispatchTouchEvent', { type, touchPoints })
+    const swipe = async (from: number, ...steps: number[]) => {
+      await send('touchStart', { x: x + 50, y: from })
+      for (const step of steps)
+        await send('touchMove', { x: x + 50, y: from + step })
+    }
+    await swipe(y + 20, 20, 60, 120, 90, 40)
+    await expectOffset(app, 0, 40)
+    expect(await list.evaluate(list => list.scrollTop)).toBe(0)
+    await send('touchEnd')
+    await expectOffset(app, 0, 0)
+
+    await swipe(y + 80, -20, -40, -60)
+    await expect.poll(() => list.evaluate(list => list.scrollTop)).toBeGreaterThan(0)
+    await expectOffset(app, 0, 0)
+    await send('touchEnd')
+    await app.expectEvent('a', 'opened')
+  })
+
+  test('a second finger ends it', async ({ app }) => {
+    await app.goto({ content: { a: 'empty' }, a: { swipeToClose: 'down' } })
+    await app.open('a')
+    await touch(app.content('a'), ['touchstart', 500, 350], ['touchmove', 500, 380], ['touchmove', 500, 410])
+    await expectOffset(app, 0, 60)
+    await touch(app.root('a'), ['touchstart', 20, 20])
+    await expectOffset(app, 0, 0)
+    await touch(app.content('a'), ['touchmove', 500, 440], ['touchend', 500, 440])
+    await expectOffset(app, 0, 0)
+    await app.expectEvent('a', 'opened')
   })
 
   test('when the browser drags something in the modal instead, the content does not stay on the mouse', async ({ app, page }) => {

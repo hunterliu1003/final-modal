@@ -22,6 +22,10 @@ body {
   height: 200px;
 }
 
+/* A class of its own must not show one that fell out of the top layer: without it, a modal is not displayed then. */
+[popover]:not(:popover-open) {
+  display: none !important;
+}
 .center {
   display: flex;
   align-items: center;
@@ -72,6 +76,14 @@ body {
   transition:
     opacity 0.2s,
     transform 0.4s 0.1s;
+}
+.endless {
+  animation: endless 10s infinite;
+}
+@keyframes endless {
+  to {
+    outline-offset: 4px;
+  }
 }
 .slow-enter-from,
 .slow-leave-to,

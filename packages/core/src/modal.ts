@@ -8,10 +8,10 @@ import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
 import { createScrollHold } from './scroll'
-import { findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, removeFromStack, showTopOverlay } from './stack'
+import { findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
 import { createSwipe } from './swipe'
-import { enterTopLayer, isAboveTopLayer, leaveTopLayer } from './topLayer'
+import { enterTopLayer, isAboveTopLayer, leaveTopLayer, watchMoves } from './topLayer'
 import { noop } from './utils'
 
 export interface ModalState extends LifecycleState, SwipeState {
@@ -103,6 +103,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     coveringDialog: undefined as HTMLDialogElement | undefined,
     swiping: false,
     swipeOffset: 0,
+    swipeProgress: 0,
     layers: { content: { shown: false, classes: '' }, overlay: { shown: false, classes: '' } } as ModalState['layers'],
   })
 
@@ -117,7 +118,17 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     setIndex: index => store.set({ index }),
     setOverlayVisible,
     dialogsChanged,
-    stackChanged: () => focus.setCovered(isCovered()),
+    reenter() {
+      if (raised)
+        leaveTopLayer(raised)
+      goUp()
+      focus.regain()
+    },
+    stackChanged() {
+      /** Nothing covers one that leaves, but its trap is not to start any more. */
+      if (lifecycle.get().open)
+        focus.setCovered(isCovered())
+    },
   }
 
   const focus = createFocus(entry, () => options().focusTrap)
@@ -132,7 +143,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       afterRender(() => {
         /** Swiped away, but it stays. */
         if (lifecycle.get().open)
-          swipe.reset()
+          swipe.goBack()
       })
     },
   })
@@ -141,12 +152,15 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   const running = new Set<ModalLayer>()
   let run = 0
   let startedRun = 0
+  let settledRun = 0
   let suspended = false
   /** Reports the open or close whose transition is running as done. */
   let done: () => void = noop
   let keys: AbortController | undefined
   /** The root while it is in the top layer. */
   let raised: HTMLElement | undefined
+  let moves: MutationObserver | undefined
+  let lastOverlay: ReturnType<StackEntry['overlay']> | undefined
 
   const report: Modal['report'] = { content: layer('content'), overlay: layer('overlay') }
   const runner = transitions?.({
@@ -158,7 +172,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
 
   function enter(finished: () => void) {
     done = finished
-    swipe.reset()
+    swipe.goBack()
     if (!server) {
       focus.rememberOpener()
       listenToKeys()
@@ -170,6 +184,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
 
   function leave(finished: () => void) {
     done = finished
+    swipe.letGo()
     leaveStack(stack, entry)
     focus.blur()
     advance()
@@ -203,14 +218,26 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     show?.('overlay', open && overlayVisible)
   }
 
-  function raise() {
+  /** Tells whether it went into the top layer, above everything in there. */
+  function goUp(): boolean {
     const { root } = elements
-    if (!root?.showPopover || suspended || !lifecycle.get().open)
-      return
-    if (topLayer?.(root) || isAboveTopLayer(stack, entry)) {
+    if (!root?.showPopover || !root.isConnected || suspended || !lifecycle.get().open)
+      return false
+    if (root !== raised && !topLayer?.(root) && !isAboveTopLayer(stack, entry))
+      return false
+    if (root !== raised) {
       raised = root
-      enterTopLayer(root)
+      moves?.disconnect()
+      moves = watchMoves(root, raise)
     }
+    return enterTopLayer(root)
+  }
+
+  function raise() {
+    if (!goUp())
+      return
+    reenterAbove(stack, entry)
+    focus.regain()
   }
 
   /** Once the open modal is in the DOM, and before it is reported as opened, also when its transitions end within the render. */
@@ -218,12 +245,20 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     if (suspended || startedRun === run || !lifecycle.get().open)
       return
     startedRun = run
+    /** The keys pressed in the document of an iframe do not leave it. */
+    const { defaultView } = elements.root?.ownerDocument ?? document
+    if (defaultView && defaultView !== window)
+      listenToKeys(defaultView)
     holdScroll()
     focus.setCovered(isCovered())
     focus.focus()
   }
 
   function settle() {
+    /** Layers whose transitions end within the same call each find that none runs any more. */
+    if (settledRun === run)
+      return
+    settledRun = run
     const { status } = lifecycle.get()
     if (status === 'opening') {
       start()
@@ -246,6 +281,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       return
     listenToKeys()
     pushToStack(stack, entry)
+    /** Dialogs may have opened and closed meanwhile. */
+    store.set({ coveringDialog: findDialogBelow(stack, entry) })
     afterRender(() => {
       raise()
       showTopOverlay(stack)
@@ -261,7 +298,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       runner?.jump('content', false)
       runner?.jump('overlay', false)
     }
-    swipe.stop()
+    /** First, as in `leave()`: focus-trap 8 no longer gives the focus back once the trap below has resumed after this one ended. */
+    leaveStack(stack, entry)
     focus.blur()
     letGo()
     if (!server)
@@ -269,10 +307,13 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   }
 
   function letGo() {
+    swipe.reset()
     removeFromStack(stack, entry)
     keys?.abort()
     keys = undefined
     scroll.release()
+    moves?.disconnect()
+    moves = undefined
     if (raised)
       leaveTopLayer(raised)
     raised = undefined
@@ -289,6 +330,16 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   function setOverlayVisible(overlayVisible: boolean) {
     store.set({ overlayVisible })
     showLayers()
+  }
+
+  /** One that was covered may have hidden it, and those below may show theirs instead. */
+  function syncOverlay() {
+    const overlay = entry.overlay()
+    if (lastOverlay && lastOverlay !== overlay) {
+      setOverlayVisible(true)
+      showTopOverlay(stack)
+    }
+    lastOverlay = overlay
   }
 
   /** A dialog that does not hold this modal makes it inert. */
@@ -334,10 +385,10 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   }
 
   /** On window: React, Solid and Svelte call a handler of the content later than a listener on the modal, and it has to come first to keep Esc for itself. */
-  function listenToKeys() {
+  function listenToKeys(target: Window = window) {
     keys ??= new AbortController()
-    window.addEventListener('keydown', onKeydownCapture, { capture: true, signal: keys.signal })
-    window.addEventListener('keydown', onKeydown, { signal: keys.signal })
+    target.addEventListener('keydown', onKeydownCapture, { capture: true, signal: keys.signal })
+    target.addEventListener('keydown', onKeydown, { signal: keys.signal })
   }
 
   function takesEsc(e: KeyboardEvent) {
@@ -377,7 +428,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   let pressed: EventTarget | null = null
 
   function onMousedown(e: MouseEvent) {
-    pressed = e.button === 0 ? e.target : null
+    /** The second click of a double one was meant for what opened the modal. */
+    pressed = e.button === 0 && e.detail < 2 ? e.target : null
     /** It would take the focus out of the modal, and Esc with it. */
     if (e.target === elements.root)
       e.preventDefault()
@@ -398,14 +450,6 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     }
   }
 
-  function onSwipeStart(e: MouseEvent | TouchEvent) {
-    const { swipeToClose = 'none', showSwipeBanner } = options()
-    if ('button' in e && e.button !== 0)
-      return
-    if (swipeToClose !== 'none' && e.currentTarget === (showSwipeBanner ? elements.swipeBanner : elements.content))
-      swipe.onStart(e)
-  }
-
   /** The bar at the edge a swipe to close starts from would start the gesture of the browser as well. */
   function onBannerTouchstart(e: TouchEvent) {
     const { preventNavigationGestures, swipeToClose } = options()
@@ -419,14 +463,10 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       element.addEventListener('mousedown', onMousedown, { capture: true, signal })
       element.addEventListener('mouseup', onMouseup, { signal })
     },
-    content(element, signal) {
-      element.addEventListener('mousedown', onSwipeStart, { passive: true, signal })
-      element.addEventListener('touchstart', onSwipeStart, { passive: true, signal })
-    },
+    content: swipe.listen,
     overlay: noop,
     swipeBanner(element, signal) {
-      element.addEventListener('mousedown', onSwipeStart, { passive: true, signal })
-      element.addEventListener('touchstart', onSwipeStart, { passive: true, signal })
+      swipe.listen(element, signal)
       element.addEventListener('touchstart', onBannerTouchstart, { passive: false, signal })
     },
   }
@@ -475,6 +515,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     sync() {
       lifecycle.sync()
       holdScroll()
+      syncOverlay()
     },
     setElement(name, element) {
       if ((element ?? undefined) === elements[name])
@@ -485,6 +526,14 @@ export function createModal({ options, events, transitions, topLayer, ...config 
         return
       attached[name] = new AbortController()
       listeners[name](element, attached[name].signal)
+      /** Rendered again in another place. Vue tells before it has put it there. */
+      if (name === 'root' && lifecycle.get().open && startedRun === run) {
+        afterRender(() => {
+          raise()
+          focus.follow()
+          focus.regain()
+        })
+      }
     },
     report,
     setOverlayVisible,
@@ -499,7 +548,6 @@ export function createModal({ options, events, transitions, topLayer, ...config 
           store.set({ appear: true })
           return
         }
-        /** Moved in the page, it loses both. */
         raise()
         focus.regain()
       })

@@ -1,10 +1,13 @@
 import type { LifecycleConfig, LifecycleState, ModalParent } from './lifecycle'
-import type { StackEntry } from './page'
+import type { Opener, StackEntry } from './page'
 import type { ModalToggle } from './types'
+import { findOpener } from './focus'
 import { createHookTransitions, createLifecycle } from './lifecycle'
 import { getPage } from './page'
 import { createScrollHold } from './scroll'
-import { leaveStack, pushToStack, removeFromStack } from './stack'
+import { leaveStack, pushToStack, reenterAbove, removeFromStack } from './stack'
+import { watchMoves } from './topLayer'
+import { willEnd } from './transition'
 import { moveToLast, noop, removeFrom } from './utils'
 
 export interface DialogOptions {
@@ -35,8 +38,9 @@ export interface Dialog extends ModalParent {
   setElement: (element: HTMLDialogElement | undefined | null) => void
   /** For the native `cancel` event, after the listeners of the user. */
   onCancel: (event: Event) => void
-  /** For the native `close` event. `tell` calls the listeners of the user, unless the dialog only closed because it is hidden with the part of the page it is in. */
+  /** For the native `close` event. `tell` calls the listeners of the user, unless the dialog only closed because the part of the page it is in was hidden or moved. */
   onClose: (tell: () => void) => void
+  /** Also after it was moved in the page. */
   mount: () => void
   /** Like the one of a modal. */
   suspend: () => void
@@ -52,6 +56,8 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     ...config,
     transitions: {
       open(done) {
+        if (!server)
+          opener = findOpener(element) ?? opener
         takePlace()
         hooks.open(done)
       },
@@ -71,8 +77,7 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
         if (!lifecycle.get().open)
           return
         takePlace()
-        if (element)
-          display(element)
+        display()
       },
     },
   })
@@ -83,14 +88,21 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     covers: isModal,
     setIndex: noop,
     setOverlayVisible: noop,
+    reenter() {
+      if (showing && element?.open && isModal())
+        enter(true)
+    },
   }
   const scroll = createScrollHold(() => undefined)
   let element: HTMLDialogElement | undefined
+  /** The browser gives the focus back to it, but a modal opened from this dialog can close after it. */
+  let opener: Opener | undefined
   /** Shown and not closed by this one: a `close` event that comes later, when it opens again, is about the last time. */
   let showing = false
   let hidden = false
   /** `close` events to come that nobody hears of. */
   let silent = 0
+  let moves: MutationObserver | undefined
 
   /** Before it renders: a modal that opens together with it goes above it, and into it. */
   function takePlace() {
@@ -102,23 +114,53 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
   }
 
   async function show() {
-    if (!hidden)
-      display(element!)
+    display()
     await animationsFinished(element!)
   }
 
-  function display(el: HTMLDialogElement) {
+  function display() {
+    showing = true
+    if (enter())
+      reenterAbove(stack, entry)
+  }
+
+  /** Tells whether it went into the top layer, above everything in there. */
+  function enter(again = false): boolean {
+    const el = element
+    /** The part of the page it is in can be gone a little before `suspend()` tells. */
+    if (hidden || !el?.isConnected)
+      return false
+    const goesUp = isModal() && (again || !el.matches(':modal'))
+    if (goesUp && el.open) {
+      silent++
+      el.close()
+      const from = opener?.element as HTMLElement | undefined
+      /** The browser gives the focus back to what has it now, and the dialog lost it when it was moved. */
+      from?.focus({ preventScroll: true })
+    }
     if (!el.open)
       isModal() ? el.showModal() : el.show()
-    showing = true
+    if (opener)
+      getPage().openers.set(el, opener)
     if (isModal())
       dialogsChanged(dialogs => moveToLast(dialogs, el))
     if (options().lockScroll)
       scroll.hold(true)
+    if (isModal())
+      moves ??= watchMoves(el, moved)
+    return goesUp
+  }
+
+  /** It is still open then, but not modal. One that the browser has closed is not open either, before its `close` event comes. */
+  function moved() {
+    if (showing && element?.open && isModal() && !element.matches(':modal'))
+      display()
   }
 
   function conceal() {
     showing = false
+    moves?.disconnect()
+    moves = undefined
     if (element?.open)
       element.close()
     dialogsChanged(dialogs => removeFrom(dialogs, element))
@@ -181,7 +223,14 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       if (showing && !element?.open)
         lifecycle.reportClosed()
     },
-    mount: lifecycle.mount,
+    mount() {
+      lifecycle.mount()
+      lifecycle.whenMounted(() => {
+        if (showing && !element?.open)
+          display()
+        moved()
+      })
+    },
     whenMounted: lifecycle.whenMounted,
     suspend: lifecycle.suspend,
     unmount: lifecycle.unmount,
@@ -191,17 +240,17 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
 function dialogsChanged(change: (dialogs: (HTMLDialogElement | undefined)[]) => void) {
   const { dialogs, stack } = getPage()
   change(dialogs)
+  const placeOf = (dialog: HTMLDialogElement) => stack.opened.findIndex(entry => entry.element() === dialog)
+  dialogs.sort((one, other) => placeOf(one) - placeOf(other))
   stack.opened.forEach(entry => entry.dialogsChanged?.())
 }
 
 /**
  * Waits for the transitions and animations of the dialog and its `::backdrop`, such as `@starting-style` ones.
- * `subtree` is what reaches the `::backdrop`; the content's own animations and endless ones are not waited for.
+ * `subtree` is what reaches the `::backdrop`; the content's own animations are not waited for.
  */
 function animationsFinished(el: HTMLDialogElement) {
-  const animations = el.getAnimations?.({ subtree: true }).filter((animation) => {
-    const effect = animation.effect as KeyframeEffect | null
-    return effect?.target === el && effect.getComputedTiming().endTime !== Infinity
-  }) ?? []
+  const animations = el.getAnimations?.({ subtree: true })
+    .filter(animation => (animation.effect as KeyframeEffect | null)?.target === el && willEnd(animation)) ?? []
   return Promise.allSettled(animations.map(animation => animation.finished))
 }
