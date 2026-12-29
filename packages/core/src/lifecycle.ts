@@ -192,6 +192,8 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
       if (stop) {
         tell(!next, true)
         events.stopped(next)
+        /** Its handle is back where it was by now, and does not call `sync()` for that. */
+        lastOwned = owner()
         settle('stopped')
       }
     }
