@@ -3,6 +3,7 @@ import type { LifecycleState } from './lifecycle'
 import type { ModalRegistry } from './modal'
 import type { ModalStack } from './page'
 import type { ModalCloseResult, ModalId, ModalOpenResult, ModalToggle } from './types'
+import { trackPresses } from './focus'
 import { createModalHandle } from './handle'
 import { createStack, getPage } from './page'
 import { createStore } from './store'
@@ -65,6 +66,8 @@ export interface ModalsConfig {
   shared?: boolean
 }
 
+  if (!server)
+    trackPresses()
 export function createModals<Content>({ server = false, shared = false }: ModalsConfig = {}): Modals<Content> {
   const store = createStore<ModalsState<Content>>({ opened: [], entries: [], container: undefined })
   const modals: ModalInstance[] = []
