@@ -1,6 +1,6 @@
 /**
  * Records the clip of a use case, in both themes: `node use-cases/record.mjs <use case> <folder for the clips>`.
- * It moves the time of the page itself, one frame after another, so a clip is smooth on a busy machine too.
+ * It moves the time of the page itself, one frame after another. So a clip is smooth on a busy machine too, and the clips of two apps can be compared frame by frame.
  */
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -11,28 +11,42 @@ import { chromium, devices } from '@playwright/test'
 
 const [slug, folder] = process.argv.slice(2)
 const baseURL = process.env.BASE_URL ?? 'http://localhost:4330/vue'
-/** A story says when in its clip, in seconds, the `poster` is: the frame that stands for it while it does not play. */
-const { default: play, phone, poster } = await import(`./stories/${slug}.mjs`)
+/**
+ * A story says when in its clip, in seconds, the `poster` is: the frame that stands for it while it does not play.
+ * It can also say where the pointer starts, and set the scene in the page before.
+ */
+const { default: play, phone, poster, setUp, start } = await import(`./stories/${slug}.mjs`)
 const FRAME = 1000 / 60
 const size = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }
 
 /** Runs in the page, and in each frame of it: the pointer that a recording does not have, and the animations that follow the time of the clip. */
 function prepare() {
+  /** The one of the browser itself: the clock of the clip replaces it later. */
+  const { requestAnimationFrame } = window
   const seen = new WeakSet()
-  window.stepAnimations = (ms) => {
+
+  /** Waits for what takes time of the machine: new pictures, and the reports of a ResizeObserver, which come with a frame of the browser. */
+  async function settle() {
+    const images = Array.from(document.images).filter(image => !seen.has(image) && image.loading !== 'lazy')
+    await Promise.all(images.map(async (image) => {
+      seen.add(image)
+      await image.decode()
+      /** A page that shows a picture once it is decoded asks for that on `load`, so after the first time here. */
+      await image.decode()
+    }))
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  }
+
+  window.stepAnimations = async (ms) => {
+    await settle()
     for (const animation of document.getAnimations()) {
-      if (!seen.has(animation)) {
-        seen.add(animation)
-        animation.pause()
-        /** Until here it went by the time of the machine. */
-        animation.currentTime = 0
-      }
-      const next = Number(animation.currentTime ?? 0) + ms
+      const next = animation.currentTime + ms
       if (next >= animation.effect.getComputedTiming().endTime)
         animation.finish()
       else
         animation.currentTime = next
     }
+    await settle()
   }
 
   addEventListener('DOMContentLoaded', () => {
@@ -74,7 +88,15 @@ async function record(browser, theme) {
   await page.addInitScript(prepare)
   await page.clock.install({ time: new Date('2026-06-12T10:30:00') })
   await page.goto(`${baseURL}/?example=${slug}`, { waitUntil: 'networkidle' })
+  await setUp?.(page)
+  const at = { x: size.width * 0.62, y: size.height * 0.72, ...start }
+  await page.mouse.move(at.x, at.y)
+  /** A document that comes later would count its animation frames from another moment in each recording. */
   await page.clock.pauseAt(new Date('2026-06-12T10:31:00'))
+  /** Stops the time of all animations: only `stepAnimations` moves them now, however long the machine takes. */
+  const devtools = await context.newCDPSession(page)
+  await devtools.send('Animation.enable')
+  await devtools.send('Animation.setPlaybackRate', { playbackRate: 0 })
   /** A story may put frames into the page, to show two sizes at once. */
   const stepAnimations = ms => Promise.all(page.frames().map(frame => frame.evaluate(ms => window.stepAnimations(ms), ms)))
   await stepAnimations(10_000)
@@ -82,26 +104,15 @@ async function record(browser, theme) {
   const file = path.join(folder, `${slug}-${theme}`)
   const encoder = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '60', '-i', '-', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '25', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${file}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] })
 
-  /** On a busy machine a picture can lack what is not painted yet: it is complete once the next one is the same. */
-  async function shoot(tries = 6, last) {
-    const shot = await page.screenshot({ type: 'jpeg', quality: 95 })
-    if (!tries || last?.equals(shot))
-      return shot
-    await page.waitForTimeout(30)
-    return shoot(tries - 1, shot)
-  }
-
   let time = 0
   async function frame() {
     await page.clock.runFor(FRAME)
     await stepAnimations(FRAME)
-    if (!encoder.stdin.write(await shoot()))
+    if (!encoder.stdin.write(await page.screenshot({ type: 'jpeg', quality: 95 })))
       await once(encoder.stdin, 'drain')
     time += FRAME
   }
 
-  const at = { x: size.width * 0.62, y: size.height * 0.72 }
-  await page.mouse.move(at.x, at.y)
   const stage = {
     page,
     async wait(ms) {

@@ -1,4 +1,5 @@
 export const poster = 3.6
+export const start = { x: 700, y: 690 }
 
 const stage = `
   <style>
@@ -13,7 +14,7 @@ const stage = `
   <div class="window"><div class="window__bar"><i></i><i></i><i></i></div><iframe name="window" width="800" height="680"></iframe></div>
   <div class="phone"><iframe name="phone" width="340" height="700"></iframe></div>`
 
-export default async function ({ page, wait, move, down, up, click }) {
+export async function setUp(page) {
   await page.evaluate((stage) => {
     document.body.innerHTML = stage
     return Promise.all([...document.querySelectorAll('iframe')].map(iframe => new Promise((resolve) => {
@@ -21,12 +22,12 @@ export default async function ({ page, wait, move, down, up, click }) {
       iframe.src = location.href
     })))
   }, stage)
-  await page.waitForLoadState('networkidle')
+  await Promise.all(page.frames().map(frame => frame.waitForLoadState('networkidle')))
+}
 
+export default async function ({ page, wait, move, down, up, click }) {
   const desktop = page.frame('window')
   const phone = page.frame('phone')
-  const start = { x: 700, y: 690 }
-  await move(start, 0)
   await wait(400)
   await click(desktop.getByRole('button', { name: 'Share' }), 650)
   await wait(800)
