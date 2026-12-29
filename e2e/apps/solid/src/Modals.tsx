@@ -1,7 +1,8 @@
-import type { FinalModalProps } from '@final-modal/solid'
+import type { FinalModalProps, ModalLifecycleProps } from '@final-modal/solid'
+import type { JSX } from '@solidjs/web'
 import type { Accessor } from 'solid-js'
 import type { ContentNode, Fixture, Name, Props } from '../../../shared/fixture'
-import { FinalDialog, FinalModal, useModal, useModals } from '@final-modal/solid'
+import { FinalDialog, FinalModal, useModal, useModalLifecycle, useModals } from '@final-modal/solid'
 import { dynamic } from '@solidjs/web'
 import { createEffect, For, merge, onSettled, Show, untrack } from 'solid-js'
 import { useFixture } from './fixture'
@@ -43,6 +44,27 @@ function NamedDialog({ name }: { name: 'd' | 'e' }) {
   )
 }
 
+function OwnDialog(props: ModalLifecycleProps & { children: (close: () => void) => JSX.Element }) {
+  let dialog!: HTMLDialogElement
+  const modal = useModalLifecycle(props, {
+    open: () => dialog.showModal(),
+    close: () => dialog.close(),
+  })
+  return (
+    <dialog
+      ref={dialog}
+      id="l"
+      onCancel={(event) => {
+        event.preventDefault()
+        modal.setOpen(false)
+      }}
+      onClose={event => event.currentTarget.open || modal.reportClosed()}
+    >
+      {props.children(modal.close)}
+    </dialog>
+  )
+}
+
 function propsOf(fixture: Fixture, name: Name, props: Accessor<Props>): FinalModalProps {
   const events = fixture.events(name)
   function options() {
@@ -78,7 +100,8 @@ export function ModalContent(props: { name: Name, close: () => void, text?: stri
   return (
     <>
       <Nodes nodes={fixture.content(props.name, props.text)} close={props.close} />
-      <Show when={props.name === 'a' && inside}><NamedModal name="b" /></Show>
+      <Show when={props.name === 'a' && inside === 'b-in-a'}><NamedModal name="b" /></Show>
+      <Show when={props.name === 'd' && inside === 'e-in-d'}><NamedDialog name="e" /></Show>
       <Show when={props.name === 'a' && dialogInside}><NamedDialog name="d" /></Show>
     </>
   )
@@ -127,8 +150,9 @@ function useHandle(name: 'h' | 'k') {
 
 /** Declares every modal, and creates the ones that are opened from code. */
 export function PageModals() {
-  const { fixture } = useFixture()
+  const { fixture, state } = useFixture()
   const { place, inside, dialogInside } = fixture.config
+  const own = fixture.events('l')
   const modals = useModals()
   const h = useHandle('h')
   const k = useHandle('k')
@@ -138,10 +162,20 @@ export function PageModals() {
   return (
     <>
       <Show when={!place}><NamedModal name="a" /></Show>
-      <Show when={!place && !inside}><NamedModal name="b" /></Show>
+      <Show when={!place && inside !== 'b-in-a'}><NamedModal name="b" /></Show>
       <NamedModal name="c" />
       <Show when={!dialogInside}><NamedDialog name="d" /></Show>
-      <NamedDialog name="e" />
+      <Show when={inside !== 'e-in-d'}><NamedDialog name="e" /></Show>
+      <OwnDialog
+        open={state().shows.l}
+        onOpenChange={own.change}
+        onBeforeOpen={own.beforeOpen}
+        onOpened={own.opened}
+        onBeforeClose={own.beforeClose}
+        onClosed={own.closed}
+      >
+        {close => <Nodes nodes={fixture.content('l')} close={close} />}
+      </OwnDialog>
     </>
   )
 }
