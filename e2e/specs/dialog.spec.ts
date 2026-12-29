@@ -146,6 +146,17 @@ test.describe('a dialog', () => {
     await app.expectLocked(false)
   })
 
+  test('is still modal after it was moved, as with its item in a list that is sorted', async ({ app, page }) => {
+    await app.goto()
+    await page.click('#open-d')
+    await app.expectEvent('d', 'opened')
+    await app.root('d').evaluate(dialog => dialog.parentElement!.append(dialog))
+    await expect(page.locator('#d:modal')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await app.expectEvent('d', 'closed')
+    await app.expectFocus('open-d')
+  })
+
   test('stays open when a file picker in it is cancelled', async ({ app, page, browserName }) => {
     await app.goto()
     await app.open('d')

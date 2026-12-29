@@ -77,7 +77,6 @@ export function findDialogBelow(stack: ModalStack, entry: StackEntry): HTMLDialo
 
 /** Among the modals whose overlay is `auto`, only the topmost one shows it. */
 export function showTopOverlay(stack: ModalStack) {
-  const entries = stack.active.filter(isOnPage)
-  const top = entries.findLast(entry => entry.overlay() === 'auto')
-  entries.forEach(entry => entry.setOverlayVisible(entry === top || entry.overlay() !== 'auto'))
+  const entries = stack.active.filter(entry => entry.overlay() === 'auto' && isOnPage(entry))
+  entries.forEach((entry, index) => entry.setOverlayVisible(index === entries.length - 1))
 }

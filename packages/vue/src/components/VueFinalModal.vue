@@ -83,13 +83,34 @@ const setRoot = (el: unknown) => modal.setElement('root', el as HTMLElement)
 const setContent = (el: unknown) => modal.setElement('content', el as HTMLElement)
 const setSwipeBanner = (el: unknown) => modal.setElement('swipeBanner', el as HTMLElement)
 
-watch([() => props.modelValue, () => props.lockScroll], () => modal.sync())
+watch(() => [props.modelValue, props.lockScroll, props.overlayBehavior, props.hideOverlay], () => modal.sync())
 
-const isDropped = ref(isTeleportDropped(teleportTarget.value))
+const isDropped = isTeleportDropped(teleportTarget.value)
+const isMounted = ref(false)
+/**
+ * Once mounted, it stays and only its content comes and goes. Vue before 3.5.28 takes the first elements of the body for one that
+ * it hydrates open and in place, and removes them with it. Since 3.5.31 one that mounts waits for the page that `<Suspense>` loads.
+ */
+const hasTeleport = computed(() => isMounted.value || (!isDropped && (props.displayDirective !== 'if' || visible.value)))
+/** It looks its target up only once, so it takes a new one when the page has replaced that. */
+const teleportKey = ref(0)
+let target: Element | null = null
+function findTarget() {
+  const to = teleportTarget.value
+  target = typeof to === 'string' ? document.querySelector(to) : to as Element || null
+}
+watch(visible, (isVisible) => {
+  if (!isVisible || !isMounted.value || !teleportTarget.value || target?.isConnected)
+    return
+  teleportKey.value++
+  findTarget()
+})
+watch(teleportTarget, findTarget, { flush: 'post' })
 /** KeepAlive leaves what is teleported on the page. */
-const hidden = useMount(modal, isDropped.value)
+const hidden = useMount(modal, isDropped)
 onMounted(() => {
-  isDropped.value = false
+  isMounted.value = true
+  findTarget()
   arrayMoveItemToLast(modals, modalExposed)
 })
 onBeforeUnmount(() => arrayRemoveItem(modals, modalExposed))
@@ -106,8 +127,9 @@ export default {
 </script>
 
 <template>
-  <Teleport v-if="(displayDirective !== 'if' || visible) && !isDropped" :to="teleportTarget || 'body'" :disabled="!teleportTarget">
+  <Teleport v-if="hasTeleport" :key="teleportKey" :to="teleportTarget || 'body'" :disabled="!teleportTarget">
     <div
+      v-if="displayDirective !== 'if' || visible"
       v-show="!hidden && (displayDirective !== 'show' || visible)"
       role="dialog"
       :aria-modal="background === 'interactive' ? undefined : true"

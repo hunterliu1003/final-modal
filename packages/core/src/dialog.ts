@@ -98,6 +98,8 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
   let hidden = false
   /** `close` events to come that nobody hears of. */
   let silent = 0
+  /** A list that is sorted moves the dialog together with its item. */
+  let moves: MutationObserver | undefined
 
   /** Before it renders: a modal that opens together with it goes above it, and into it. */
   function takePlace() {
@@ -122,9 +124,9 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     if (isModal() && el.open && !el.matches(':modal')) {
       silent++
       el.close()
-      /** Whatever has the focus now is where the browser gives it back to. */
-      if (opener?.element instanceof HTMLElement)
-        opener.element.focus({ preventScroll: true })
+      const from = opener?.element as HTMLElement | undefined
+      /** The browser gives the focus back to what has it now, and the dialog lost it when it was moved. */
+      from?.focus({ preventScroll: true })
     }
     if (!el.open)
       isModal() ? el.showModal() : el.show()
@@ -134,6 +136,10 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       dialogsChanged(dialogs => moveToLast(dialogs, el))
     if (options().lockScroll)
       scroll.hold(true)
+    if (isModal() && !moves) {
+      moves = new MutationObserver(moved)
+      moves.observe(el.getRootNode(), { childList: true, subtree: true })
+    }
   }
 
   /** An open dialog is not modal any more then. */
@@ -144,6 +150,8 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
 
   function conceal() {
     showing = false
+    moves?.disconnect()
+    moves = undefined
     if (element?.open)
       element.close()
     dialogsChanged(dialogs => removeFrom(dialogs, element))
