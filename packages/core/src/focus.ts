@@ -187,6 +187,9 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       requestAnimationFrame(activate)
     },
     blur() {
+      /** What has the focus before the trap starts gives it back like any other: an input with `autofocus`, or what another modal gave it back to. */
+      if (contains(entry.element(), getActiveElement()))
+        activate()
       /** A trap activated after close() would pause the parent modal's trap and lose focus once this modal's element is removed. */
       waiting = false
       if (!trap)
