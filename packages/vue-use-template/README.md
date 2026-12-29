@@ -2,8 +2,8 @@
 
 ## Playground
 
-- [Stackblitz for Vue 3](https://stackblitz.com/github/hunterliu1003/vue-use-template/tree/master/examples/vue3)
-- [Stackblitz for Nuxt](https://stackblitz.com/github/hunterliu1003/vue-use-template/tree/master/examples/nuxt)
+- [Stackblitz for Vue 3](https://stackblitz.com/github/hunterliu1003/final-modal/tree/master/packages/vue-use-template/examples/vue3)
+- [Stackblitz for Nuxt](https://stackblitz.com/github/hunterliu1003/final-modal/tree/master/packages/vue-use-template/examples/nuxt)
 
 ## Install
 

@@ -106,3 +106,29 @@ jobs:
 
       - name: Unit tests
         run: pnpm exec vitest run --coverage
+
+  examples:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [vue3, nuxt]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+
+      - name: Build the example with the packages of this repo
+        run: node scripts/test-examples.mjs ${{ matrix.example }}

@@ -6,7 +6,7 @@
   "homepage": "https://scroll-lock.hunterliu.tw",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vue-final/vue-final-modal.git",
+    "url": "git+https://github.com/hunterliu1003/final-modal.git",
     "directory": "packages/scroll-lock"
   },
   "license": "MIT",

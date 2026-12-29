@@ -15,7 +15,7 @@ export default defineAppConfig({
     x: 'https://x.com/hunterliu1003',
   },
   github: {
-    url: 'https://github.com/vue-final/vue-final-modal',
+    url: 'https://github.com/hunterliu1003/final-modal',
     branch: 'master',
     rootDir: 'docs',
   },
