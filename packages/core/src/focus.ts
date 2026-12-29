@@ -83,6 +83,8 @@ function treeOf(root: HTMLElement) {
 export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTrapOptions | undefined, afterRender: AfterRender) {
   let trap: FocusTrap | undefined
   let trapped: HTMLElement | undefined
+  /** Whether focus-trap has asked where the focus is to go: it does so in a timer of its own, right before it moves it. */
+  let asked = false
   /** What had the focus in this modal when another one opened on top. */
   let left: Element | null = null
   let covered = false
@@ -100,7 +102,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     rememberFor(root)
     trapped = root
     const { initialFocus, setReturnFocus, ...others } = focusTrap() || {}
-    let asked = false
+    asked = false
     left = null
     trap = createFocusTrap(root, {
       /** Outside clicks must still reach clickToClose and an interactive background. */
@@ -157,7 +159,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   }
 
   return {
-    hasStarted: () => !!trap,
+    hasStarted: () => !!trap && asked,
     /** Called before the modal renders: content that focuses itself would pass for what opened it. */
     rememberOpener() {
       /** Opened again while it was closing, the focus can still be inside: it keeps where it opened from before. */
