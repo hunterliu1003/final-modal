@@ -272,6 +272,16 @@ test.describe('swipe to close', () => {
     await expectSpringsBack(app)
   })
 
+  test('pressed beside the text, the mouse swipes and selects nothing', async ({ app, page }) => {
+    await app.goto({ content: { a: 'text' }, a: { swipeToClose: 'down', contentStyle: { alignSelf: 'flex-end' } } })
+    await app.open('a')
+    await drag(page, 0, 120, [420, 690])
+    expect(await page.evaluate(() => String(getSelection()))).toBe('')
+    await expectOffset(app, 0, 120)
+    await page.mouse.up()
+    await app.expectEvent('a', 'closed')
+  })
+
   test('released outside the content it closes too, leaves from there, and is back in its place the next time', async ({ app, page }) => {
     await open(app, { swipeToClose: 'down', contentTransition: { name: 'slow', duration: { enter: 0, leave: 1000 } } })
     await drag(page, 180, 200)
@@ -387,6 +397,26 @@ test.describe('swipe to close with a finger', () => {
     await expectOffset(app, 0, 0)
     await send('touchEnd')
     await app.expectEvent('a', 'opened')
+  })
+
+  test('a finger that swipes from a button does not press it: the modal opened next gives the focus back to what has it', async ({ app, page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium lets a test touch the screen.')
+    await app.goto({ a: { swipeToClose: 'down' } })
+    await app.open('a')
+    await page.focus('#a-input')
+    await page.evaluate(() => fixture.stopNext('a', 'close'))
+    const { x, y } = (await page.locator('#a-close').boundingBox())!
+    const devtools = await page.context().newCDPSession(page)
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...touchPoints: { x: number, y: number }[]) => devtools.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await send('touchStart', { x: x + 20, y: y + 12 })
+    for (const step of [20, 60, 120])
+      await send('touchMove', { x: x + 20, y: y + 12 + step })
+    await expectOffset(app, 0, 120)
+    await send('touchEnd')
+    await expectOffset(app, 0, 0)
+    await app.open('b')
+    await app.close('b')
+    await app.expectFocus('a-input')
   })
 
   test('a second finger ends it', async ({ app }) => {
