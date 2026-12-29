@@ -46,9 +46,24 @@ test('goes into a submenu, and Esc goes back before it closes', { tag: '@desktop
   await expect(palette(page)).toHaveCount(0)
 })
 
+test('follows a mouse that moves, and not one that rests on the list', { tag: '@desktop' }, async ({ page }) => {
+  await page.getByRole('button', { name: 'Search the collection' }).click()
+  const works = palette(page).getByRole('option')
+  await works.nth(2).hover()
+  await expect(works.nth(2)).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('ArrowDown')
+  /** WebKit sends one for whatever the arrow keys scroll under the mouse. */
+  await works.nth(1).dispatchEvent('mousemove')
+  await expect(works.nth(3)).toHaveAttribute('aria-selected', 'true')
+})
+
 test('finds a work by its artist, a command by the start of its words, and one inside another', async ({ page }) => {
   await page.getByRole('button', { name: 'Search the collection' }).click()
   const input = page.getByRole('combobox')
+  /** To the last command, at the end of the list. */
+  await input.press('ArrowUp')
+  await input.fill('a')
+  await expect(active(page)).toBeInViewport({ ratio: 1 })
   await input.fill('korin')
   await expect(active(page)).toContainText('Irises at Yatsuhashi')
   await expect(palette(page).getByRole('option')).toHaveCount(1)

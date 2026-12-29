@@ -24,11 +24,20 @@ const found = computed(() => search(path.value.at(-1)?.children ?? groups, query
 const commands = computed(() => found.value.flatMap(group => group.commands))
 
 const active = ref(0)
-watch(commands, () => active.value = 0)
+watch(commands, () => {
+  active.value = 0
+  results.value!.scrollTop = 0
+})
 
 function move(step: number) {
   active.value = (active.value + step + commands.value.length) % commands.value.length
   document.getElementById(`${id}-${active.value}`)?.scrollIntoView({ block: 'nearest' })
+}
+
+function onMousemove({ movementX, movementY }: MouseEvent, command: Command) {
+  /** In WebKit it also comes, without any movement, for what the list scrolls under the mouse. */
+  if (movementX || movementY)
+    active.value = commands.value.indexOf(command)
 }
 
 function choose(command: Command) {
@@ -114,7 +123,7 @@ onBeforeUnmount(() => stopAutoHeight())
             class="palette__command"
             role="option"
             :aria-selected="commands[active] === command"
-            @mousemove="active = commands.indexOf(command)"
+            @mousemove="onMousemove($event, command)"
             @click="choose(command)"
           >
             <img v-if="command.image" :src="command.image" alt="">

@@ -84,7 +84,8 @@
   padding: .375rem .75rem;
   border-radius: .75rem;
   cursor: pointer;
-  scroll-margin: .5rem;
+  /** Above the first command of a group, its label shows as well. */
+  scroll-margin-block: 3rem .5rem;
 
   /** The outline shows where the system picks the colors, and leaves out the background. */
   &[aria-selected='true'] { outline: 2px solid transparent; background: var(--hover); }
