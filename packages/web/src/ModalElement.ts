@@ -183,7 +183,10 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
     const loading = document.readyState === 'loading'
     /** The parser has yet to add what is in it. */
     this.#painted ||= loading && this.open && !this.hasChildNodes()
+    /** Whoever put it into the page may open it by its id in the same task. */
+    const forget = pageModals.add?.({ id: this.config().id, get: this.core.get, toggle: this.core.toggle })
     const mount = () => {
+      forget?.()
       if (!this.isConnected)
         return
       this.#mounted = true

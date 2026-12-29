@@ -2,7 +2,7 @@
 @component
 Renders the modals that `useModal()` opens: put one at the root of the app. Of several, the first one does.
 -->
-<script lang='ts'>
+<script lang="ts">
   import type { AppModalEntry } from './modals.js'
   import { report } from './lifecycle.svelte.js'
   import { getModals, onceMounted, readable } from './modals.js'

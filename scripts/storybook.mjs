@@ -9,6 +9,8 @@ import { chromium } from 'playwright'
 const platforms = [
   { name: 'vue', title: 'Vue', port: 6006 },
   { name: 'react', title: 'React', port: 6007 },
+  { name: 'svelte', title: 'Svelte', port: 6008 },
+  { name: 'web', title: 'Custom elements', port: 6011 },
 ]
 
 /** Every platform has the same ones. */

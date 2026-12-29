@@ -29,7 +29,7 @@
 .box .page { height: 100%; overflow: auto; }
 
 .modal { display: flex; }
-.modal > .vfm__overlay, ::backdrop { background: var(--scrim); }
+.modal > .vfm__overlay, .modal::part(overlay), ::backdrop { background: var(--scrim); }
 
 .card, .sheet, .full, .corner {
   padding: 1.5rem;

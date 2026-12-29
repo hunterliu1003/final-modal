@@ -439,13 +439,71 @@ describe("iOS", () => {
   });
 
   it("lets a finger look around while the page is zoomed in", () => {
-    vi.stubGlobal("visualViewport", { scale: 2 });
+    vi.stubGlobal(
+      "visualViewport",
+      Object.assign(new EventTarget(), { scale: 2, offsetTop: 0 }),
+    );
     ios.lockScroll(document.body);
 
     expect(touch("touchmove", document.body, [10]).defaultPrevented).toBe(
       false,
     );
     vi.unstubAllGlobals();
+  });
+
+  describe("when the keyboard has moved the page", () => {
+    const viewport = Object.assign(new EventTarget(), {
+      scale: 1,
+      offsetTop: 0,
+    });
+
+    /** The two numbers Safari changes: where the page is, and how much of that is up to the keyboard. */
+    function move(scrollY: number, offsetTop: number) {
+      vi.stubGlobal("scrollY", scrollY);
+      viewport.offsetTop = offsetTop;
+      globalThis.dispatchEvent(new Event("scroll"));
+      viewport.dispatchEvent(new Event("scroll"));
+    }
+
+    beforeEach(() => {
+      vi.stubGlobal("visualViewport", viewport);
+      vi.stubGlobal("scrollTo", ({ top }: { top: number }) =>
+        move(top, viewport.offsetTop),
+      );
+      move(600, 0);
+      ios.lockScroll(document.body);
+      move(962, 338);
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("takes the page back when the keyboard goes", () => {
+      move(962, 0);
+      expect(globalThis.scrollY).toBe(600);
+    });
+
+    it("takes it back too when the lock goes first", () => {
+      ios.unlockScroll(document.body);
+      move(962, 0.6875);
+      expect(globalThis.scrollY).toBe(600);
+    });
+
+    it.each([338, 0])(
+      "leaves it where the app has scrolled it, with %i of the keyboard's part left",
+      (offsetTop) => {
+        move(0, offsetTop);
+        expect(globalThis.scrollY).toBe(0);
+        move(0, 0);
+        expect(globalThis.scrollY).toBe(0);
+      },
+    );
+
+    it("leaves it to the next finger after the lock", () => {
+      ios.unlockScroll(document.body);
+      touch("touchstart", document.body, [10]);
+      move(962, 0);
+      expect(globalThis.scrollY).toBe(962);
+    });
   });
 
   it("lets a scrollable child scroll while it still can", () => {

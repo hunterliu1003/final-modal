@@ -1,4 +1,4 @@
-<script lang='ts'>
+<script lang="ts">
   import { useModal, useModals } from '@final-modal/svelte'
   import { onMount } from 'svelte'
   import { propsOf, useFixture } from './fixture'
@@ -39,16 +39,16 @@
 </script>
 
 {#if !place}
-  <NamedModal name='a' />
+  <NamedModal name="a" />
   {#if !inside}
-    <NamedModal name='b' />
+    <NamedModal name="b" />
   {/if}
 {/if}
-<NamedModal name='c' />
+<NamedModal name="c" />
 {#if !dialogInside}
-  <NamedDialog name='d' />
+  <NamedDialog name="d" />
 {/if}
-<NamedDialog name='e' />
+<NamedDialog name="e" />
 <OwnDialog
   open={page.state.shows.l}
   onOpenChange={own.change}

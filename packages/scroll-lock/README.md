@@ -110,6 +110,8 @@ The gap is reserved by the first lock and restored by the last unlock, so nested
 
 iOS ignores `overflow: hidden` on the page, so on iOS a lock cancels `touchmove` on the locked element instead. Touches inside an element that can still scroll in the direction of the finger, vertically or horizontally, are left alone, so lists and carousels inside a modal keep scrolling without rubber-banding the page behind it. Multi-touch gestures such as pinch to zoom are never cancelled.
 
+To show the field that is typed in, the keyboard of iOS scrolls the page, and leaves it there when it goes. The lock takes the page back to where it was, unless your app has scrolled it meanwhile.
+
 ## Clear All Locks
 
 Reset all scroll locks across all targets:
