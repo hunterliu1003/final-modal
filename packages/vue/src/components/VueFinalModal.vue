@@ -2,7 +2,7 @@
 import type { ModalComponentEmits } from '../types/ModalComponent'
 import type { VueFinalModalEmits } from '../types/VueFinalModalEmits'
 import type { VfmInternal } from '~/plugin'
-import { createModal, getSwipeView } from '@final-modal/core'
+import { createModal, getContentTabindex, getSwipeView } from '@final-modal/core'
 import { computed, getCurrentInstance, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, useAttrs, watch } from 'vue'
 import { VfmLayer } from '~/components/VfmLayer'
 import { afterRender, lifecycleEvents, useCoreState } from '~/composables/useCore'
@@ -150,7 +150,7 @@ export default {
           class="vfm__content vfm--outline-none"
           :class="[contentClass, swipe.content.class, { 'vfm--prevent-auto': background === 'interactive' && !state.leaving }]"
           :style="[contentStyle, swipe.content.style]"
-          tabindex="0"
+          :tabindex="getContentTabindex(focusTrap)"
         >
           <slot :close="closeFromSlot" />
 

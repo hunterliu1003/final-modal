@@ -28,12 +28,15 @@ export interface ModalView {
   mounted: boolean
   root: ElementView
   overlay: ElementView
-  content: ElementView
+  content: ElementView & {
+    /** The content is a stop of the Tab key only when the focus starts on it. */
+    tabindex: 0 | -1
+  }
 }
 
 export function getModalView(state: Readonly<ModalState>, options: ViewOptions): ModalView {
   const { visible, leaving, layers, index } = state
-  const { keepMounted = false, background, swipeToClose } = options
+  const { keepMounted = false, background, swipeToClose, focusTrap } = options
   const interactive = background === 'interactive'
   const hidden: ElementView['style'] = keepMounted === 'visibility' ? { visibility: 'hidden' } : { display: 'none' }
   const swipe = getSwipeView(state, swipeToClose)
@@ -56,6 +59,7 @@ export function getModalView(state: Readonly<ModalState>, options: ViewOptions):
         layers.content.classes,
       ),
       style: { ...(layers.content.shown ? {} : hidden), ...swipe.content.style },
+      tabindex: getContentTabindex(focusTrap),
     },
   }
 }
@@ -76,6 +80,10 @@ export function getSwipeView({ swiping, swipeOffset, swipeProgress, status }: Sw
       style: { transform: `translate${direction === 'up' || direction === 'down' ? 'Y' : 'X'}(${swipeOffset}px)` },
     },
   }
+}
+
+export function getContentTabindex(focusTrap: ModalOptions['focusTrap']): 0 | -1 {
+  return focusTrap === false || focusTrap?.initialFocus !== undefined ? -1 : 0
 }
 
 /** Without the property when there is no value, for the style of the user to apply. */
