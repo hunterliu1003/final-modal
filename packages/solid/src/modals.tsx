@@ -42,11 +42,9 @@ export interface UseModalsReturn {
   opened: Accessor<readonly (ModalId | undefined)[]>
 }
 
-/** The modals of the app, or of the closest `ModalsProvider`. */
-export function useModals(): UseModalsReturn {
-  const modals = useAppModals()
+function createOpened(modals: AppModals) {
   const hydrating = isServer || isHydrating()
-  const opened = createSource({
+  return createSource({
     get: () => modals.get().opened,
     subscribe(listener) {
       if (hydrating)
@@ -55,6 +53,18 @@ export function useModals(): UseModalsReturn {
     },
     /** Empty on a server: a part of the page can hydrate long after others, once a modal has opened. */
   }, hydrating ? () => [] : undefined)
+}
+
+let openedOfPage: ReturnType<typeof createOpened> | undefined
+
+/**
+ * The modals of the app, or of the closest `ModalsProvider`. Works outside of components as well, such as in a module or in an
+ * event handler: there it is the modals outside of every `ModalsProvider`.
+ */
+export function useModals(): UseModalsReturn {
+  const modals = useAppModals()
+  /** Outside of a component, nothing would ever end what each call subscribes to. */
+  const opened = getOwner() ? createOpened(modals) : openedOfPage ??= createOpened(modals)
   const { open, close, toggle, closeAll } = modals
   return { open, close, toggle, closeAll, opened: () => opened().map(modal => modal.id()) }
 }

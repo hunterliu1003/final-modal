@@ -1,4 +1,5 @@
 import type { Accessor } from 'solid-js'
+import { isServer } from '@solidjs/web'
 import { createSignal, getOwner, onCleanup, onFlush, runWithOwner } from 'solid-js'
 
 interface Source<T> {
@@ -17,6 +18,9 @@ export function inOwnUpdate(run: () => void) {
 /** Something of core as a signal, which has the `initial` value until core tells of a change. */
 export function createSource<T>({ get, subscribe }: Source<T>, initial = get): Accessor<T> {
   const [value, setValue] = createSignal(() => initial())
+  /** A server cleans nothing up after a page that throws. */
+  if (isServer)
+    return value
   const stop = subscribe(() => inOwnUpdate(() => setValue(get)))
   if (getOwner())
     onCleanup(stop)
