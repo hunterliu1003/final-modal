@@ -80,7 +80,8 @@ export function injectLifecycle<T extends Tied>(
     handle: () => untracked(() => {
       if (!slot || !ready || owner() !== undefined)
         return undefined
-      if (!slot.modal() && host.isConnected)
+      /** A server renders it before Angular has put the component into the page. */
+      if (!slot.modal() && (host.isConnected || (modals.server && slot.element.contains(host))))
         slot.modal.set(members)
       return slot.modal() === members ? slot.handle : undefined
     }),

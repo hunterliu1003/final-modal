@@ -1,10 +1,11 @@
 import type { ModalHandle } from '@final-modal/core'
-import { computed, Directive, signal } from '@angular/core'
+import { computed, Directive, ElementRef, inject, signal } from '@angular/core'
 import { ModalElement } from './modal-element'
 
 /** On the component that `injectModal()` creates, for the modal in it to find what opens it. */
 @Directive({ host: { '[style.display]': 'display()' } })
 export class Slot {
+  readonly element: HTMLElement = inject(ElementRef).nativeElement
   handle?: ModalHandle
   keepMounted = false
   /** The one that took the handle: a modal in its content is not the one to open. */
