@@ -1,0 +1,26 @@
+---
+import '@final-modal/vue/style.css'
+import { ClientRouter } from 'astro:transitions'
+
+const { router } = Astro.props
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Astro</title>
+    <link rel="icon" href="data:," />
+    {router && <ClientRouter />}
+    <style is:global>
+      body { min-height: 3000px; }
+      .center { display: grid; place-items: center; }
+      .card { padding: 2rem; background: white; }
+    </style>
+  </head>
+  <body>
+    <header>The header</header>
+    <main>The page <slot /></main>
+    <footer>The footer</footer>
+  </body>
+</html>

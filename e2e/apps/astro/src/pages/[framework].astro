@@ -1,0 +1,14 @@
+---
+import Page from '../components/Page.astro'
+import ReactModal from '../components/ReactModal'
+import VueModal from '../components/VueModal.vue'
+
+export const getStaticPaths = () => ['react', 'vue'].map(framework => ({ params: { framework } }))
+
+const isReact = Astro.params.framework === 'react'
+---
+
+<Page>
+  {isReact && <ReactModal client:load name="modal" defaultOpen><p>Text of the page</p></ReactModal>}
+  {!isReact && <VueModal client:load name="modal" defaultOpen><p>Text of the page</p></VueModal>}
+</Page>

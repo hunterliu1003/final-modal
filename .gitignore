@@ -4,8 +4,10 @@
 *.local
 dist
 dist-ssr
+test-results
 node_modules
 .idea/
 *.log
 .nuxt
+.astro
 .output

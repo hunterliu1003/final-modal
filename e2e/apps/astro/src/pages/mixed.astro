@@ -1,0 +1,11 @@
+---
+import Page from '../components/Page.astro'
+import ReactModal from '../components/ReactModal'
+import VueModal from '../components/VueModal.vue'
+---
+
+<Page>
+  <VueModal client:load name="first" next="second" />
+  <ReactModal client:load name="second" next="third" />
+  <VueModal client:load name="third" />
+</Page>

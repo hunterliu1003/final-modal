@@ -1,0 +1,12 @@
+---
+import Page from '../components/Page.astro'
+import ReactModalCopy from '../components/ReactModalCopy'
+import VueModal from '../components/VueModal.vue'
+import VueModalCopy from '../components/VueModalCopy.vue'
+---
+
+<Page>
+  <VueModal client:load name="first" next="second" />
+  <VueModalCopy client:load name="second" next="third" />
+  <ReactModalCopy client:load name="third" />
+</Page>

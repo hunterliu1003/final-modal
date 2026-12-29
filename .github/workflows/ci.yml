@@ -49,6 +49,25 @@ jobs:
           name: behavior-${{ matrix.platform }}
           path: e2e/test-results
 
+  # Vue and React on one page
+  astro:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+
+      - name: Install the browsers
+        run: pnpm --filter e2e exec playwright install --with-deps chromium webkit
+
+      - name: Two frameworks on one page
+        run: pnpm --filter e2e run test:astro
+
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: astro
+          path: e2e/test-results
+
   components:
     runs-on: ubuntu-latest
     strategy:
