@@ -157,6 +157,55 @@ test.describe('a dialog', () => {
     await app.expectFocus('open-d')
   })
 
+  test('stays closed when the page changes before the browser tells that it has closed', async ({ app, page }) => {
+    await app.goto()
+    await app.open('d')
+    await page.evaluate(() => {
+      document.querySelector<HTMLDialogElement>('#d')!.close()
+      document.body.append(document.createElement('p'))
+    })
+    await app.expectEvent('d', 'closed')
+    await expect(app.root('d')).toBeHidden()
+  })
+
+  test('stays below the one that opened over it when it is moved', async ({ app, page }) => {
+    await app.goto()
+    await app.open('d')
+    await app.open('e')
+    await app.root('d').evaluate(dialog => dialog.parentElement!.append(dialog))
+    await app.expectOnTop('e')
+    await page.click('#e-close')
+    await app.expectEvent('e', 'closed')
+    await app.expectOnTop('d')
+  })
+
+  for (const how of ['from the start', 'at once', 'one after the other']) {
+    test(`is above the one it is declared in, opened ${how}`, async ({ app, page }) => {
+      await app.goto({ inside: 'e-in-d', open: how === 'from the start' ? ['d', 'e'] : [] })
+      if (how === 'at once') {
+        await page.evaluate(() => {
+          fixture.setShow('d', true)
+          fixture.setShow('e', true)
+        })
+      }
+      if (how === 'one after the other') {
+        await app.open('d')
+        await app.open('e')
+      }
+      await app.expectEvent('d', 'opened')
+      await app.expectEvent('e', 'opened')
+      await app.expectOnTop('e')
+      await app.expectFocus('e-open-a')
+      await page.click('#e-close')
+      await app.expectEvent('e', 'closed')
+      await app.expectOnTop('d')
+      await page.click('#d-close')
+      await app.expectEvent('d', 'closed')
+      await page.click('#page-button')
+      expect((await app.log()).filter(entry => /closed|:close\(/.test(entry)).sort()).toEqual(['d:close()', 'd:closed', 'e:close()', 'e:closed'])
+    })
+  }
+
   test('stays open when a file picker in it is cancelled', async ({ app, page, browserName }) => {
     await app.goto()
     await app.open('d')

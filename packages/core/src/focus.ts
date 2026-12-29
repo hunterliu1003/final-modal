@@ -28,11 +28,12 @@ export function trackPresses() {
   }, true)
   document.addEventListener('click', () => {
     const clicked = press.element
-    /** A busy page runs input before timers, so the next press may come first: only forget the press of this click. */
-    setTimeout(() => {
+    /** Angular renders what the click has changed in a timer of its own, which starts after the first of these two. */
+    setTimeout(() => setTimeout(() => {
+      /** A busy page runs input before timers, so the next press may come first: only forget the press of this click. */
       if (press.element === clicked)
         press.element = null
-    })
+    }))
   }, true)
   /** A finger that scrolls the page presses something as well, but no click follows. */
   for (const name of ['keydown', 'pointercancel']) {
@@ -184,9 +185,13 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
         return
       rememberFor(root)
       waiting = true
-      requestAnimationFrame(activate)
+      /** After the timer in which a modal that closed in the same moment gives the focus back: focus-trap 8 drops that once the next trap has started. */
+      requestAnimationFrame(() => setTimeout(activate))
     },
     blur() {
+      /** What has the focus before the trap starts gives it back like any other: an input with `autofocus`, or what another modal gave it back to. */
+      if (contains(entry.element(), getActiveElement()))
+        activate()
       /** A trap activated after close() would pause the parent modal's trap and lose focus once this modal's element is removed. */
       waiting = false
       if (!trap)
