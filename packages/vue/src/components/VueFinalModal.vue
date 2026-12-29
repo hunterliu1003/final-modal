@@ -31,16 +31,17 @@ const request = useVfmRequest(vfm)
 const { modals } = vfm
 const { openedModals, openedModalOverlays } = request ?? vfm
 
+const events = lifecycleEvents(emit)
 const modal = createModal({
   options: () => props,
   owner: () => props.modelValue,
   events: {
-    ...lifecycleEvents(emit),
+    ...events,
     clickOutside: () => emit('clickOutside'),
     statusChange(status) {
       if (status === 'closing')
         arrayRemoveItem(openedModalOverlays, modalExposed)
-      emit('_status', status)
+      events.statusChange(status)
     },
   },
   afterRender,
