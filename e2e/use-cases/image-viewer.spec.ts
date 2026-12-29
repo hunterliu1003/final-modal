@@ -61,8 +61,13 @@ test('goes through the works with the keyboard, and gives the focus to the one s
   await thumbnail(page, 'The Chariot of Apollo').press('Enter')
   await expect(viewer(page, 'The Chariot of Apollo')).toBeVisible()
   await expect(picture(page)).toHaveAccessibleName(/^Four pale horses/)
+  /** The large picture, over the small one. */
+  await expect(page.locator('figure:not([inert]) img').nth(1)).toHaveCSS('opacity', '1')
+  const wall = page.locator('.viewer__backdrop')
+  const color = await wall.evaluate(element => getComputedStyle(element).backgroundColor)
   await page.keyboard.press('ArrowRight')
   await expect(viewer(page, 'Sudden Shower over Shin-Ōhashi Bridge and Atake')).toBeVisible()
+  await expect(wall).not.toHaveCSS('background-color', color)
   await expect(status).toHaveText('Sudden Shower over Shin-Ōhashi Bridge and Atake, 3 of 14')
 
   /** The label has the focus, and goes away with it. */
@@ -92,6 +97,15 @@ test('a picture grows out of its thumbnail and shrinks back into it, also from h
   await page.keyboard.press('Escape')
   await expect(place).toBeFocused()
   expect(await box(picture(page))).toEqual(halfway)
+
+  await flyTo(60)
+  const further = await box(picture(page))
+  expect(further).not.toEqual(halfway)
+  await page.keyboard.press('Enter')
+  await expect(place).not.toBeFocused()
+  expect(await box(picture(page))).toEqual(further)
+  await page.keyboard.press('Escape')
+  await expect(place).toBeFocused()
 
   await flyTo(350)
   expect(await box(picture(page))).toEqual(await box(place))
@@ -192,10 +206,12 @@ test('is caught where it is, on its way to the next work and back from a swipe',
   await down.up()
   await page.clock.runFor(60)
   expect((await box(picture(page)))[1]).toBeLessThan(pulled! - 20)
-  const held = await spot(page, 200, 300)
-  const again = await hold(page, 200, 300)
+  const caught = await box(picture(page))
+  const held = await spot(page, 60, 200)
+  const again = await hold(page, 60, 200)
+  expect(await box(picture(page))).toEqual(caught)
   await again.move(0, 60)
-  expect(await spot(page, 200, 360)).toEqual(held.map(part => expect.closeTo(part, 1)))
+  expect(await spot(page, 60, 260)).toEqual(held.map(part => expect.closeTo(part, 1)))
 })
 
 test('opens another work while one still flies home', async ({ page }) => {
