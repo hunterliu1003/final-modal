@@ -11,7 +11,7 @@ const { fixture, state } = useFixture()
 <template>
   <VueFinalModal v-if="state.mounted[name]" :model-value="state.shows[name]" v-bind="attrsOf(fixture, name, state.props[name])">
     <template #default="{ close }">
-      <ModalContent :name="name" :close="close" />
+      <ModalContent :name="name" :close="close" :text="state.props[name].text" />
     </template>
     <template v-if="state.props[name].swipeBanner" #swipe-banner>
       <div id="banner" />

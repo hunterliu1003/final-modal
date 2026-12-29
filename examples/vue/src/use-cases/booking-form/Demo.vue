@@ -1,3 +1,85 @@
+<script setup lang="ts">
+import { useModal } from '@final-modal/vue'
+import { ref } from 'vue'
+import { artImage } from '../../art'
+import { formatPrice } from './booking'
+import BookingDialog from './BookingDialog.vue'
+import { directions, formatOpening, openingOn, openings, rates, visitDays, work } from './demo'
+import './demo.css'
+
+const now = new Date()
+const today = openingOn(now)
+
+const kept = ref(false)
+const booking = useModal({
+  component: BookingDialog,
+  /** What was entered stays while it is closed. */
+  keepAlive: true,
+  attrs: {
+    'days': visitDays(now),
+    rates,
+    work,
+    kept,
+    'onUpdate:kept': (value: boolean) => kept.value = value,
+  },
+})
+</script>
+
 <template>
-  <main />
+  <div class="visit">
+    <header class="visit__bar">
+      <span class="visit__name">Atrium</span>
+      <span class="muted">Today: {{ formatOpening(today) }}</span>
+    </header>
+    <main>
+      <figure>
+        <img class="visit__picture" :src="artImage(work.slug, 1400)" :style="{ background: work.color }" alt="Harvesters cut the wheat and eat lunch under a tree, with hills and a bay behind them">
+        <figcaption class="visit__label">
+          <span class="work-title">{{ work.title }}</span>
+          <span>{{ work.artist }}, {{ work.date }}</span>
+          <span>{{ work.room }}</span>
+        </figcaption>
+      </figure>
+
+      <div class="visit__body">
+        <section class="visit__intro">
+          <h1>Plan your visit</h1>
+          <p>Come in at the time you pick, and stay until we close.</p>
+          <button type="button" class="button button--primary" @click="booking.open()">
+            {{ kept ? 'Continue booking' : 'Book tickets' }}
+          </button>
+        </section>
+
+        <section>
+          <h2>Hours</h2>
+          <dl class="visit__table">
+            <div v-for="opening in openings" :key="opening.label" :aria-current="opening === today ? 'date' : undefined">
+              <dt>{{ opening.label }}</dt>
+              <dd>{{ formatOpening(opening) }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section>
+          <h2>Getting here</h2>
+          <dl class="visit__directions">
+            <template v-for="{ label, text } in directions" :key="label">
+              <dt>{{ label }}</dt>
+              <dd>{{ text }}</dd>
+            </template>
+          </dl>
+        </section>
+
+        <section>
+          <h2>Tickets</h2>
+          <dl class="visit__table">
+            <div v-for="{ id, label, price } in rates" :key="id">
+              <dt>{{ label }}</dt>
+              <dd>{{ formatPrice(price) }}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    </main>
+  </div>
 </template>

@@ -1,0 +1,52 @@
+.rules {
+  display: flex;
+  padding: 1rem;
+}
+
+.rules__overlay { background: var(--scrim); }
+
+.rules__content {
+  display: flex;
+  flex-direction: column;
+  width: 28rem;
+  max-height: 100%;
+  margin: auto;
+  overflow: hidden;
+  /** Its edge in the high contrast mode of a system, which has no shadows. */
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.rules__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .75rem .75rem .75rem 1.5rem;
+
+  & h2 { font-size: 1.25rem; }
+}
+
+.rules__text {
+  padding: 1.25rem 1.5rem;
+  overflow: auto;
+  /** At its end, the page around a frame would scroll instead. */
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--line);
+
+  &:focus-visible { outline-offset: -2px; }
+  & li + li { margin-top: 1rem; }
+  & h3 { font-size: 1rem; }
+  & p { color: var(--muted); }
+}
+
+.rules__footer {
+  display: flex;
+  justify-content: end;
+  padding: 1rem 1.5rem;
+}
+
+.rules-enter-active, .rules-leave-active { transition: opacity .2s, translate .25s var(--ease); }
+.rules-enter-from, .rules-leave-to { opacity: 0; }
+.rules__content:is(.rules-enter-from, .rules-leave-to) { translate: 0 .75rem; }

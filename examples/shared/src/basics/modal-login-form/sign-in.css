@@ -1,0 +1,44 @@
+.sign-in {
+  display: flex;
+  padding: 1rem;
+}
+
+.sign-in__overlay { background: var(--scrim); }
+
+.sign-in__content {
+  width: 22rem;
+  max-height: 100%;
+  margin: auto;
+  padding: 1.5rem;
+  overflow: auto;
+  /** Its edge in the high contrast mode of a system, which has no shadows. */
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+
+  & form { display: grid; gap: 1rem; }
+  & h2 { font-size: 1.25rem; }
+  & [aria-invalid='true'] { border-color: var(--danger); }
+}
+
+.sign-in__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: -.625rem;
+  margin-inline-end: -.75rem;
+}
+
+.sign-in__error {
+  margin-top: -.625rem;
+  color: var(--danger);
+  font-size: .9375rem;
+}
+
+.sign-in-enter-active { transition: opacity .18s, scale .25s var(--ease); }
+.sign-in-leave-active { transition: opacity .14s, scale .14s; }
+.sign-in-enter-from, .sign-in-leave-to { opacity: 0; }
+.sign-in__content.sign-in-enter-from { scale: .94; }
+.sign-in__content.sign-in-leave-to { scale: .97; }

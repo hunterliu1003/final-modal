@@ -3,8 +3,8 @@ import type { Template, TemplateAttrs, UseTemplate } from 'vue-use-template'
 import type { ResolvedTemplate } from '../components/UseModal'
 import type { VfmInternal } from '../plugin'
 import type { UseModalOptions, UseModalReturnType, Vfm } from '../types'
-import { createModalHandle, warnWithoutContainer } from '@final-modal/core'
-import { computed, getCurrentInstance, hasInjectionContext, inject, nextTick, onUnmounted, ssrContextKey, toValue, unref, warn } from 'vue'
+import { createModalHandle } from '@final-modal/core'
+import { computed, getCurrentInstance, hasInjectionContext, inject, nextTick, onUnmounted, shallowRef, ssrContextKey, toValue, unref, warn } from 'vue'
 import { createUseTemplate, isBrowser } from 'vue-use-template'
 import { UseModal } from '../components/UseModal'
 import VueFinalModal from '../components/VueFinalModal.vue'
@@ -41,7 +41,7 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, f
 
   const modalTemplate = {
     component: UseModal,
-    attrs: () => ({ modelValue: state.value.open, template: template.value, ...listeners }),
+    attrs: () => ({ modelValue: shouldOpen.value, template: template.value, ...listeners }),
   }
 
   function show(vfm: Vfm): boolean {
@@ -56,8 +56,6 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, f
       return false
     }
     shown.show()
-    if (isBrowser())
-      warnWithoutContainer(() => (vfm as VfmInternal)._containers.value.length > 0)
     return true
   }
 
@@ -68,10 +66,32 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, f
       const vfm = findVfm()
       return vfm ? show(vfm) : attachLater()
     },
-    detach: () => shown?.hide(),
+    /** The next one starts anew, also when it opens before Vue has rendered this one away. */
+    detach() {
+      shown?.hide()
+      shown = undefined
+    },
   })
   const state = useCoreState(handle)
   const { report } = handle
+
+  /** The modal learns by a render what to do: closed and opened again before the next one, it would never hear of it. */
+  const shouldOpen = shallowRef(false)
+  let closing = false
+  function follow() {
+    const { open } = handle.get()
+    if (closing)
+      return
+    closing = shouldOpen.value && !open
+    shouldOpen.value = open
+    if (closing) {
+      void nextTick(() => {
+        closing = false
+        follow()
+      })
+    }
+  }
+  handle.subscribe(follow)
 
   /** Defined once, so a re-render of the container hands every other open modal the same listeners and skips it. */
   const listeners = {

@@ -1,0 +1,48 @@
+.hours-dialog {
+  width: 24rem;
+  max-width: calc(100% - 2rem);
+  padding: 1.5rem;
+  /** Its edge in the high contrast mode of a system, which has no shadows. */
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  color: inherit;
+  box-shadow: var(--shadow);
+
+  & h2 { font-size: 1.25rem; }
+  & dl { margin-block: .75rem 1.5rem; }
+
+  & dl div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 1rem;
+    padding-block: .375rem;
+  }
+
+  & dt { color: var(--muted); }
+
+  &::backdrop { background: var(--scrim); }
+
+  /** `overlay` and `display` keep it on top while it fades out. */
+  &, &::backdrop {
+    transition: opacity .2s, overlay .2s allow-discrete, display .2s allow-discrete;
+    opacity: 0;
+  }
+
+  &[open], &[open]::backdrop { opacity: 1; }
+
+  @starting-style {
+    &[open], &[open]::backdrop { opacity: 0; }
+  }
+}
+
+.hours-dialog__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: .5rem;
+  margin-top: 1rem;
+
+  & .button { white-space: normal; }
+}

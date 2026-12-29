@@ -1,0 +1,379 @@
+/** Windows leave the toolbar free. */
+:root { --window-inset: .5rem .5rem 5rem; }
+
+/** With a type they can change gradually, and everything that depends on them follows. */
+@property --x { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --y { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --w { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --lux { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --warmth { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --paint { syntax: '<color>'; inherits: true; initial-value: #fff; }
+@property --paint-lit { syntax: '<color>'; inherits: true; initial-value: #fff; }
+
+.plan {
+  container: plan / inline-size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.plan__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.25rem;
+  padding: 1rem clamp(1rem, 4vw, 3rem);
+  border-bottom: 1px solid var(--line);
+
+  & h1 { font-size: 1.0625rem; }
+  & .muted { font-size: .9375rem; }
+}
+
+.plan__name { font: 500 1.375rem/1 var(--serif); font-style: italic; }
+.plan__hint { margin-inline-start: auto; }
+
+@media (hover: none) {
+  .plan__hint { display: none; }
+}
+
+@media (max-width: 40rem) {
+  .plan__name, .plan__hint { display: none; }
+}
+
+.plan__stage {
+  container-type: size;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+}
+
+.plan__lamp, .plan__work, .plan__gap {
+  transition: --x .3s var(--ease), --y .3s var(--ease), --w .3s var(--ease);
+
+  .plan__wall--dragging & { transition: none; }
+}
+
+/** An elevation to scale. The wall has 560 cm that fill the screen, or scroll sideways where the works would get too small. */
+.plan__wall {
+  --cm: clamp(100cqh / 390, 100cqw / 560, 100cqh / 242);
+  --floor: max(14cqh, 54cqh - 150 * var(--cm));
+  /** How dark the room is beside the lamps. */
+  --dusk: linear-gradient(light-dark(rgb(35 26 16 / calc(.57 - .0028 * var(--lux))), rgb(14 12 10 / calc(.94 - .0012 * var(--lux)))) 0 0);
+  --lamp: color-mix(in srgb, #ffb766 calc(var(--warmth) * 1%), #dbe7ff);
+  --brightness: calc(var(--lux) * .4%);
+
+  position: relative;
+  width: calc(560 * var(--cm));
+  height: 100%;
+  margin-inline: auto;
+  overflow: clip;
+  isolation: isolate;
+  background: var(--dusk), var(--paint);
+  transition: --paint .35s, --paint-lit .35s, --lux .15s, --warmth .15s;
+
+  @media (orientation: portrait) { --cm: calc(100cqh / 365); }
+
+  /** The floor. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--floor);
+    background: var(--dusk), #d0bd9e;
+    box-shadow: 0 -1px rgb(0 0 0 / .4), 0 calc(-8 * var(--cm)) rgb(255 255 255 / .1), 0 calc(-8 * var(--cm) - 1px) rgb(0 0 0 / .05);
+  }
+}
+
+.plan__bench {
+  position: absolute;
+  left: calc(66 * var(--cm));
+  bottom: calc(var(--floor) + 32 * var(--cm));
+  width: calc(150 * var(--cm));
+  height: calc(12 * var(--cm));
+  border-radius: calc(2 * var(--cm));
+  background: var(--dusk), #57483b;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 100% calc(14 * var(--cm)) auto;
+    height: calc(35 * var(--cm));
+    border: solid light-dark(#2d2620, #0f0d0b);
+    border-width: 0 calc(4 * var(--cm));
+  }
+}
+
+.plan__rail {
+  position: absolute;
+  inset: auto 0 calc(var(--floor) + 236 * var(--cm));
+  height: max(2px, 1.5 * var(--cm));
+  background: light-dark(#4a4038, #0f0d0b);
+}
+
+.plan__lamp, .plan__work {
+  position: absolute;
+  left: 0;
+  bottom: var(--floor);
+  width: calc(var(--w) * var(--cm));
+  height: calc(var(--h) * var(--cm));
+  translate: calc(var(--x) * var(--cm)) calc(50% - var(--y) * var(--cm));
+}
+
+.plan__lamp {
+  /** The light on the wall. */
+  &::before {
+    --lit: color-mix(in srgb, var(--paint-lit) 86%, var(--lamp));
+
+    content: '';
+    position: absolute;
+    inset: calc(-75 * var(--cm)) calc(-60 * var(--cm));
+    background: radial-gradient(closest-side, var(--lit) 12%, rgb(from var(--lit) r g b / .84) 32%, rgb(from var(--lit) r g b / .5) 53%, rgb(from var(--lit) r g b / .16) 77%, transparent);
+    opacity: var(--brightness);
+  }
+
+  /** The lamp that sends it. */
+  &::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 3 * var(--cm));
+    bottom: calc(50% + (226 - var(--y)) * var(--cm));
+    width: calc(6 * var(--cm));
+    height: calc(10 * var(--cm));
+    border-bottom: max(1.5px, 1 * var(--cm)) solid color-mix(in srgb, var(--lamp) 60%, #fff);
+    border-radius: calc(1.5 * var(--cm)) calc(1.5 * var(--cm)) 0 0;
+    background: light-dark(#4a4038, #0f0d0b);
+  }
+}
+
+.plan__work {
+  isolation: isolate;
+
+  &:has([aria-pressed='true']) { z-index: 1; }
+
+  & button {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: calc(var(--mat) * var(--cm));
+    border: calc(2 * var(--cm)) solid #3a2c20;
+    background: #f7f3ea padding-box;
+    box-shadow: 0 calc(1 * var(--cm)) calc(3 * var(--cm)) rgb(0 0 0 / .3), 0 calc(6 * var(--cm)) calc(12 * var(--cm)) rgb(0 0 0 / .25);
+    cursor: grab;
+
+    &:active { cursor: grabbing; }
+
+    /** The light on the picture. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: calc(-1.5 * var(--cm));
+      background: color-mix(in srgb, color-mix(in srgb, var(--lamp) 30%, #fff) var(--brightness), light-dark(#d9d5cf, #857f78));
+      mix-blend-mode: multiply;
+    }
+
+    /** Two rings, so that one of them stands out from every wall. */
+    &[aria-pressed='true'], &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 2px var(--surface), 0 calc(6 * var(--cm)) calc(12 * var(--cm)) rgb(0 0 0 / .25);
+    }
+
+    &:focus-visible { outline-width: 4px; }
+    &[aria-pressed='true'] { touch-action: none; }
+  }
+
+  /** The button is what is pressed: a browser would drag the image, or offer to save it. */
+  & img { width: 100%; height: 100%; pointer-events: none; }
+}
+
+/** Shown while a work moves: how far it is from its neighbors, and where the middle of a picture usually hangs. */
+.plan__gap, .plan__eye-level {
+  position: absolute;
+  left: 0;
+  bottom: var(--floor);
+  pointer-events: none;
+}
+
+.plan__gap {
+  z-index: 1;
+  display: grid;
+  justify-content: center;
+  align-content: end;
+  width: calc(var(--w) * var(--cm));
+  height: 2.25rem;
+  padding-bottom: .625rem;
+  background:
+    linear-gradient(var(--accent) 0 0) bottom / 100% 2px,
+    linear-gradient(var(--accent) 0 0) left bottom / 2px .3125rem,
+    linear-gradient(var(--accent) 0 0) right bottom / 2px .3125rem;
+  background-repeat: no-repeat;
+  /** Seen on every wall. */
+  filter: drop-shadow(0 0 1px var(--surface)) drop-shadow(0 0 1px var(--surface));
+  translate: calc(var(--x) * var(--cm)) calc(1px - var(--y) * var(--cm));
+
+  & span {
+    padding: 0 .5rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: .8125rem;
+    font-weight: 550;
+    line-height: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.plan__eye-level {
+  width: 100%;
+  border-bottom: 1px dashed light-dark(var(--surface), var(--accent));
+  translate: 0 calc(-150 * var(--cm));
+}
+
+.plan__tools {
+  position: fixed;
+  /** Above the windows, for their shadows not to fall on it. */
+  z-index: 200;
+  inset: auto 0 max(1rem, env(safe-area-inset-bottom));
+  display: flex;
+  gap: .25rem;
+  width: fit-content;
+  margin-inline: auto;
+  padding: .25rem;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+
+  & .button { background: none; color: var(--muted); }
+  & .button:hover { background: var(--hover); }
+  & .button[aria-pressed='true'] { background: var(--line); color: var(--ink); }
+
+  /** Large text on a small screen. */
+  @container plan (max-width: 22rem) {
+    & .button { padding-inline: .5rem; font-size: .8125rem; }
+    & .icon { display: none; }
+  }
+}
+
+.position {
+  display: grid;
+  gap: 1rem;
+}
+
+.position__work {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  /** The longest title has three lines in a narrow window. */
+  min-height: 4.875rem;
+  line-height: 1.2;
+
+  & img { flex: none; width: 4rem; height: 4rem; border-radius: .5rem; object-fit: cover; }
+  & .work-title { font-size: 1.0625rem; text-wrap: balance; }
+  & .muted { font-size: .875rem; }
+}
+
+.position__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: .75rem;
+
+  /** The unit is in the field, at its end. */
+  & input, & input + span { grid-area: 2 / 1; }
+  & input { appearance: textfield; font-variant-numeric: tabular-nums; }
+  & ::-webkit-inner-spin-button { appearance: none; }
+  & input + span { place-self: center end; padding-inline-end: .875rem; color: var(--muted); font-size: 1rem; font-weight: 400; pointer-events: none; }
+}
+
+.light {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  min-height: 100%;
+}
+
+.light__sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: .875rem 1.25rem;
+  margin-bottom: .375rem;
+}
+
+.light__label {
+  display: flex;
+  justify-content: space-between;
+  font-size: .9375rem;
+
+  & .muted { font-variant-numeric: tabular-nums; }
+}
+
+.light__brightness { --track: linear-gradient(90deg, #3a342e, #fff2da); }
+.light__warmth { --track: linear-gradient(90deg, #dce8ff, #ffb866); }
+
+.light input[type='range'] {
+  --ring: 0 0 0 1px var(--line), 0 1px 4px rgb(0 0 0 / .25);
+
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 1.75rem;
+  margin: 0;
+  border-radius: .5rem;
+  background: none;
+  cursor: pointer;
+
+  @media (pointer: coarse) { height: 2.75rem; margin-block: -.375rem; }
+
+  /** Around its thumb. */
+  &:focus-visible { --ring: 0 0 0 3px var(--accent); outline-color: transparent; }
+
+  &::-webkit-slider-runnable-track { height: .5rem; border-radius: 1rem; background: var(--track); box-shadow: inset 0 0 0 1px var(--line); }
+  &::-moz-range-track { height: .5rem; border-radius: 1rem; background: var(--track); box-shadow: inset 0 0 0 1px var(--line); }
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin-top: -.4375rem;
+    border: 3px solid var(--surface);
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow: var(--ring);
+  }
+
+  &::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 1.375rem;
+    height: 1.375rem;
+    border: 3px solid var(--surface);
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow: var(--ring);
+  }
+}
+
+/** They fill a window that was made higher. */
+.light__paints {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: .5rem;
+
+  & label { position: relative; min-height: 2.75rem; border-radius: .75rem; box-shadow: inset 0 0 0 1px var(--line); }
+  & input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  & label:has(:checked) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  & label:has(:focus-visible) { outline-width: 4px; }
+}
+
+/** Up to the edges of the window. */
+.notes {
+  position: absolute;
+  inset: 3rem 0 0;
+  width: 100%;
+  height: calc(100% - 3rem);
+  padding: .25rem 1rem 1rem;
+  border: 0;
+  outline: 0;
+  background: none;
+  resize: none;
+}

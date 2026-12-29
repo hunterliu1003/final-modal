@@ -1,0 +1,46 @@
+.confirm {
+  display: flex;
+  padding: 1rem;
+}
+
+.confirm__overlay { background: var(--scrim); }
+
+.confirm__content {
+  width: 23rem;
+  max-height: 100%;
+  margin: auto;
+  padding: 1.5rem;
+  overflow: auto;
+  /** Its edge in the high contrast mode of a system, which has no shadows. */
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+
+  & h2 { font-size: 1.25rem; }
+  & p { margin-top: .5rem; color: var(--muted); }
+}
+
+.confirm__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: .5rem;
+  margin-top: 1.5rem;
+
+  & .button { white-space: normal; }
+  @media (width < 30rem) { & .button { flex: auto; } }
+}
+
+.confirm__danger {
+  background: var(--danger);
+  color: var(--page);
+
+  &:hover { background: color-mix(in srgb, var(--danger) 86%, var(--page)); }
+}
+
+.confirm-enter-active { transition: opacity .18s, scale .25s var(--ease); }
+.confirm-leave-active { transition: opacity .14s, scale .14s; }
+.confirm-enter-from, .confirm-leave-to { opacity: 0; }
+.confirm__content.confirm-enter-from { scale: .94; }
+.confirm__content.confirm-leave-to { scale: .97; }

@@ -17,7 +17,7 @@ function useHandle(name: 'h' | 'k') {
     defaultModelValue: state.value.props[name].defaultOpen,
     attrs: computed(() => {
       const props = state.value.props[name]
-      return { ...attrsOf(fixture, name, props), name, 'banner': props.swipeBanner, 'onUpdate:modelValue': events.changeOnly }
+      return { ...attrsOf(fixture, name, props), name, 'banner': props.swipeBanner, 'text': props.text, 'onUpdate:modelValue': events.changeOnly }
     }),
   })
   watch(modal.status, events.status, { flush: 'sync' })
@@ -43,5 +43,6 @@ onMounted(() => fixture.connect({
     <NamedModal v-if="!inside" name="b" />
   </template>
   <NamedModal name="c" />
-  <NamedDialog v-if="!dialogInside" />
+  <NamedDialog v-if="!dialogInside" name="d" />
+  <NamedDialog name="e" />
 </template>

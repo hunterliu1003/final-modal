@@ -1,0 +1,142 @@
+/** How far a swipe has come, as a part of the height. */
+.viewer { --swiped: 0; }
+
+/** The wall behind a work is painted in the color of the work, as light or dark as the theme. */
+.viewer__backdrop {
+  --opacity: calc(1 - 1.2 * var(--swiped));
+
+  background: light-dark(oklch(from var(--color) .925 calc(c * .6) h / var(--opacity)), oklch(from var(--color) .23 calc(c * .7) h / var(--opacity)));
+  transition: opacity .3s, background-color .3s var(--ease);
+}
+
+.viewer__content {
+  container-type: size;
+  height: 100%;
+  /** The slides follow a swipe instead: they can be caught on their way back. */
+  transform: none !important;
+  touch-action: pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.viewer__bar {
+  position: absolute;
+  z-index: 1;
+  inset: env(safe-area-inset-top) 0 auto;
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  height: 3.5rem;
+  padding-inline: .25rem;
+  font-variant-numeric: tabular-nums;
+
+  & p { line-height: 1.2; text-align: center; }
+  & > :last-child { margin-inline-start: auto; }
+  & [aria-disabled='true'] { opacity: .3; cursor: default; }
+}
+
+.viewer__strip {
+  --gap: 2rem;
+
+  display: flex;
+  gap: var(--gap);
+  width: max-content;
+  height: 100%;
+  /** In percent: a length would travel when the phone is turned. */
+  translate: calc(var(--index) / var(--count) * (-100% - var(--gap)) + var(--drag, 0px));
+  transition: translate .3s var(--ease);
+
+  &:active { cursor: grabbing; }
+}
+
+.viewer__slide {
+  --ratio: calc(var(--width) / var(--height));
+  --top: calc(3.5rem + env(safe-area-inset-top));
+  --bottom: env(safe-area-inset-bottom);
+  /** The picture is as large as it can be when the label keeps at least this. */
+  --label: clamp(6.5rem, 22cqh, 14rem);
+  --picture: min(var(--width) * 1px, 100cqw, (100cqh - var(--top) - var(--bottom) - var(--label)) * var(--ratio));
+
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100cqw;
+  padding-block: var(--top) var(--bottom);
+  /** It shrinks around the finger that pulls it down. */
+  transform: translateY(calc(var(--swiped) * 100cqh)) scale(calc(1 - .5 * var(--swiped)));
+  transform-origin: var(--grip);
+  transition: transform .3s var(--ease);
+  cursor: zoom-out;
+}
+
+.viewer__picture {
+  position: relative;
+  flex: none;
+  width: var(--picture);
+  aspect-ratio: var(--ratio);
+  transform-origin: 0 0;
+  cursor: grab;
+
+  &:active { cursor: grabbing; }
+  & img { width: 100%; height: 100%; }
+
+  /** Over the small one, once it is decoded. */
+  & img + img {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity .2s;
+  }
+}
+
+.viewer__caption {
+  width: min(max(var(--picture), 16rem) + 1rem, 100cqw - 1rem);
+  padding: 1rem .5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /** What does not fit fades out at the edge. */
+  mask-image: linear-gradient(#0000, #000 1rem calc(100% - 1rem), #0000);
+  outline-offset: -2px;
+  touch-action: pan-y pinch-zoom;
+  cursor: auto;
+  -webkit-user-select: text;
+  user-select: text;
+
+  &:focus-visible { mask-image: none; }
+}
+
+@container (orientation: landscape) and (min-width: 28rem) {
+  .viewer__slide {
+    --bottom: clamp(1rem, 8cqh, 4rem);
+    --side: clamp(1rem, 5cqw, 4rem);
+    --between: clamp(1.5rem, 3cqw, 2.5rem);
+    --label: clamp(14rem, 22cqw, 17rem);
+    --picture: min(var(--width) * 1px, 100cqw - 2 * var(--side) - var(--between) - var(--label), (100cqh - var(--top) - var(--bottom)) * var(--ratio));
+
+    display: grid;
+    grid-template-columns: var(--picture) var(--label);
+    gap: var(--between);
+    align-items: end;
+    place-content: center;
+  }
+
+  /** Its last line ends where the picture does. */
+  .viewer__caption {
+    width: auto;
+    max-height: calc(100% + 2rem);
+    margin: -1rem -.5rem;
+  }
+}
+
+/** They follow the finger at once, and a mouse that lets go beside the picture does not click there. */
+.viewer[data-swiped] .viewer__backdrop { transition-property: opacity; }
+.viewer[data-swiped] .viewer__slide { transition: none; pointer-events: none; }
+
+/** The label and the buttons come after the picture, and go before it. */
+.viewer :is(.viewer__bar, .viewer__caption) { transition: opacity .15s; }
+.viewer .viewer-enter-active :is(.viewer__bar, .viewer__caption) { transition: opacity .2s .15s; }
+:is([data-swiped], .viewer-enter-from, .viewer-leave-to) :is(.viewer__bar, .viewer__caption) { opacity: 0; }
+
+.viewer-backdrop-enter-from, .viewer-backdrop-leave-to { opacity: 0; }

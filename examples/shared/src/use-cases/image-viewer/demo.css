@@ -1,0 +1,57 @@
+.room {
+  container-type: inline-size;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding: 0 clamp(1rem, 4vw, 3rem) 3rem;
+}
+
+.room__text {
+  display: grid;
+  gap: .75rem;
+  padding-block: 1.25rem;
+
+  & h1 { font: italic 500 min(3rem, 24cqw)/1 var(--serif); }
+
+  @container (min-width: 40rem) {
+    grid-template-columns: auto 1fr auto;
+    align-items: last baseline;
+    gap: 2rem;
+    padding-block: 2rem 1.5rem;
+
+    & h1 { order: -2; }
+    & .room__intro { order: -1; max-width: 32rem; }
+  }
+}
+
+.room__museum { font: italic 500 1.375rem/1 var(--serif); }
+
+.room__wall {
+  --row: 32.7cqw;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.2cqw;
+
+  @container (min-width: 40rem) { --row: 22.8cqw; gap: 1.4cqw; }
+  @container (min-width: 54rem) { --row: 17.5cqw; gap: .95cqw; }
+
+  & li {
+    flex: var(--ratio) 1 calc(var(--ratio) * var(--row));
+    max-width: calc(var(--ratio) * var(--row) * 1.25);
+  }
+
+  & button { display: block; width: 100%; scroll-margin: 1.5rem; cursor: zoom-in; }
+  & img { width: 100%; height: auto; }
+}
+
+.label__title { font-size: 1.5rem; font-weight: 500; line-height: 1.15; }
+
+.label__artist {
+  margin-top: .375rem;
+
+  & b { font-weight: 550; }
+  & span { white-space: nowrap; }
+}
+
+.label__about { margin-block: .75rem; color: var(--muted); font-size: .9375rem; text-wrap: balance; }
+.label__note { font-size: .9375rem; text-wrap: pretty; }

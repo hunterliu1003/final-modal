@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ModalsContainer } from '@final-modal/vue'
 import { defineAsyncComponent } from 'vue'
+import { basics } from './basics'
 import { examples } from './examples'
 
-const demos = import.meta.glob<{ default: object }>('./use-cases/*/Demo.vue')
-const { slug } = examples.find(({ slug }) => slug === new URLSearchParams(location.search).get('example')) ?? {}
-const Demo = slug && defineAsyncComponent(async () => (await demos[`./use-cases/${slug}/Demo.vue`]()).default)
+const demos = import.meta.glob<{ default: object }>(['./use-cases/*/Demo.vue', './basics/*/Demo.vue'])
+const slug = new URLSearchParams(location.search).get('example')
+const load = demos[`./use-cases/${slug}/Demo.vue`] ?? demos[`./basics/${slug}/Demo.vue`]
+const Demo = load && defineAsyncComponent(async () => (await load()).default)
 </script>
 
 <template>
@@ -13,7 +15,7 @@ const Demo = slug && defineAsyncComponent(async () => (await demos[`./use-cases/
   <main v-else class="index">
     <h1>Final Modal for Vue</h1>
     <ul>
-      <li v-for="example in examples" :key="example.slug">
+      <li v-for="example in [...examples, ...basics]" :key="example.slug">
         <a :href="`?example=${example.slug}`">
           <strong>{{ example.title }}</strong>
           <span class="muted">{{ example.description }}</span>

@@ -1,0 +1,127 @@
+/** Below 48rem a sheet at the bottom edge, from there up a dialog in the middle. The component asks for the same width. */
+.responsive-modal {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.responsive-modal__overlay { background: var(--scrim); }
+
+.responsive-modal__content {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  overflow: clip;
+  background: var(--surface);
+  /** Its edge in the high contrast mode of a system, which has no shadows. */
+  outline: 1px solid transparent;
+  /** For the way back of a swipe that did not close it. */
+  transition-timing-function: var(--ease);
+
+  /** Clear of the home indicator. */
+  & > :last-child { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
+}
+
+.responsive-modal__header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: .25rem 1rem;
+  padding: 1.5rem 1.5rem .75rem;
+
+  & h2 { font-size: 1.25rem; }
+  & p { grid-row: 2; grid-column: 1 / -1; color: var(--muted); }
+  & .icon-button { grid-area: 1 / 2; margin-block: -.625rem; margin-inline-end: -.75rem; }
+}
+
+.responsive-modal__body {
+  padding: .5rem 1.5rem .75rem;
+  overflow: auto;
+  overscroll-behavior: none;
+  /** A line where there is more to scroll to. At either end of the text, two pixels in the color of the surface cover it. */
+  background:
+    linear-gradient(var(--surface) 0 0) 0 0 / 100% 2px no-repeat local,
+    linear-gradient(var(--surface) 0 0) 0 100% / 100% 2px no-repeat local,
+    linear-gradient(var(--line) 0 0) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--line) 0 0) 0 100% / 100% 1px no-repeat;
+
+  /** Without a footer below it, the modal ends there anyway. */
+  &:last-child { background-size: 100% 2px, 0, 100% 1px, 0; }
+  &:focus-visible { outline: 0; }
+}
+
+/** The part that scrolls has the focus first, for the arrow keys. The ring for it goes around the whole modal. */
+.responsive-modal__content:is(:focus-visible, :has(> .responsive-modal__body:focus-visible)) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.responsive-modal__footer {
+  display: flex;
+  gap: .5rem;
+  padding: .75rem 1.5rem 0;
+}
+
+@media (width < 48rem) {
+  .responsive-modal {
+    align-items: end;
+    padding-top: calc(env(safe-area-inset-top) + 2.5rem);
+  }
+
+  .responsive-modal__content {
+    border-radius: 1.5rem 1.5rem 0 0;
+    box-shadow: 0 0 0 1px var(--line);
+    /** Swiped from here, only the sheet moves. What scrolls inside it still does. */
+    touch-action: pinch-zoom;
+
+    &::before {
+      content: '';
+      flex: none;
+      align-self: center;
+      width: 2.25rem;
+      height: .25rem;
+      margin-top: .625rem;
+      border-radius: 999px;
+      background: var(--muted);
+      opacity: .4;
+    }
+  }
+
+  .responsive-modal__header {
+    padding-top: 1rem;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .responsive-modal__footer > * { flex: 1; }
+}
+
+@media (width >= 48rem) {
+  .responsive-modal {
+    place-items: center;
+    padding: 2rem;
+  }
+
+  .responsive-modal__content {
+    width: min(30rem, 100%);
+    max-height: min(44rem, 100%);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+
+  .responsive-modal__footer { justify-content: end; }
+}
+
+.responsive-modal-overlay-enter-active, .responsive-modal-overlay-leave-active { transition: opacity .25s; }
+.responsive-modal-overlay-enter-from, .responsive-modal-overlay-leave-to { opacity: 0; }
+
+.responsive-modal-dialog-enter-active { transition: opacity .2s, scale .28s var(--ease); }
+.responsive-modal-dialog-leave-active { transition: opacity .15s, scale .15s; }
+.responsive-modal-dialog-enter-from { opacity: 0; scale: .95; }
+.responsive-modal-dialog-leave-to { opacity: 0; scale: .98; }
+
+.responsive-modal-sheet-enter-active { transition: translate .35s var(--ease), transform 0s var(--ease); }
+/** At about the speed of the finger that swiped it away. */
+.responsive-modal-sheet-leave-active { transition: translate .25s cubic-bezier(.3, .2, .7, .8); }
+.responsive-modal-sheet-enter-from, .responsive-modal-sheet-leave-to { translate: 0 100%; }
+/** A swipe moves the sheet with `transform`. Opened again before it is gone, it comes back from there too, and yet follows a finger at once. */
+.responsive-modal-sheet-enter-from { transition-duration: .35s; }

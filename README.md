@@ -34,11 +34,17 @@ See the [setup guide](https://v5.vue-final-modal.org/get-started/guide/setup) fo
 
 ## Packages
 
+vue-final-modal is growing into a family of packages, one per framework. The `@final-modal/*` packages are not on npm yet.
+
 | Package | Description |
 | --- | --- |
-| [vue-final-modal](./packages/vue-final-modal) | The modal library |
-| [vue-use-template](./packages/vue-use-template) | Renders templates opened from anywhere, which `useModal()` is built on |
-| [@hunterliu/scroll-lock](./packages/scroll-lock) | The scroll lock behind `lockScroll` |
+| [@final-modal/vue](./packages/vue) | The modals for Vue 3 and Nuxt |
+| [@final-modal/react](./packages/react) | The modals for React |
+| [@final-modal/core](./packages/core) | What they have in common, without a framework |
+| [@final-modal/scroll-lock](./packages/scroll-lock) | The scroll lock behind `lockScroll` |
+| [vue-final-modal](./packages/vue-final-modal) | Passes everything on to `@final-modal/vue` |
+| [@hunterliu/scroll-lock](./packages/hunterliu-scroll-lock) | Passes everything on to `@final-modal/scroll-lock` |
+| [vue-use-template](./packages/vue-use-template) | Renders templates opened from anywhere, which `useModal()` of Vue is built on |
 
 ## [Documentation](https://v5.vue-final-modal.org/)
 
@@ -53,20 +59,23 @@ Looking for old version?
 ## Contribution Guide
 
 ```bash [pnpm]
-# Install packages, which also builds vue-final-modal
+# Install the dependencies, which also builds every package
 pnpm install
 
 # Run both docs and viteplay
 pnpm dev
 
-# Rebuild vue-final-modal on change
-pnpm dev:vfm
+# Rebuild a package on change
+pnpm --filter @final-modal/vue dev
 
 # Run docs: http://localhost:3000/
 pnpm dev:docs
 
 # Run viteplay: http://localhost:5173/
 pnpm dev:viteplay
+
+# Run the behavior tests of a platform (vue or react)
+PLATFORM=vue pnpm --filter e2e run test
 ```
 
 ## Contributors
