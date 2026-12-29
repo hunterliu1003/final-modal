@@ -2,7 +2,7 @@ import type { ElementView, ModalElements, ModalTransition, ViewOptions } from '@
 import type { ComponentProps, JSX } from '@solidjs/web'
 import type { ModalLifecycleProps } from './lifecycle'
 import type { ModalChildren } from './modals'
-import { createModal, createTransitions, getModalView, isClipped } from '@final-modal/core'
+import { contains, createModal, createTransitions, getActiveElement, getModalView, isClipped } from '@final-modal/core'
 import { isServer, Portal } from '@solidjs/web'
 import { children, createEffect, createMemo, createSignal, flush, isHydrating, merge, omit, onCleanup, Show, untrack } from 'solid-js'
 import { LIFECYCLE_PROPS } from './lifecycle'
@@ -222,13 +222,13 @@ function isLoading(root: Element) {
 
 /** Safari has no `moveBefore()`: an element that moves there loses the focus, and what it was scrolled to. */
 function saveState(root: Element) {
-  const focused = document.activeElement
+  const focused = getActiveElement(root)
   const scrolled = [root, ...root.querySelectorAll('*')]
     .map(element => ({ element, top: element.scrollTop, left: element.scrollLeft }))
     .filter(({ top, left }) => top || left)
   return () => {
     scrolled.forEach(({ element, top, left }) => element.scrollTo({ top, left, behavior: 'instant' }))
-    if (focused !== document.activeElement && root.contains(focused))
+    if (focused !== getActiveElement(root) && contains(root, focused))
       (focused as HTMLElement).focus({ preventScroll: true })
   }
 }
