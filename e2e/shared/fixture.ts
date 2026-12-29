@@ -6,7 +6,7 @@ import { createFocusTrap } from 'focus-trap'
 export type Name = 'a' | 'b' | 'c' | 'd' | 'e' | 'h' | 'k' | 'o'
 const NAMES: Name[] = ['a', 'b', 'c', 'd', 'e', 'h', 'k', 'o']
 
-export type ContentKind = 'default' | 'empty' | 'inputs' | 'focus-on-mount' | 'list' | 'text' | 'stops-esc' | 'prevents-esc' | 'stops-mousedown'
+export type ContentKind = 'default' | 'empty' | 'form' | 'inputs' | 'focus-on-mount' | 'list' | 'text' | 'stops-esc' | 'prevents-esc' | 'stops-mousedown'
 
 /** What a test sets on a modal, in the names every package but the one for Vue uses. The app of each platform passes them on. */
 export interface Props {
@@ -370,6 +370,8 @@ function contentOf(name: Name, kind: ContentKind, open: (name: Name) => void): C
       return [{ ...input, onKeydown: event => event.key === 'Escape' && event.preventDefault() }, close]
     case 'stops-mousedown':
       return [{ tag: 'div', id: `${name}-stops`, class: 'fill', text: 'Stops mousedown', onMousedown: event => event.stopPropagation() }]
+    case 'form':
+      return [input, close, { tag: 'form', method: 'dialog', children: [{ tag: 'button', id: `${name}-submit`, value: 'yes', text: 'Submit' }] }]
     default:
       if (name === 'd') {
         return [

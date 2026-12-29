@@ -97,6 +97,12 @@ function isActive({ active }: ModalStack, modal: Element | null) {
   return !modal || active.some(entry => entry.element() === modal)
 }
 
+/** A closed shadow root and an iframe hide from the page what has the focus in there. */
+function treeOf(root: HTMLElement) {
+  const tree = root.getRootNode()
+  return (tree instanceof ShadowRoot && tree.mode === 'closed' ? tree : root.ownerDocument) as Document
+}
+
 export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTrapOptions | undefined) {
   let trap: FocusTrap | undefined
   let trapped: HTMLElement | undefined
@@ -134,6 +140,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       },
       /** Controls inside a web component of the content are tab stops too. */
       tabbableOptions: { getShadowRoot: true },
+      document: treeOf(root),
       ...others,
       /** Also asked when the modal above has closed: the focus stays in this one then, or comes back to where it was. */
       initialFocus() {
