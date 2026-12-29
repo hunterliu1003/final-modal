@@ -201,6 +201,23 @@ test.describe('focus after a modal has closed', () => {
     await app.expectFocus('open-a')
   })
 
+  test('content that focuses itself gives it back, also before the modal has trapped the focus', async ({ app, page }) => {
+    await app.goto({ content: { a: 'focus-on-mount' } })
+    await page.focus('#open-a')
+    await page.evaluate(async () => {
+      const { requestAnimationFrame } = window
+      /** As on a page that is busy: the trap starts in a frame. */
+      window.requestAnimationFrame = () => 0
+      fixture.setShow('a', true)
+      while (document.activeElement?.id !== 'a-input')
+        await new Promise(resolve => setTimeout(resolve))
+      fixture.setShow('a', false)
+      window.requestAnimationFrame = requestAnimationFrame
+    })
+    await app.expectEvent('a', 'closed')
+    await app.expectFocus('open-a')
+  })
+
   test('the focus ends on the body without an opener, or with one that is hidden or gone', async ({ app, page }) => {
     await app.goto()
     await app.open('a')
