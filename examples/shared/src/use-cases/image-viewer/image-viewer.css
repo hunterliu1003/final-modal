@@ -11,6 +11,9 @@
   touch-action: pinch-zoom;
   -webkit-user-select: none;
   user-select: none;
+
+  /** Set by `onSlide`: one finger looks around then, also from a label that scrolls. */
+  &[data-zoomed], &[data-zoomed] * { overscroll-behavior: auto; touch-action: auto; }
 }
 
 .viewer__bar {

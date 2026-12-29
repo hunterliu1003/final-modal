@@ -209,6 +209,23 @@ test('opens another work while one still flies home', async ({ page }) => {
   expect(await box(picture(page))).toEqual(rest)
 })
 
+test('lets one finger look around once two have zoomed in', { tag: '@phone' }, async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'No test can pinch there.')
+  await open(page, 'The Harvesters')
+  const client = await page.context().newCDPSession(page)
+  await client.send('Input.synthesizePinchGesture', { x: 200, y: 300, scaleFactor: 2.5, gestureSourceType: 'touch' })
+  await settled(page)
+  const view = () => page.evaluate(() => [visualViewport!.offsetLeft, visualViewport!.offsetTop])
+  const [left, top] = await view()
+  const finger = await touch(page, { x: 80, y: 80 })
+  await finger.move(-40, 40)
+  await finger.up()
+  const [x, y] = await view()
+  expect(x).toBeGreaterThan(left!)
+  expect(y).toBeLessThan(top!)
+  await expect(viewer(page, 'The Harvesters')).toBeVisible()
+})
+
 test('a mouse may slip on a button, selects text in the label, and closes beside the picture', { tag: '@desktop' }, async ({ page }) => {
   await open(page, 'Cypresses')
   const next = (await page.getByRole('button', { name: 'Next' }).boundingBox())!

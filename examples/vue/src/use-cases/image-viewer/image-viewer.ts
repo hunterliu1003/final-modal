@@ -54,8 +54,16 @@ interface SlideOptions {
 
 /** Lets a finger or the mouse move a strip of slides sideways, also while it is still on its way. */
 export function onSlide(strip: HTMLElement, { index, count, end }: SlideOptions) {
-  const width = () => strip.parentElement!.offsetWidth
+  const content = strip.parentElement!
+  const width = () => content.offsetWidth
   let caught = 0
+
+  /** Zoomed in by two fingers, one looks around. The modal does not swipe then either. */
+  function onZoom() {
+    content.toggleAttribute('data-zoomed', visualViewport!.scale > 1.01)
+  }
+  visualViewport!.addEventListener('resize', onZoom)
+  onZoom()
 
   function letGo() {
     strip.style.transition = ''
@@ -68,7 +76,7 @@ export function onSlide(strip: HTMLElement, { index, count, end }: SlideOptions)
     start({ x, y, event }) {
       /** The mouse selects text in a caption. */
       const selecting = event.pointerType === 'mouse' && (event.target as Element).closest('figcaption')
-      if (selecting || Math.abs(x) <= Math.abs(y))
+      if (selecting || content.hasAttribute('data-zoomed') || Math.abs(x) <= Math.abs(y))
         return false
       const { left } = strip.getBoundingClientRect()
       strip.style.transition = 'none'
@@ -90,6 +98,7 @@ export function onSlide(strip: HTMLElement, { index, count, end }: SlideOptions)
   })
 
   return () => {
+    visualViewport!.removeEventListener('resize', onZoom)
     stop()
     letGo()
   }
