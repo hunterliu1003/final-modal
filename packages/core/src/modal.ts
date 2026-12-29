@@ -214,7 +214,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     const { root } = elements
     if (!root?.showPopover || !root.isConnected || suspended || !lifecycle.get().open)
       return
-    if (topLayer?.(root) || isAboveTopLayer(stack, entry)) {
+    /** Moved in the page, it fell out of the top layer, and is not displayed until it is back. */
+    if (root === raised || topLayer?.(root) || isAboveTopLayer(stack, entry)) {
       raised = root
       enterTopLayer(root)
     }
