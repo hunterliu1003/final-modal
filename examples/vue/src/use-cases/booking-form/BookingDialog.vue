@@ -124,14 +124,14 @@ function leaveField(field: 'name' | 'email') {
     <template #details>
       <label class="field">
         <span>Name</span>
-        <input v-model="booking.name" autocomplete="name" :aria-invalid="!!problem('name')" :aria-describedby="`${id}-name`" @blur="leaveField('name')">
+        <input v-model="booking.name" autocomplete="name" aria-required="true" :aria-invalid="!!problem('name')" :aria-describedby="`${id}-name`" @blur="leaveField('name')">
       </label>
       <p :id="`${id}-name`" class="hint" aria-live="polite">
         {{ problem('name') ?? 'We print it on the tickets.' }}
       </p>
       <label class="field">
         <span>Email</span>
-        <input v-model="booking.email" type="email" autocomplete="email" :aria-invalid="!!problem('email')" :aria-describedby="`${id}-email`" @blur="leaveField('email')">
+        <input v-model="booking.email" type="email" autocomplete="email" aria-required="true" :aria-invalid="!!problem('email')" :aria-describedby="`${id}-email`" @blur="leaveField('email')">
       </label>
       <p :id="`${id}-email`" class="hint" aria-live="polite">
         {{ problem('email') ?? 'We send the tickets here.' }}

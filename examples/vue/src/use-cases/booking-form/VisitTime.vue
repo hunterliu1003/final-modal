@@ -24,7 +24,7 @@ watch(times, () => {
 </script>
 
 <template>
-  <fieldset class="visit-time" role="radiogroup" :aria-invalid="!!dayProblem" :aria-describedby="`${id}-day`">
+  <fieldset class="visit-time" role="radiogroup" aria-required="true" :aria-invalid="!!dayProblem" :aria-describedby="`${id}-day`">
     <legend>{{ formatDays(days[0]!.id, days.at(-1)!.id) }}</legend>
     <div class="visit-time__days">
       <label v-for="option in days" :key="option.id" class="visit-time__option">
@@ -45,7 +45,7 @@ watch(times, () => {
     </p>
   </fieldset>
 
-  <fieldset v-if="times.length" class="visit-time" role="radiogroup" :aria-invalid="!!timeProblem" :aria-describedby="`${id}-time`">
+  <fieldset v-if="times.length" class="visit-time" role="radiogroup" aria-required="true" :aria-invalid="!!timeProblem" :aria-describedby="`${id}-time`">
     <legend>{{ formatDay(day) }}</legend>
     <div class="visit-time__times">
       <label v-for="option in times" :key="option.id" class="visit-time__option">
