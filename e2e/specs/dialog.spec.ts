@@ -74,6 +74,19 @@ test.describe('a dialog', () => {
     await expectLog(app, CLOSED_BY_USER)
   })
 
+  test('with closedby any stays open after a double click on what opens it', async ({ app, page }) => {
+    await app.goto({ d: { closedby: 'any' } })
+    await page.click('#open-d')
+    await expect(page.locator('#d:modal')).toBeVisible()
+    await app.clearLog()
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.up({ clickCount: 2 })
+    await expect(page.locator('#d:modal')).toBeVisible()
+    expect(await app.log()).not.toContain('d:beforeClose')
+    await page.mouse.click(...OUTSIDE)
+    await app.expectEvent('d', 'closed')
+  })
+
   test('with modal false leaves the page usable, and does not take Esc', async ({ app, page }) => {
     await app.goto({ d: { modal: false } })
     await app.open('d')

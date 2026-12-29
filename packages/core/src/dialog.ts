@@ -5,6 +5,7 @@ import { contains, getActiveElement } from './dom'
 import { findOpener, returnTarget } from './focus'
 import { createHookTransitions, createLifecycle } from './lifecycle'
 import { getPage } from './page'
+import { isStray } from './press'
 import { createScrollHold } from './scroll'
 import { leaveStack, pushToStack, reenterAbove, removeFromStack } from './stack'
 import { watchMoves } from './topLayer'
@@ -221,7 +222,8 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       /** The one of a file input inside the dialog bubbles up to it. */
       if (event.defaultPrevented || event.target !== element)
         return
-      lifecycle.setOpen(false)
+      if (!isStray())
+        lifecycle.setOpen(false)
       if (lifecycle.get().open)
         event.preventDefault()
     },

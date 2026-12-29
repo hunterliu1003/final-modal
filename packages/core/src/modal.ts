@@ -7,6 +7,7 @@ import { closest, contains } from './dom'
 import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
+import { isStray } from './press'
 import { createScrollHold } from './scroll'
 import { changed, findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
@@ -115,6 +116,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     overlay: () => options().hideOverlay ? 'none' : options().overlayBehavior ?? 'auto',
     trapsFocus: () => options().focusTrap !== false,
     covers: () => options().background !== 'interactive',
+    awaitsFocus: () => !focus.hasStarted(),
     setIndex: index => store.set({ index }),
     setOverlayVisible,
     dialogsChanged,
@@ -174,6 +176,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     done = finished
     swipe.goBack()
     if (!server) {
+      if (elements.root)
+        elements.root.inert = false
       focus.rememberOpener()
       listenToKeys()
     }
@@ -187,6 +191,12 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     swipe.letGo()
     leaveStack(stack, entry)
     focus.blur()
+    const { root } = elements
+    /** Focus that comes in now would go away with it, such as to a field that turns out to be wrong. */
+    focus.afterReturn(() => {
+      if (root && !lifecycle.get().open)
+        root.inert = true
+    })
     advance()
   }
 
@@ -450,8 +460,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   let pressed: EventTarget | null = null
 
   function onMousedown(e: MouseEvent) {
-    /** The second click of a double one was meant for what opened the modal. */
-    pressed = e.button === 0 && e.detail < 2 ? e.target : null
+    pressed = e.button === 0 && !isStray() ? e.target : null
     /** It would take the focus out of the modal, and Esc with it. */
     if (e.target === elements.root)
       e.preventDefault()

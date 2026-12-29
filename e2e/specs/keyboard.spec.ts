@@ -5,12 +5,10 @@ const CLOSED_BY_USER = ['a:beforeClose', 'a:update:false', 'a:closed']
 test.describe('Esc', () => {
   test('Esc closes the modal that has the focus, once', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'slow' } })
-    /** With nothing to give the focus back to, it stays in the modal while that leaves. */
     await app.open('a')
     await app.expectFocus('content of a')
     await app.clearLog()
     await page.keyboard.press('Escape')
-    expect(await app.focused()).toBe('content of a')
     await page.keyboard.press('Escape')
     await expect(app.root('a')).toHaveCount(0)
     expect(await app.log()).toEqual(CLOSED_BY_USER)
@@ -154,11 +152,11 @@ test.describe('Esc', () => {
     await app.expectEvent('b', 'closed')
   })
 
-  test('Esc right after a modal opened does not close the one below', async ({ app, page }) => {
+  test('Esc right after a modal opened closes that one, and not the one below that still has the focus', async ({ app, page }) => {
     await app.goto()
     await app.openByClick('a')
     await page.evaluate(() => new Promise<void>((resolve) => {
-      /** As soon as it has rendered: the focus only moves in a frame later, no real key is that quick. */
+      /** As soon as it has rendered: the focus only moves in a frame later. Keys wait while a page is busy. */
       new MutationObserver((_, observer) => {
         if (!document.getElementById('b'))
           return
@@ -168,7 +166,7 @@ test.describe('Esc', () => {
       }).observe(document.body, { childList: true })
       fixture.open('b')
     }))
-    await app.expectEvent('b', 'opened')
+    await app.expectEvent('b', 'closed')
     await app.expectEvent('a', 'opened')
   })
 
