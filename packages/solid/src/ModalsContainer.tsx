@@ -22,23 +22,26 @@ export function ModalsContainer(): JSX.Element {
   })
   onSettled(() => modals.addContainer(self))
 
+  /** In an element of their own: Solid inserts what comes and goes beside a page only together with the next page, once that has loaded. */
   return (
-    <For each={entries()}>
-      {entry => (
-        /** Without it, a modal whose content throws would take the whole page along. */
-        <Errored
-          fallback={(error) => {
-            entry.handle.destroy()
-            reportError(error())
-            return null
-          }}
-        >
-          <Loading>
-            <Entry entry={entry} />
-          </Loading>
-        </Errored>
-      )}
-    </For>
+    <div style={{ display: 'contents' }}>
+      <For each={entries()}>
+        {entry => (
+          /** Without it, a modal whose content throws would take the whole page along. */
+          <Errored
+            fallback={(error) => {
+              entry.handle.destroy()
+              reportError(error())
+              return null
+            }}
+          >
+            <Loading>
+              <Entry entry={entry} />
+            </Loading>
+          </Errored>
+        )}
+      </For>
+    </div>
   )
 }
 

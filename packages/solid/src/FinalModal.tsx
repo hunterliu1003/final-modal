@@ -189,10 +189,11 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
     </Show>
   ))
 
+  const inline = createMemo(() => place() ? undefined : root())
   /** Stands where the modal is declared. Not the text node that the portal leaves there: Solid may use that for other text. */
-  const marker = isServer ? undefined : document.createComment('')
+  const marker = createMemo(() => document.createComment(''), { ssrSource: 'client', loadingValue: undefined })
   const placeholder = isServer ? undefined : document.createComment('')
-  watchPlace(() => place() ? marker : root() as Element | undefined, () => state().visible, {
+  watchPlace(marker, () => state().visible, {
     /** Solid leaves what is in a portal on the page then, but does not update it. */
     suspend() {
       modal.suspend()
@@ -205,11 +206,13 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
     },
   })
 
+  /** The same whether it is open or not: Solid inserts what comes and goes beside a page only together with the next page, once that has loaded. */
   return (
-    <Show when={place()} fallback={root()}>
-      {marker}
-      <Portal mount={place()}>{root()}</Portal>
-    </Show>
+    <>
+      {inline()}
+      {marker()}
+      <Portal mount={place()}>{place() && root()}</Portal>
+    </>
   )
 }
 
