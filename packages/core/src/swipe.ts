@@ -276,13 +276,20 @@ function isDragged(el: Element) {
   return el.matches('textarea, input:not([type=button], [type=checkbox], [type=radio], [type=reset], [type=submit])')
 }
 
-/** Scroll positions are fractional on a zoomed page, the sizes are not. */
+/** Scroll positions are fractional on a zoomed page and the sizes are rounded, so a pixel from the edge counts as at it. */
 function scrolledToEdge(el: Element, direction: SwipeDirection) {
+  const { overflowX, overflowY, direction: writing } = getComputedStyle(el)
+  const [axis] = direction === 'none' ? [] : WAYS[direction]
+  if (!['auto', 'scroll'].includes(axis === 'x' ? overflowX : overflowY))
+    return true
+  const { scrollTop, scrollWidth, scrollHeight, clientWidth, clientHeight } = el
+  /** From right to left, scrollLeft is 0 at the right edge and negative from there. */
+  const fromLeft = el.scrollLeft + (writing === 'rtl' ? scrollWidth - clientWidth : 0)
   switch (direction) {
-    case 'up': return el.scrollTop + el.clientHeight > el.scrollHeight - 1
-    case 'left': return el.scrollLeft + el.clientWidth > el.scrollWidth - 1
-    case 'down': return el.scrollTop === 0
-    case 'right': return el.scrollLeft === 0
+    case 'up': return scrollTop + clientHeight >= scrollHeight - 1
+    case 'left': return fromLeft + clientWidth >= scrollWidth - 1
+    case 'down': return scrollTop <= 1
+    case 'right': return fromLeft <= 1
     default: return false
   }
 }

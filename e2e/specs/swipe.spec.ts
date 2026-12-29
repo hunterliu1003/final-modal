@@ -215,6 +215,40 @@ test.describe('swipe to close', () => {
     await expectSpringsBack(app)
   })
 
+  test('from right to left, a list that scrolls sideways goes first, until it is at its end', async ({ app, page }) => {
+    await app.goto({ content: { a: 'list' }, a: { swipeToClose: 'right' } })
+    const dragWithListAt = async (position: number) => {
+      await app.open('a')
+      await page.locator('#a-list').evaluate((list: HTMLElement, position) => {
+        list.dir = 'rtl'
+        list.style.display = 'flex'
+        list.scrollLeft = position
+      }, position)
+      await drag(page, 120, 0, [450, 300])
+    }
+    await dragWithListAt(-5000)
+    await expectOffset(app, 120, 0)
+    await page.mouse.up()
+    await app.expectEvent('a', 'closed')
+
+    await dragWithListAt(0)
+    await expectOffset(app, 0, 0)
+    await expectSpringsBack(app)
+  })
+
+  test('text that is cut off is nothing that scrolls', async ({ app, page }) => {
+    await app.goto({ content: { a: 'text' }, a: { swipeToClose: 'left' } })
+    await app.open('a')
+    await page.locator('#a-text').evaluate((text) => {
+      text.style.cssText = 'overflow: hidden; white-space: nowrap; text-overflow: ellipsis; user-select: none; -webkit-user-select: none'
+    })
+    const text = (await page.locator('#a-text').boundingBox())!
+    await drag(page, -120, 0, [text.x + 150, text.y + 10])
+    await expectOffset(app, -120, 0)
+    await page.mouse.up()
+    await app.expectEvent('a', 'closed')
+  })
+
   test('a drag in a dialog that is in the content does not swipe the modal around it', async ({ app, page }) => {
     await app.goto({ dialogInside: true, content: { d: 'list' }, a: { swipeToClose: 'down' } })
     await app.open('a')
