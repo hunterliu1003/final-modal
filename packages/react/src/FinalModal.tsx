@@ -138,7 +138,7 @@ export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalP
         ref={setters.content}
         className={classNames(view.content.class, contentClassName)}
         style={{ ...contentStyle, ...view.content.style }}
-        tabIndex={0}
+        tabIndex={view.content.tabindex}
       >
         <ParentContext.Provider value={modal}>
           {/** Content that still loads would otherwise hide the page around the modal. React 18 drops what a server rendered in one. */}

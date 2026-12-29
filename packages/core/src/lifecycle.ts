@@ -180,7 +180,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     unfollow = next?.follow(sync) ?? noop
   }
 
-  /** A listener that throws stops it as well. */
+  /** A listener that throws stops it as well, and so does one that takes the modal away. */
   function stopped(next: boolean) {
     let stop = true
     asking = next
@@ -189,13 +189,13 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     }
     finally {
       asking = undefined
-      if (stop) {
+      if (stop && phase !== 'unmounted') {
         tell(!next, true)
         events.stopped(next)
         settle('stopped')
       }
     }
-    return stop
+    return stop || phase === 'unmounted'
   }
 
   function setOpen(next: boolean) {
@@ -269,39 +269,42 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
   function change(next: boolean, starting = false) {
     if (pending && pending.show !== next)
       settle('toggled-again')
+    const current = ++run
+    /** Whoever heard of the last step may have toggled it again, or taken it away. */
+    const overtaken = () => current !== run
+    finish = undefined
     wanted = next
     if (next)
       opening = ++openings
     store.set({ open: next })
     setStatus(next ? 'opening' : 'closing')
-    transition(next)
+    if (overtaken())
+      return
+    if (next)
+      transitions.open(done)
+    else
+      transitions.close(done)
     if (next !== (told ?? owner()) && !starting)
       tell(next)
-  }
 
-  function transition(show: boolean) {
-    const current = ++run
-    finish = undefined
     function done() {
-      if (current !== run)
+      if (overtaken())
         return
-      if (show && phase === 'suspended') {
+      if (next && phase === 'suspended') {
         finish = done
         return
       }
-      setStatus(show ? 'opened' : 'closed')
+      setStatus(next ? 'opened' : 'closed')
+      if (overtaken())
+        return
       /** Before the event, in which its framework may take the component away. */
-      if (pending?.show === show)
-        settle(show ? 'opened' : 'closed')
-      if (show)
+      if (pending?.show === next)
+        settle(next ? 'opened' : 'closed')
+      if (next)
         events.opened()
       else
         events.closed()
     }
-    if (show)
-      transitions.open(done)
-    else
-      transitions.close(done)
   }
 
   function setStatus(status: ModalStatus) {
@@ -334,6 +337,9 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
   }
 
   function toggle(show = !(phase === 'unmounted' ? wanted : store.get().open)) {
+    /** From inside `beforeOpen` or `beforeClose`: only `stop()` keeps the change they are asked about from happening. */
+    if (asking === !show)
+      return Promise.resolve(show ? 'already-opened' : 'already-closed')
     const { status } = store.get()
     overtake(show)
     if (status === (show ? 'opened' : 'closed') && show === store.get().open)
@@ -376,8 +382,11 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
   function unmount() {
     mounts++
     present = false
-    if (phase === 'unmounted')
+    if (phase === 'unmounted') {
+      /** It may have been asked to open before it was mounted. */
+      settle('destroyed')
       return
+    }
     phase = 'unmounted'
     run++
     asked = undefined

@@ -84,11 +84,66 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
     }, 1000)
   }
 
+  const report: ModalHandle['report'] = {
+    openChange: open => store.set({ open }),
+    opened() {
+      settleOpen('opened')
+      if (closeOnceOpened) {
+        closeOnceOpened = false
+        store.set({ open: false })
+      }
+      else {
+        /** Opened again while it was closing: that close() never sees the modal closed. */
+        settleClose('toggled-again')
+      }
+    },
+    closed() {
+      /** Opened again by a listener of that event. */
+      if (store.get().open) {
+        settleClose('closed')
+        return
+      }
+      /** Closed before it finished opening, by Esc, a click outside or anything else than close(). */
+      settleOpen('toggled-again')
+      settleClose('closed')
+      store.set({ status: 'closed' })
+      closeOnceOpened = false
+      drop()
+    },
+    stopped(opening) {
+      const { status } = store.get()
+      if (!opening) {
+        settleClose('stopped')
+        /** Asked for by the listener that stopped it. */
+        if (status === 'opened')
+          settleOpen('already-opened')
+        return
+      }
+      settleOpen('stopped')
+      /** A close() requested while it was opening finds the modal closed already. */
+      if (closeOnceOpened)
+        settleClose('closed')
+      closeOnceOpened = false
+      /** Asked to open again while it leaves, it goes on leaving. */
+      if (status === 'closed')
+        drop()
+    },
+    statusChange(status) {
+      /** The component never gets past opening during a server render. */
+      if (!server)
+        store.set({ status })
+    },
+  }
+
   return {
     get: store.get,
     subscribe: store.subscribe,
     follow(sync) {
+      const before = follower
       follower = sync
+      /** Rendered anew while it was closing, by another container for example: the one that would have told is gone. */
+      if (before && before !== sync && !store.get().open)
+        report.closed()
       return store.subscribe(() => {
         const { open, status } = store.get()
         if (open || status !== 'closed')
@@ -123,6 +178,9 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
       const attached = attach()
       if (!(attached instanceof Promise ? await attached : attached))
         return 'skipped-on-server'
+      /** Asked for twice before it knew where. */
+      if (store.get().open)
+        return joinOpen()
 
       /** Nothing would ever report the modal as opened during a server render. */
       if (server) {
@@ -175,51 +233,6 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
       detach()
     },
 
-    report: {
-      openChange: open => store.set({ open }),
-      opened() {
-        settleOpen('opened')
-        if (closeOnceOpened) {
-          closeOnceOpened = false
-          store.set({ open: false })
-        }
-        else {
-          /** Opened again while it was closing: that close() never sees the modal closed. */
-          settleClose('toggled-again')
-        }
-      },
-      closed() {
-        /** Opened again by a listener of that event. */
-        if (store.get().open) {
-          settleClose('closed')
-          return
-        }
-        /** Closed before it finished opening, by Esc, a click outside or anything else than close(). */
-        settleOpen('toggled-again')
-        settleClose('closed')
-        store.set({ status: 'closed' })
-        closeOnceOpened = false
-        drop()
-      },
-      stopped(opening) {
-        if (!opening) {
-          settleClose('stopped')
-          store.set({ status: 'opened' })
-          return
-        }
-        settleOpen('stopped')
-        store.set({ status: 'closed' })
-        /** A close() requested while it was opening finds the modal closed already. */
-        if (closeOnceOpened)
-          settleClose('closed')
-        closeOnceOpened = false
-        drop()
-      },
-      statusChange(status) {
-        /** The component never gets past opening during a server render. */
-        if (!server)
-          store.set({ status })
-      },
-    },
+    report,
   }
 }
