@@ -99,7 +99,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     waiting = false
     rememberFor(root)
     trapped = root
-    const { initialFocus, ...others } = focusTrap() || {}
+    const { initialFocus, setReturnFocus, ...others } = focusTrap() || {}
     let asked = false
     left = null
     trap = createFocusTrap(root, {
@@ -110,9 +110,12 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       /** focus-trap falls back to this when an initialFocus selector matches nothing, and throws without it. */
       fallbackFocus: () => entry.content?.() ?? root,
       setReturnFocus(previous) {
-        const target = returnTarget(entry) || previous
+        /** The focus was inside already when the content had focused itself, or the trap started later than the modal. */
+        const target = returnTarget(entry) || (!contains(root, previous) && previous)
+        if (setReturnFocus !== undefined)
+          return typeof setReturnFocus === 'function' ? setReturnFocus(target || previous) : setReturnFocus
         /** Asked for the target of this one, long before it gets the focus. */
-        return others.checkCanReturnFocus ? target : giveBack(target, others)
+        return others.checkCanReturnFocus || !target ? target : giveBack(target, others)
       },
       /** Controls inside a web component of the content are tab stops too. */
       tabbableOptions: { getShadowRoot: true },

@@ -302,6 +302,38 @@ test.describe('focus after a modal has closed', () => {
     expect(await app.focused()).toBe('page-input')
   })
 
+  test('the options are given what opened the modal, also when its content had focused itself', async ({ app, page }) => {
+    await app.goto({ content: { a: 'focus-on-mount' }, a: { focusTrap: { setReturnFocus: 'as given' } } })
+    await page.click('#open-a')
+    await app.expectEvent('a', 'opened')
+    await app.expectFocus('a-input')
+    await closeWithEsc(app, 'a')
+    expect(await app.focused()).toBe('open-a')
+  })
+
+  test('a trap that started later than the modal does not take the focus from where the app puts it', async ({ app, page }) => {
+    await app.goto({ a: { focusTrap: false } })
+    await page.click('#open-a')
+    await app.expectEvent('a', 'opened')
+    await page.focus('#a-input')
+    await app.setProps('a', { focusTrap: undefined })
+    /** From the content over the button to the field: the trap goes round. */
+    await page.press('#a-close', 'Tab')
+    await app.expectFocus('content of a')
+    await page.evaluate(() => {
+      document.getElementById('open-a')!.remove()
+      const root = document.getElementById('a')!
+      new MutationObserver((_, observer) => {
+        if (!root.matches('.vfm--prevent-none'))
+          return
+        observer.disconnect()
+        document.getElementById('page-input')!.focus()
+      }).observe(root, { attributes: true })
+    })
+    await closeWithEsc(app, 'a')
+    expect(await app.focused()).toBe('page-input')
+  })
+
   test('the app can move the focus once the modal has closed', async ({ app, page }) => {
     await app.goto()
     await page.evaluate(() => fixture.onEvent('a', 'closed', { focus: '#page-input' }))
