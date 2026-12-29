@@ -1,9 +1,9 @@
 import type { ModalHandle } from './handle'
 import type { ModalInstance, ModalRegistry } from './lifecycle'
 import type { ModalCloseResult, ModalId, ModalOpenResult } from './types'
-import { trackPresses } from './focus'
 import { createModalHandle } from './handle'
 import { createStack, getPage } from './page'
+import { trackPresses } from './press'
 import { createStore } from './store'
 import { noop, removeFrom } from './utils'
 

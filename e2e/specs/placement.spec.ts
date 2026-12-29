@@ -5,6 +5,7 @@ const CLOSED_BY_USER = ['a:beforeClose', 'a:update:false', 'a:closed']
 
 test.describe('where a modal is rendered', () => {
   test('at the end of the body, or in the element that appendTo names', async ({ app, page }) => {
+    test.skip(!!app.platform.inPlace, 'It stays where the page has written it.')
     await app.goto()
     await app.open('a')
     await expect(page.locator('body > #app ~ #a')).toBeVisible()
@@ -17,7 +18,7 @@ test.describe('where a modal is rendered', () => {
   test('where it is declared with appendTo false, and it can fill just the element around it', async ({ app, page }) => {
     await app.goto({ place: 'relative', a: { appendTo: false, style: { position: 'absolute' } } })
     await app.open('a')
-    await expect(app.inPlace('#relative', 'a')).toBeVisible()
+    await expect(app.rootIn('#relative', 'a')).toBeVisible()
     const around = await page.locator('#relative').boundingBox()
     expect(around).toMatchObject({ width: 300, height: 200 })
     expect(await app.root('a').boundingBox()).toEqual(around)
@@ -38,6 +39,18 @@ test.describe('where a modal is rendered', () => {
       await page.keyboard.press('Tab')
       await app.expectFocus(where)
     }
+  })
+
+  test('back where it is declared with appendTo false while it is open, it keeps the keyboard', async ({ app, page }) => {
+    await app.goto()
+    await app.open('a')
+    await app.expectFocus('content of a')
+    await app.setProps('a', { appendTo: false })
+    await expect(app.rootIn('main', 'a')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => !!document.activeElement!.closest('#a'))).toBe(true)
+    await page.focus('#a .vfm__content')
+    await page.keyboard.press('Tab')
+    await app.expectFocus('a-open-b')
   })
 
   test('the one that opened last is on top, wherever it is declared', async ({ app, page }) => {
@@ -74,7 +87,7 @@ test.describe('where a modal is rendered', () => {
 
 test.describe('a modal opened from code', () => {
   test('waits for a container when there is none, and warns after a second', async ({ app, page }) => {
-    test.skip(!app.platform.needsContainer, 'There is no container.')
+    test.skip(!app.platform.needsContainer, 'There is no container to wait for.')
     const warning = /A modal opened from code does not show up/
     app.allow(warning)
     await app.goto({ containers: 0 })
@@ -244,6 +257,20 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await app.expectEvent('a', 'closed')
     await expect(app.root('a')).toHaveCount(0)
     await app.expectLocked(false)
+  })
+
+  test('a modal that its owner closed meanwhile can be opened later', async ({ app, page }) => {
+    await app.goto({ hideable: true })
+    await app.open('a')
+    await page.evaluate(() => fixture.hide(true))
+    await app.expectLocked(false)
+    await page.evaluate(() => fixture.setShow('a', false))
+    await page.click('#page-button')
+    await page.evaluate(() => fixture.hide(false))
+    await app.expectEvent('a', 'closed')
+    await app.open('a')
+    await expect(app.content('a')).toBeVisible()
+    await app.expectLocked()
   })
 
   test('a modal that its owner opens meanwhile is above the one that was open before', async ({ app, page }) => {

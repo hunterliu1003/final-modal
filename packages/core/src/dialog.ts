@@ -5,6 +5,7 @@ import { contains, getActiveElement } from './dom'
 import { findOpener, returnTarget } from './focus'
 import { createHookTransitions, createLifecycle } from './lifecycle'
 import { getPage } from './page'
+import { isStray } from './press'
 import { createScrollHold } from './scroll'
 import { leaveStack, pushToStack, reenterAbove, removeFromStack } from './stack'
 import { watchMoves } from './topLayer'
@@ -118,6 +119,9 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
   }
 
   function display() {
+    /** Later, by `resume()`. */
+    if (hidden)
+      return
     showing = true
     if (enter())
       reenterAbove(stack, entry)
@@ -127,7 +131,7 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
   function enter(again = false): boolean {
     const el = element
     /** The part of the page it is in can be gone a little before `suspend()` tells. */
-    if (hidden || !el?.isConnected)
+    if (!el?.isConnected)
       return false
     const goesUp = isModal() && (again || !el.matches(':modal'))
     if (goesUp && el.open) {
@@ -214,6 +218,9 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     setElement(next) {
       if (!next)
         return
+      /** Another one took its place: it would go on covering the modals of the page. */
+      if (element && next !== element)
+        dialogsChanged(dialogs => removeFrom(dialogs, element))
       element = next
       hooks.mount()
     },
@@ -222,7 +229,8 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       /** The one of a file input inside the dialog bubbles up to it. */
       if (event.defaultPrevented || event.target !== element)
         return
-      lifecycle.setOpen(false)
+      if (!isStray())
+        lifecycle.setOpen(false)
       if (lifecycle.get().open)
         event.preventDefault()
     },

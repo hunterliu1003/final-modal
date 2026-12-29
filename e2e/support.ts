@@ -39,6 +39,7 @@ export class App {
   /** What the page reported that a test did not expect: `allow()` those it does. */
   readonly problems: string[] = []
   private readonly allowed: RegExp[] = []
+  private config: Config = {}
 
   constructor(readonly page: Page, readonly platform: Platform) {
     page.on('pageerror', error => this.problems.push(String(error)))
@@ -49,6 +50,7 @@ export class App {
   }
 
   async goto(config: Config = {}, path: '/' | '/ssr' = '/') {
+    this.config = config
     await this.page.goto(`${path}?config=${encodeURIComponent(JSON.stringify(config))}`)
     await this.page.waitForFunction(() => 'fixture' in window)
   }
@@ -61,12 +63,19 @@ export class App {
     return this.problems.filter(problem => !this.allowed.some(pattern => pattern.test(problem)))
   }
 
+  /** Where the page owns a modal, one that is closed counts as gone, unless the test asks to keep it. */
   root(name: Name): Locator {
-    return this.page.locator(`#${name}`)
+    const staysThere = this.platform.inPlace && ['a', 'b', 'c'].includes(name) && !this.config[name]?.keepMounted
+    return this.page.locator(staysThere ? `#${name}:visible` : `#${name}`)
+  }
+
+  /** An open modal where it belongs: at the end of the body, or where the page has written it. */
+  inPlace(name: 'a' | 'b' | 'c'): Locator {
+    return this.page.locator(this.platform.inPlace ? `main > #${name}` : `body > #${name}`)
   }
 
   /** The root of a modal that stays where it is declared. */
-  inPlace(parent: string, name: Name) {
+  rootIn(parent: string, name: Name) {
     return this.page.locator(`${parent} ${this.platform.keepsHosts ? '' : '>'} #${name}`)
   }
 
