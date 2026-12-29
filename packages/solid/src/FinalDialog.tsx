@@ -27,7 +27,7 @@ export function FinalDialog(props: FinalDialogProps): JSX.Element {
   let root!: HTMLDialogElement
   const { given, config, connect } = useCore(props, DIALOG_PROPS)
   const dialog = createDialog({ ...config, options: () => given })
-  const { context } = connect({
+  const { context, guard, followProps } = connect({
     ...dialog,
     mount() {
       dialog.mount()
@@ -35,19 +35,22 @@ export function FinalDialog(props: FinalDialogProps): JSX.Element {
     },
   }, { marker: () => root })
 
-  return (
-    <dialog
-      {...attributes}
-      ref={[(element) => { root = element }, props.ref]}
-      onCancel={(event) => {
-        props.onCancel?.(event)
-        dialog.onCancel(event)
-      }}
-      onClose={event => dialog.onClose(() => props.onClose?.(event))}
-    >
-      <ParentContext value={dialog}>
-        <ModalContent modal={context}>{props.children}</ModalContent>
-      </ParentContext>
-    </dialog>
-  )
+  return guard(() => {
+    followProps()
+    return (
+      <dialog
+        {...attributes}
+        ref={[(element) => { root = element }, props.ref]}
+        onCancel={(event) => {
+          props.onCancel?.(event)
+          dialog.onCancel(event)
+        }}
+        onClose={event => dialog.onClose(() => props.onClose?.(event))}
+      >
+        <ParentContext value={dialog}>
+          <ModalContent modal={context}>{props.children}</ModalContent>
+        </ParentContext>
+      </dialog>
+    )
+  })
 }

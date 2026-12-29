@@ -84,19 +84,35 @@ export interface ModalContextProviderProps {
   children?: ModalChildren
 }
 
-/** What tells a modal of the app that it is hidden together with the part of the page it is in. */
-export const markers = new WeakMap<ModalContextValue, Accessor<Node | undefined>>()
+interface Frame {
+  guard: (render: () => JSX.Element) => JSX.Element
+  marker: Accessor<Node | undefined>
+}
 
-/** Around the content of a modal of your own, for `useModalContext()`. Without it, a `useModal()` that opens your modal opens those inside it as well, and an open one covers the page while the part it is in is hidden. */
+/** What tells a modal of the app that its content throws, or is hidden together with the part of the page it is in. */
+export const frames = new WeakMap<ModalContextValue, Frame>()
+
+/**
+ * Around the content of a modal of your own, for `useModalContext()`. Without it, a `useModal()` that opens your modal opens
+ * those inside it as well, and an open one covers the page when its content throws, or while the part it is in is hidden.
+ */
 export function ModalContextProvider(props: ModalContextProviderProps): JSX.Element {
-  return (
+  const frame = frames.get(untrack(() => props.modal))
+  const content = () => (
     <EntryContext value={null}>
       <ModalContext value={props.modal}>
         <Children {...props} />
       </ModalContext>
-      {markers.get(untrack(() => props.modal))?.()}
     </EntryContext>
   )
+  return frame
+    ? (
+        <>
+          {frame.guard(content)}
+          {frame.marker()}
+        </>
+      )
+    : content()
 }
 
 /**

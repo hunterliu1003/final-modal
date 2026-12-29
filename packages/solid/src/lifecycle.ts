@@ -2,8 +2,8 @@ import type { ModalId, ModalLifecycleHooks, ModalToggle, StoppableEvent } from '
 import type { Accessor } from 'solid-js'
 import type { ModalContextValue } from './modals'
 import { createHookTransitions, createLifecycle } from '@final-modal/core'
-import { createMemo } from 'solid-js'
-import { markers } from './modals'
+import { createMemo, createRenderEffect } from 'solid-js'
+import { frames } from './modals'
 import { createMarker, useCore } from './useCore'
 
 /** What every modal component takes, also one of your own. */
@@ -69,7 +69,7 @@ export function useModalLifecycle(props: ModalLifecycleProps, hooks: ModalLifecy
   const transitions = createHookTransitions(hooks, config.afterRender)
   const lifecycle = createLifecycle({ ...config, transitions })
   const marker = createMarker()
-  const { state, context } = connect({
+  const { state, context, guard, followProps } = connect({
     ...lifecycle,
     mount() {
       transitions.mount()
@@ -84,9 +84,11 @@ export function useModalLifecycle(props: ModalLifecycleProps, hooks: ModalLifecy
       lifecycle.unmount()
     },
   }, { marker, place: () => marker()?.parentNode })
+  /** Not part of what the app renders: the `<Errored>` around it hears through this of a prop that throws. */
+  createRenderEffect(guard(followProps) as Accessor<undefined>, () => {})
 
   const { setOpen, reportClosed, toggle } = lifecycle
   const modal = { ...context, isOpen: createMemo(() => state().open), setOpen, reportClosed, toggle }
-  markers.set(modal, marker)
+  frames.set(modal, { guard, marker })
   return modal
 }

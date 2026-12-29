@@ -102,7 +102,7 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
   const placeholder = isServer ? undefined : document.createComment('')
   let element: HTMLElement | undefined
 
-  const { state, context, moved } = connect({
+  const { state, context, guard, followProps, moved } = connect({
     ...modal,
     mount() {
       placeholder!.replaceWith(...root.toArray() as Element[])
@@ -154,52 +154,55 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
   }
 
   /** Created once, so that it keeps its state when it moves. */
-  const root = children(() => (
-    <Show when={mounted()}>
-      <div
-        role="dialog"
-        aria-modal={props.background === 'interactive' ? undefined : 'true'}
-        {...attributes}
-        ref={[(root) => { element = root }, refOf('root'), props.ref]}
-        class={[view().root.class, props.class]}
-        style={styleOf(view().root, props.style)}
-      >
-        <Show when={!props.hideOverlay}>
-          <div
-            ref={refOf('overlay')}
-            class={[view().overlay.class, props.overlayClass]}
-            style={styleOf(view().overlay, props.overlayStyle)}
-            aria-hidden="true"
-          />
-        </Show>
+  const root = children(() => guard(() => {
+    followProps()
+    return (
+      <Show when={mounted()}>
         <div
-          ref={refOf('content')}
-          class={[view().content.class, props.contentClass]}
-          style={styleOf(view().content, props.contentStyle)}
-          tabindex={view().content.tabindex}
+          role="dialog"
+          aria-modal={props.background === 'interactive' ? undefined : 'true'}
+          {...attributes}
+          ref={[(root) => { element = root }, refOf('root'), props.ref]}
+          class={[view().root.class, props.class]}
+          style={styleOf(view().root, props.style)}
         >
-          <ParentContext value={modal}>
-            <ModalContent modal={context}>{props.children}</ModalContent>
-            <Show when={props.showSwipeBanner || props.preventNavigationGestures}>
-              <div ref={refOf('swipeBanner')} class="vfm-swipe-banner-container">
-                <Show
-                  when={props.showSwipeBanner && props.swipeBanner}
-                  fallback={(
-                    <>
-                      <div class="vfm-swipe-banner-back" />
-                      <div class="vfm-swipe-banner-forward" />
-                    </>
-                  )}
-                >
-                  {banner => <>{banner()}</>}
-                </Show>
-              </div>
-            </Show>
-          </ParentContext>
+          <Show when={!props.hideOverlay}>
+            <div
+              ref={refOf('overlay')}
+              class={[view().overlay.class, props.overlayClass]}
+              style={styleOf(view().overlay, props.overlayStyle)}
+              aria-hidden="true"
+            />
+          </Show>
+          <div
+            ref={refOf('content')}
+            class={[view().content.class, props.contentClass]}
+            style={styleOf(view().content, props.contentStyle)}
+            tabindex={view().content.tabindex}
+          >
+            <ParentContext value={modal}>
+              <ModalContent modal={context}>{props.children}</ModalContent>
+              <Show when={props.showSwipeBanner || props.preventNavigationGestures}>
+                <div ref={refOf('swipeBanner')} class="vfm-swipe-banner-container">
+                  <Show
+                    when={props.showSwipeBanner && props.swipeBanner}
+                    fallback={(
+                      <>
+                        <div class="vfm-swipe-banner-back" />
+                        <div class="vfm-swipe-banner-forward" />
+                      </>
+                    )}
+                  >
+                    {banner => <>{banner()}</>}
+                  </Show>
+                </div>
+              </Show>
+            </ParentContext>
+          </div>
         </div>
-      </div>
-    </Show>
-  ))
+      </Show>
+    )
+  }))
   const inline = createMemo(() => place() ? undefined : root())
 
   /** The same whether it is open or not: Solid inserts what comes and goes beside a page only together with the next page, once that has loaded. */

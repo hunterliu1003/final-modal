@@ -1,8 +1,9 @@
 import type { AfterRender, LifecycleConfig, LifecycleState, ModalToggle } from '@final-modal/core'
+import type { JSX } from '@solidjs/web'
 import type { Accessor } from 'solid-js'
 import type { ModalLifecycleProps } from './lifecycle'
 import type { ModalContextValue } from './modals'
-import { createEffect, createMemo, createRenderEffect, createSignal, onCleanup, untrack, useContext } from 'solid-js'
+import { createEffect, createMemo, createRenderEffect, createSignal, Errored, onCleanup, untrack, useContext } from 'solid-js'
 import { EntryContext, ParentContext, useAppModals } from './modals'
 import { createSource, inOwnUpdate } from './rendering'
 
@@ -89,20 +90,27 @@ export function useCore<Props extends ModalLifecycleProps>(props: Props, names: 
   }
 
   function connect<State extends LifecycleState>(core: Core<State>, { marker, place = marker, initial = core.get, takeOut }: Connection<State>) {
-    const [state, setState] = createSignal(() => initial())
+    const [current, setCurrent] = createSignal(() => initial())
     const [due, setDue] = createSignal(0)
     let done = 0
+    /** What it showed when something in it threw, until core has mounted again. Without the content that threw, Solid takes the error for healed: the modal would open and throw once more. */
+    const [failed, setFailed] = createSignal<Readonly<State>>()
+    const kept = () => failed() && props.open !== false ? failed() : undefined
+    const state = () => kept() ?? current()
+
     let mounted = false
     let wasInPage = false
     let away = false
 
     /** Together: Solid can hold an update back until what it renders has loaded. */
     write = () => {
-      setState(core.get)
+      setCurrent(core.get)
       setDue(asked)
+      if (mounted)
+        setFailed(undefined)
     }
     onCleanup(core.subscribe(render))
-    createEffect(() => [due(), state()] as const, ([due]) => {
+    createEffect(() => [due(), current()] as const, ([due]) => {
       queue.splice(0, due - done).forEach(inOwnUpdate)
       done = due
     })
@@ -125,29 +133,46 @@ export function useCore<Props extends ModalLifecycleProps>(props: Props, names: 
       }
     }
 
+    /** Solid keeps the components when something in them throws, and shows them again once that works. */
+    function fail() {
+      if (!mounted)
+        return
+      mounted = away = false
+      setFailed(core.get)
+      core.unmount()
+      takeOut?.()
+    }
+
     /** Solid holds this back while a prop loads, as it would an element with that attribute, and while something else is shown in place of the modal. */
-    let gone = false
-    createRenderEffect(() => {
-      marker()
-      /** Not held back: it may be hidden, and be asked to open before it is back. */
-      if (mounted)
-        inOwnUpdate(check)
-      return names.map(name => props[name])
-    }, (values) => {
-      names.forEach((name, i) => {
-        given[name] = values[i]!
+    function followProps(): undefined {
+      let gone = false
+      createRenderEffect(() => {
+        marker()
+        failed()
+        /** Not held back: it may be hidden, and be asked to open before it is back. */
+        if (mounted)
+          inOwnUpdate(check)
+        return names.map(name => props[name])
+      }, (values) => {
+        names.forEach((name, i) => {
+          given[name] = values[i]!
+        })
+        inOwnUpdate(() => {
+          if (gone)
+            return
+          core.sync()
+          if (!mounted) {
+            mounted = true
+            core.mount()
+            render()
+          }
+          check()
+        })
+      }, { schedule: true })
+      onCleanup(() => {
+        gone = true
       })
-      inOwnUpdate(() => {
-        if (gone)
-          return
-        core.sync()
-        if (!mounted) {
-          mounted = true
-          core.mount()
-        }
-        check()
-      })
-    }, { schedule: true })
+    }
 
     createEffect(() => state().status === 'closed' ? undefined : marker(), (node) => {
       if (!node)
@@ -160,21 +185,45 @@ export function useCore<Props extends ModalLifecycleProps>(props: Props, names: 
     })
 
     onCleanup(() => {
-      gone = true
       mounted = false
       core.unmount()
     })
+
+    /** Tells core when something in there throws, before the `<Errored>` around the modal gets the error. */
+    function guard(render: () => JSX.Element): JSX.Element {
+      let thrown: unknown
+      return (
+        <Errored
+          fallback={(error, reset) => {
+            const next = error()
+            /** Asked for once more, by the `<Errored>` around the modal: it is to try again. */
+            const again = next === thrown
+            thrown = next
+            inOwnUpdate(() => {
+              fail()
+              if (again)
+                reset()
+            })
+            throw next
+          }}
+        >
+          {render()}
+        </Errored>
+      )
+    }
 
     /** Apart from the update of the modal itself or of the page: what loads there or in the content would hold the others back. */
     const status = createSource({ get: () => core.get().status, subscribe: core.subscribe }, () => initial().status)
     const context: ModalContextValue = {
       close: () => inOwnUpdate(() => core.toggle(false)),
-      status,
+      status: () => kept()?.status ?? status(),
     }
 
     return {
       state,
       context,
+      guard,
+      followProps,
       /** It was moved in the page, which takes the focus and its place in the top layer. */
       moved: () => inOwnUpdate(() => mounted && !away && core.mount()),
     }
