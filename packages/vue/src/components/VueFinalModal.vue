@@ -123,14 +123,14 @@ export default {
     <div
       v-if="displayDirective !== 'if' || visible"
       v-show="!deactivated && (displayDirective !== 'show' || visible)"
+      role="dialog"
+      :aria-modal="background === 'interactive' ? undefined : true"
       v-bind="attrs"
       :ref="setRoot"
       v-visible="displayDirective !== 'visible' || visible"
       class="vfm vfm--fixed vfm--inset"
       :class="{ 'vfm--prevent-none': background === 'interactive' || state.leaving }"
       :style="{ zIndex, ...swipe.root }"
-      role="dialog"
-      :aria-modal="background === 'interactive' ? undefined : true"
     >
       <Transition v-if="!hideOverlay" v-bind="overlayTransition as object" v-on="overlayListeners">
         <VfmLayer

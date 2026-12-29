@@ -112,6 +112,13 @@ test.describe('the root and its layers', () => {
     await expect(app.overlay('a')).toHaveAttribute('aria-hidden', 'true')
   })
 
+  test('a role of your own replaces the one of a dialog', async ({ app }) => {
+    await app.goto({ a: { attributes: { 'role': 'alertdialog', 'aria-modal': 'false' } } })
+    await app.open('a')
+    await expect(app.root('a')).toHaveRole('alertdialog')
+    await expect(app.root('a')).toHaveAttribute('aria-modal', 'false')
+  })
+
   test('one that leaves the page usable does not hide it from assistive technology', async ({ app }) => {
     await app.goto({ a: { background: 'interactive', focusTrap: false } })
     await app.open('a')
