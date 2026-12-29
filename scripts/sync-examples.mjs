@@ -20,6 +20,9 @@ const targets = {
   },
 }
 
+/** Not for an example without a router: its works have addresses. */
+const ROUTED = 'use-cases/artwork-page/'
+
 function filesIn(source) {
   return statSync(source).isFile()
     ? ['']
@@ -30,7 +33,7 @@ const check = process.argv.includes('--check')
 for (const [example, sources] of Object.entries(targets)) {
   for (const [from, to] of Object.entries(sources)) {
     const source = path.join(examples, 'shared', from)
-    for (const file of filesIn(source)) {
+    for (const file of filesIn(source).filter(file => !file.startsWith(ROUTED))) {
       const original = path.join(source, file)
       const copy = path.join(examples, example, to, file)
       if (existsSync(copy) && readFileSync(original).equals(readFileSync(copy)))
