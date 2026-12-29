@@ -1,7 +1,12 @@
+import { rmSync } from 'node:fs'
+import path from 'node:path'
 import { site } from './site'
 import { SITES } from './sites'
 
 const { title, url } = SITES[site]
+
+/** Nuxt Content knows a page that it has parsed by the text of that file, and these pages have parts of other files in them. */
+rmSync(path.join(import.meta.dirname, '.data/content'), { recursive: true, force: true })
 
 export default defineNuxtConfig({
   extends: ['docus'],
@@ -21,7 +26,7 @@ export default defineNuxtConfig({
     build: {
       markdown: {
         highlight: {
-          langs: ['bash', 'diff', 'json', 'js', 'ts', 'tsx', 'html', 'css', 'vue', 'svelte', 'astro', 'angular-ts', 'angular-html', 'shell', 'mdc', 'md', 'yaml'],
+          langs: ['bash', 'diff', 'json', 'js', 'ts', 'tsx', 'html', 'css', 'vue', 'vue-html', 'svelte', 'astro', 'angular-ts', 'angular-html', 'shell', 'mdc', 'md', 'yaml'],
         },
       },
     },
