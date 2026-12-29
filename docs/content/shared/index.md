@@ -1,10 +1,10 @@
 ---
-title: "Vue Final Modal"
-description: "Vue Final Modal is the most powerful yet most light-weight modal library for Vue 3"
+title: "Final Modal for $[framework]"
+description: "Final Modal is the most powerful yet most light-weight modal library for $[framework]"
 navigation: false
 seo:
-  title: "Modals made easy for Vue Developers"
-  description: "Vue Final Modal is the most powerful yet most light-weight modal library for Vue 3"
+  title: "Modals made easy for $[developers]"
+  description: "Final Modal is the most powerful yet most light-weight modal library for $[framework]"
 ---
 
 ::u-page-hero
@@ -16,10 +16,10 @@ ui:
   description: "sm:text-lg/8"
 ---
 #title
-Modals made easy for Vue Developers
+Modals made easy for $[developers]
 
 #description
-The most powerful yet most light-weight modal library for Vue 3.
+The most powerful yet most light-weight modal library for $[framework].
 
 #links
   :::u-button
@@ -45,12 +45,74 @@ The most powerful yet most light-weight modal library for Vue 3.
   :::div{class="flex flex-col gap-36"}
     ::::terminal
     ---
-    content: npm install vue-final-modal
+    content: npm install $[install]
     ---
     ::::
 
     ::::buy-me-a-coffee
     ::::
+  :::
+::
+
+<!-- only vue -->
+::u-page-section
+---
+ui:
+  container: "py-0 sm:py-0 lg:py-0"
+---
+#default
+  :::note{to="/get-started/guide/migration-guide"}
+  This is `vue-final-modal` under its new name. Moving to it takes a change of the imports.
+  :::
+::
+<!-- /only -->
+
+::u-page-section
+---
+ui:
+  title: "text-left lg:text-4xl"
+  description: "text-left"
+  body: "mt-8"
+---
+#title
+What you can build with it
+
+#description
+Each one runs here, and comes with all of its code.
+
+#body
+  :::use-case-gallery{names="image-viewer floating-windows"}
+  :::
+
+  :::u-button
+  ---
+  color: neutral
+  variant: outline
+  size: lg
+  trailing-icon: i-lucide-arrow-right
+  to: /use-cases
+  ---
+  All use cases
+  :::
+::
+
+::u-page-section
+---
+ui:
+  container: "lg:pt-0"
+  title: "text-left lg:text-4xl"
+  description: "text-left"
+  body: "mt-8"
+---
+#title
+In your template, or from your code
+
+#description
+Both give you the same modal.
+
+#body
+  :::div{class="grid gap-6 lg:grid-cols-2 *:my-0 *:min-w-0"}
+<!-- include {site}/partials/hello.md -->
   :::
 ::
 
@@ -65,107 +127,9 @@ ui:
 Powerful Features
 
 #body
-  :::u-page-grid
-    ::::feature-card
-    ---
-    icon: i-lucide-paintbrush
-    ---
-    #title
-    Custom Styling
-    #description
-    Write your own CSS or bring libraries like Tailwind.
-    ::::
-
-    ::::feature-card
-    ---
-    icon: i-lucide-code
-    ---
-    #title
-    useModal
-    #description
-    Open and close modal programmatically with `useModal()`{lang=ts} composable function.
-    ::::
-
-    ::::feature-card
-    ---
-    icon: i-lucide-server
-    ---
-    #title
-    Nuxt Support
-    #description
-    A Nuxt module with auto-imports, and modals opened while a component sets up are part of the server HTML.
-    ::::
-
-    ::::feature-card
-    ---
-    icon: i-lucide-file-type
-    ---
-    #title
-    Written in TypeScript
-    #description
-    Fully typed for better DX.
-    ::::
-
-    ::::feature-card
-    ---
-    icon: i-lucide-feather
-    ---
-    #title
-    Tiny footprint
-    #description
-    Vue Final Modal focuses on the core functionality of modals, leaves the complex CSS up to the developer.
-    ::::
-  :::
+<!-- include shared/partials/features.md -->
 ::
 
-::u-page-section
----
-ui:
-  title: "text-left lg:text-4xl"
----
-#title
-Contribution Guide
-
-#default
-:::div{class="w-full max-w-2xl"}
-```bash [pnpm]
-# Install packages, which also builds vue-final-modal
-pnpm install
-
-# Run both docs and viteplay
-pnpm dev
-
-# Rebuild vue-final-modal on change
-pnpm dev:vfm
-
-# Run docs: http://localhost:3000/
-pnpm dev:docs
-
-# Run viteplay: http://localhost:5173/
-pnpm dev:viteplay
-```
-:::
-::
-
-::u-page-section
----
-ui:
-  title: "text-left lg:text-4xl"
-  description: "text-left"
----
-#title
-Contributors
-
-#description
-Thank you to all the people who already contributed to `vue-final-modal`!
-
-#default
-:::div{class="flex flex-col items-start"}
-::::contributors
-::::
-
-Made with [contributors-img](https://contrib.rocks).
-
-🚀 If you have any ideas for optimization of `vue-final-modal`, feel free to open [issues](https://github.com/hunterliu1003/final-modal/issues) or [pull requests](https://github.com/hunterliu1003/final-modal/pulls).
-:::
-::
+<!-- only vue -->
+<!-- include shared/partials/contribution.md -->
+<!-- /only -->
