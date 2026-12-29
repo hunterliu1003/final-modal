@@ -3,46 +3,10 @@ import type { ModalStack, Opener, StackEntry } from './page'
 import type { FocusTrapOptions } from './types'
 import type { AfterRender } from './utils'
 import { createFocusTrap } from 'focus-trap'
-import { closest, contains, getActiveElement, targetOf } from './dom'
+import { contains, getActiveElement } from './dom'
 import { getPage } from './page'
+import { lastPress } from './press'
 import { findContaining } from './stack'
-
-/** The element the click that is opening a modal pressed, if any. */
-export function lastPress(): Element | null {
-  trackPresses()
-  const { element } = getPage().press
-  return element?.isConnected ? element : null
-}
-
-/**
- * Remembers what a click pressed, for the modal it opens: a button that a click does not focus, as in Safari, could not be
- * told otherwise. Called before any click, so that the first modal of the page knows its button too.
- */
-export function trackPresses() {
-  const { press } = getPage()
-  if (press.tracked)
-    return
-  press.tracked = true
-  document.addEventListener('pointerdown', (e) => {
-    const target = targetOf(e)
-    press.element = target instanceof Element ? closest(target, 'button, a[href], input, select, textarea, summary, [tabindex], [contenteditable]') : null
-  }, true)
-  document.addEventListener('click', () => {
-    const clicked = press.element
-    /** Angular renders what the click has changed in a timer of its own, which starts after the first of these two. */
-    setTimeout(() => setTimeout(() => {
-      /** A busy page runs input before timers, so the next press may come first: only forget the press of this click. */
-      if (press.element === clicked)
-        press.element = null
-    }))
-  }, true)
-  /** A finger that scrolls the page presses something as well, but no click follows. */
-  for (const name of ['keydown', 'pointercancel']) {
-    document.addEventListener(name, () => {
-      press.element = null
-    }, true)
-  }
-}
 
 /** What is opening a modal or a dialog, unless that is something inside of it. */
 export function findOpener(root: Element | undefined): Opener | undefined {
@@ -135,7 +99,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     waiting = false
     rememberFor(root)
     trapped = root
-    const { initialFocus, ...others } = focusTrap() || {}
+    const { initialFocus, setReturnFocus, ...others } = focusTrap() || {}
     let asked = false
     left = null
     trap = createFocusTrap(root, {
@@ -146,9 +110,12 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       /** focus-trap falls back to this when an initialFocus selector matches nothing, and throws without it. */
       fallbackFocus: () => entry.content?.() ?? root,
       setReturnFocus(previous) {
-        const target = returnTarget(entry) || previous
+        /** The focus was inside already when the content had focused itself, or the trap started later than the modal. */
+        const target = returnTarget(entry) || (!contains(root, previous) && previous)
+        if (setReturnFocus !== undefined)
+          return typeof setReturnFocus === 'function' ? setReturnFocus(target || previous) : setReturnFocus
         /** Asked for the target of this one, long before it gets the focus. */
-        return others.checkCanReturnFocus ? target : giveBack(target, others)
+        return others.checkCanReturnFocus || !target ? target : giveBack(target, others)
       },
       /** Controls inside a web component of the content are tab stops too. */
       tabbableOptions: { getShadowRoot: true },
@@ -165,6 +132,8 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
         if (last instanceof HTMLElement && contains(root, last))
           return giveBack(last, others)
         asked = true
+        if (initialFocus === undefined && !contains(root, getActiveElement()))
+          focusContent(others)
         const target = typeof initialFocus === 'function' ? initialFocus() : initialFocus
         /** focus-trap itself looks for a selector in the whole page. */
         return typeof target === 'string' ? root.querySelector<HTMLElement>(target) ?? target : target
@@ -173,12 +142,22 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     trap.activate()
   }
 
+  /** By default it is the first stop of the Tab key. While it still comes in from outside of the screen, WebKit would scroll the page around an iframe to there. */
+  function focusContent({ preventScroll }: FocusTrapOptions) {
+    const content = entry.content?.()
+    if (!content)
+      return
+    const { top, right, bottom, left } = content.getBoundingClientRect()
+    content.focus({ preventScroll: !!preventScroll || top < 0 || left < 0 || bottom > innerHeight || right > innerWidth })
+  }
+
   function rememberFor(root: HTMLElement) {
     if (entry.opener)
       getPage().openers.set(root, entry.opener)
   }
 
   return {
+    hasStarted: () => !!trap,
     /** Called before the modal renders: content that focuses itself would pass for what opened it. */
     rememberOpener() {
       /** Opened again while it was closing, the focus can still be inside: it keeps where it opened from before. */

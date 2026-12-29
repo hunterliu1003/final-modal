@@ -112,6 +112,20 @@ test.describe('focus while a modal is open', () => {
     await app.expectFocus('open-a')
   })
 
+  test('content that comes in from outside does not scroll the page around its frame', async ({ app, page }) => {
+    const config = { a: { contentTransition: 'vfm-slide-down', contentStyle: { position: 'absolute', inset: 'auto 0 0', height: '300px' } } }
+    await page.route('**/around', route => route.fulfill({
+      contentType: 'text/html',
+      body: `<iframe src="/?config=${encodeURIComponent(JSON.stringify(config))}" style="width: 100%; height: 600px"></iframe><div style="height: 2000px"></div>`,
+    }))
+    await page.goto('/around')
+    const frame = page.frames()[1]
+    await frame.click('#open-a')
+    await expect(frame.locator('#a .vfm__content')).toBeFocused()
+    await expect.poll(() => frame.evaluate(() => fixture.log.at(-1))).toBe('a:opened')
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+
   test('focusTrap: false leaves the focus alone', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'vfm-fade', focusTrap: false } })
     await page.press('#open-a', 'Enter')
@@ -302,6 +316,51 @@ test.describe('focus after a modal has closed', () => {
     expect(await app.focused()).toBe('page-input')
   })
 
+  test('the options are given what opened the modal, also when its content had focused itself', async ({ app, page }) => {
+    await app.goto({ content: { a: 'focus-on-mount' }, a: { focusTrap: { setReturnFocus: 'as given' } } })
+    await page.click('#open-a')
+    await app.expectEvent('a', 'opened')
+    await app.expectFocus('a-input')
+    await closeWithEsc(app, 'a')
+    expect(await app.focused()).toBe('open-a')
+  })
+
+  test('a trap that started later than the modal does not take the focus from where the app puts it', async ({ app, page }) => {
+    await app.goto({ a: { focusTrap: false } })
+    await page.click('#open-a')
+    await app.expectEvent('a', 'opened')
+    await page.focus('#a-input')
+    await app.setProps('a', { focusTrap: undefined })
+    /** From the content over the button to the field: the trap goes round. */
+    await page.press('#a-close', 'Tab')
+    await app.expectFocus('content of a')
+    await page.evaluate(() => {
+      document.getElementById('open-a')!.remove()
+      const root = document.getElementById('a')!
+      new MutationObserver((_, observer) => {
+        if (!root.matches('.vfm--prevent-none'))
+          return
+        observer.disconnect()
+        document.getElementById('page-input')!.focus()
+      }).observe(root, { attributes: true })
+    })
+    await closeWithEsc(app, 'a')
+    expect(await app.focused()).toBe('page-input')
+  })
+
+  test('a modal that leaves takes no focus any more, until it is opened again', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'slowest' } })
+    await app.openByClick('a')
+    await page.keyboard.press('Escape')
+    await app.expectFocus('open-a')
+    await expect(app.root('a')).toHaveJSProperty('inert', true)
+    await page.evaluate(() => document.getElementById('a-input')!.focus())
+    expect(await app.focused()).toBe('open-a')
+    await page.evaluate(() => fixture.setShow('a', true))
+    await app.expectFocus('content of a')
+    await page.focus('#a-input')
+  })
+
   test('the app can move the focus once the modal has closed', async ({ app, page }) => {
     await app.goto()
     await page.evaluate(() => fixture.onEvent('a', 'closed', { focus: '#page-input' }))
@@ -390,8 +449,9 @@ test.describe('focus of modals on top of each other', () => {
   test('openers are right when the next modals open before the focus has moved in', async ({ app, page }) => {
     await app.goto()
     const { x, y, width, height } = (await page.locator('#open-a').boundingBox())!
-    /** The double click is where `a` and `b` both have the button for the next one. */
-    await Promise.all([page.mouse.click(x + width / 2, y + height / 2), page.mouse.dblclick(445, 262)])
+    /** Where `a` and `b` both have the button for the next one. */
+    const next = [445, 262] as const
+    await Promise.all([page.mouse.click(x + width / 2, y + height / 2), page.mouse.click(...next), page.mouse.click(...next)])
     await app.expectFocus('content of c')
     for (const opener of ['b-open-c', 'a-open-b', 'open-a']) {
       await page.keyboard.press('Escape')

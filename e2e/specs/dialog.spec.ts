@@ -74,6 +74,19 @@ test.describe('a dialog', () => {
     await expectLog(app, CLOSED_BY_USER)
   })
 
+  test('with closedby any stays open after a double click on what opens it', async ({ app, page }) => {
+    await app.goto({ d: { closedby: 'any' } })
+    await page.click('#open-d')
+    await expect(page.locator('#d:modal')).toBeVisible()
+    await app.clearLog()
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.up({ clickCount: 2 })
+    await expect(page.locator('#d:modal')).toBeVisible()
+    expect(await app.log()).not.toContain('d:beforeClose')
+    await page.mouse.click(...OUTSIDE)
+    await app.expectEvent('d', 'closed')
+  })
+
   test('with modal false leaves the page usable, and does not take Esc', async ({ app, page }) => {
     await app.goto({ d: { modal: false } })
     await app.open('d')
@@ -291,6 +304,26 @@ test.describe('a modal over a dialog', () => {
       expect(await app.log()).toEqual([])
       await page.click('#a-close')
       await app.expectEvent('a', 'closed')
+    }
+  })
+
+  test('lets Esc close a popover of the browser in it first, in a dialog and without one', async ({ app, page }) => {
+    for (const openModal of [() => openWithModalOver(app), () => app.openByClick('a')]) {
+      await app.goto()
+      await openModal()
+      await page.evaluate(() => {
+        const menu = document.createElement('div')
+        menu.id = 'menu'
+        menu.popover = 'auto'
+        document.querySelector('#a .vfm__content')!.append(menu)
+        menu.showPopover()
+      })
+      await app.clearLog()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('#menu')).toBeHidden()
+      expect(await app.log()).toEqual([])
+      await page.keyboard.press('Escape')
+      await expectLog(app, MODAL_CLOSED_BY_USER)
     }
   })
 

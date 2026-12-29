@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { lastPress } from '../../../core/src/focus'
+import { lastPress } from '../../../core/src/press'
 
 function press(button: Element) {
   button.dispatchEvent(new Event('pointerdown', { bubbles: true }))

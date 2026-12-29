@@ -361,6 +361,8 @@ function listenTouches(el: HTMLElement | SVGElement): () => void {
     const [first] = touches;
     // More than one touch is usually a gesture such as pinch to zoom.
     if (!first || touches.length > 1) return;
+    /** Zoomed in, one finger looks around, also in what is not to scroll. */
+    if ((globalThis.window.visualViewport?.scale ?? 1) > 1.01) return;
 
     const point = { x: first.clientX, y: first.clientY };
     /** The whole gesture picks the axis, so a jittery step cannot flip it. */

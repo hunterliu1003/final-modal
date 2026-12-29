@@ -25,6 +25,7 @@ export interface Props {
   clickToClose?: boolean
   escToClose?: boolean
   background?: 'interactive' | 'non-interactive'
+  /** `setReturnFocus: 'as given'` for a function that returns what it is given. */
   focusTrap?: false | Record<string, unknown>
   lockScroll?: boolean
   reserveScrollBarGap?: boolean
@@ -158,6 +159,7 @@ const Z_INDEX: Record<string, (context: { index: number }) => number | undefined
 function resolveProps({ zIndexFn, contentTransition, overlayTransition, appendTo, ...props }: Props): Props {
   return {
     ...props,
+    ...(props.focusTrap && props.focusTrap.setReturnFocus === 'as given' && { focusTrap: { ...props.focusTrap, setReturnFocus: (element: Element) => element } }),
     ...(appendTo !== undefined && { appendTo: appendTo === 'closed shadow root' ? createClosedRoot() as any : appendTo }),
     ...(zIndexFn && { zIndexFn: Z_INDEX[zIndexFn] }),
     ...(contentTransition && { contentTransition: resolveTransition(contentTransition) }),

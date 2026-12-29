@@ -438,6 +438,16 @@ describe("iOS", () => {
     );
   });
 
+  it("lets a finger look around while the page is zoomed in", () => {
+    vi.stubGlobal("visualViewport", { scale: 2 });
+    ios.lockScroll(document.body);
+
+    expect(touch("touchmove", document.body, [10]).defaultPrevented).toBe(
+      false,
+    );
+    vi.unstubAllGlobals();
+  });
+
   it("lets a scrollable child scroll while it still can", () => {
     const list = scrollable(document.body, { scrollTop: 50 });
     const item = document.createElement("p");

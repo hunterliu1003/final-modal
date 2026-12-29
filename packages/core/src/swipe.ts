@@ -106,7 +106,7 @@ export function createSwipe({ element, content, options, update, close }: {
       giveUp()
     stop()
     const direction = closing()
-    if (direction === 'none' || !isSingle(e) || !canSwipe(e.composedPath(), swiped, direction) || isInAnother(e, swiped))
+    if (direction === 'none' || !isSingle(e) || isZoomedIn() || !canSwipe(e.composedPath(), swiped, direction) || isInAnother(e, swiped))
       return
 
     listenToTouches(swiped)
@@ -228,6 +228,11 @@ export function createSwipe({ element, content, options, update, close }: {
 /** The left button, or one finger: two zoom. */
 function isSingle(e: MouseEvent | TouchEvent) {
   return 'touches' in e ? e.touches.length === 1 : e.button === 0 && !e.ctrlKey
+}
+
+/** By two fingers: one looks around then. */
+function isZoomedIn() {
+  return !!window.visualViewport && window.visualViewport.scale > 1.01
 }
 
 /** A modal or dialog that is rendered inside the content is not part of it. */
