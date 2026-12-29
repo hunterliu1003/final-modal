@@ -1,4 +1,4 @@
-/** Writes examples/shared/src/icons.css from Lucide (ISC): icons as masks work in every framework without a component. */
+/** Writes examples/shared/src/icons.css from Lucide: icons as masks work in every framework without a component. */
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
@@ -19,7 +19,10 @@ const rules = [...new Set(names)].sort().map((name) => {
   return `.icon--${name} { --icon: url("data:image/svg+xml,${svg.replace(/[<>#%]/g, encodeURIComponent)}"); }`
 })
 
-writeFileSync(file, `/** Icons of Lucide, https://lucide.dev (ISC License, Copyright (c) Lucide Icons and Contributors). Decorative: the control around one needs a name. */
+writeFileSync(file, `/**
+ * Icons of Lucide (ISC License, Copyright (c) Lucide Icons and Contributors), some of them from Feather (MIT License,
+ * Copyright (c) 2013-present Cole Bemis): https://lucide.dev/license. Decorative: the control around one needs a name.
+ */
 .icon {
   display: inline-block;
   flex: none;

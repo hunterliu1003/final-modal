@@ -4,5 +4,5 @@
 
 - `public/art`: works of [The Metropolitan Museum of Art](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access), public domain (CC0). `src/art.ts` tells which.
 - `src/icons.css`: icons of [Lucide](https://lucide.dev) (ISC License), written by `scripts/example-icons.mjs`.
-- `src/theme.css`: colors, type and controls.
+- `src/theme.css`: colors, type and controls. Its fonts are [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk) and [Newsreader](https://github.com/productiontype/Newsreader) (both SIL Open Font License 1.1), which each example installs from [Fontsource](https://fontsource.org).
 - `src/lib` and `src/use-cases`: the styles, data and framework-free parts of the use cases.
