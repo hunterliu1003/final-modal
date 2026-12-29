@@ -5,6 +5,7 @@ import { createHookTransitions, createLifecycle } from './lifecycle'
 import { getPage } from './page'
 import { createScrollHold } from './scroll'
 import { leaveStack, pushToStack, removeFromStack } from './stack'
+import { willEnd } from './transition'
 import { moveToLast, noop, removeFrom } from './utils'
 
 export interface DialogOptions {
@@ -196,12 +197,10 @@ function dialogsChanged(change: (dialogs: (HTMLDialogElement | undefined)[]) => 
 
 /**
  * Waits for the transitions and animations of the dialog and its `::backdrop`, such as `@starting-style` ones.
- * `subtree` is what reaches the `::backdrop`; the content's own animations and endless ones are not waited for.
+ * `subtree` is what reaches the `::backdrop`; the content's own animations are not waited for.
  */
 function animationsFinished(el: HTMLDialogElement) {
-  const animations = el.getAnimations?.({ subtree: true }).filter((animation) => {
-    const effect = animation.effect as KeyframeEffect | null
-    return effect?.target === el && effect.getComputedTiming().endTime !== Infinity
-  }) ?? []
+  const animations = el.getAnimations?.({ subtree: true })
+    .filter(animation => (animation.effect as KeyframeEffect | null)?.target === el && willEnd(animation)) ?? []
   return Promise.allSettled(animations.map(animation => animation.finished))
 }

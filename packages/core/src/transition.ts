@@ -174,14 +174,20 @@ function durationOf({ duration }: TransitionOptions, phase: Phase) {
   return typeof duration === 'object' ? duration[phase] : duration
 }
 
-function whenEnded(el: HTMLElement, duration: number | undefined, callback: () => void) {
+/** Not one that is paused or repeats for ever, nor one that follows a scroll position, whose end is not a number. */
+export function willEnd({ playState, effect }: Animation) {
+  return playState !== 'paused' && Number.isFinite(effect?.getComputedTiming().endTime)
+}
+
+/** Calls back once the transitions and animations of the element have ended, or after `duration`. */
+export function whenEnded(el: HTMLElement, duration: number | undefined, callback: () => void) {
   if (duration !== undefined) {
     setTimeout(callback, duration)
     return
   }
   /** A hidden page runs no transition, and jsdom knows none. */
   const animations = document.visibilityState === 'hidden' ? [] : el.getAnimations?.() ?? []
-  const running = animations.filter(animation => animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity)
+  const running = animations.filter(animation => animation.playState === 'running' && willEnd(animation))
   if (!running.length)
     callback()
   else
