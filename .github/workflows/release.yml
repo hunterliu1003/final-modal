@@ -22,11 +22,11 @@ on:
           - vue-use-template
           - '@hunterliu/scroll-lock'
       version:
-        description: Exact version, such as 5.0.0-beta.7; a prerelease is published under its id, such as beta
+        description: Exact version, such as 5.0.2; a prerelease is published under its id, such as beta, and a stable version below latest under its minor, such as 5.0x
         required: true
         type: string
       confirm:
-        description: Only for a release that starts a new major on latest or moves a dist-tag back; type the version again
+        description: Only for a release that starts a new major on latest, moves a dist-tag back or is of another minor than the branch; type the version again
         required: false
         type: string
         default: ''

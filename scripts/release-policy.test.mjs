@@ -61,6 +61,12 @@ describe('planRelease', () => {
     assert.equal(planRelease({ name: 'vue-final-modal', version: '5.0.2', confirm: '5.0.2', registry }).distTag, '5.0x')
   })
 
+  it('needs confirmation for a version of another minor than the branch', () => {
+    const registry = { distTags: { latest: '5.2.0' }, versions: ['5.0.1', '5.1.8', '5.2.0'] }
+    assert.throws(() => planRelease({ name: 'vue-final-modal', version: '5.1.9', registry, from: '5.0.1' }), /branch is at 5\.0\.1/)
+    assert.equal(planRelease({ name: 'vue-final-modal', version: '5.0.2', registry, from: '5.0.1' }).distTag, '5.0x')
+  })
+
   it('needs confirmation for the first stable release of a package', () => {
     assert.throws(() => planRelease({ name: '@hunterliu/scroll-lock', version: '1.0.0', registry: { distTags: {}, versions: [] } }), /confirm/)
   })
