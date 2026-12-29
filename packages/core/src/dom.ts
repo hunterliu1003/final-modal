@@ -41,7 +41,7 @@ export function contains(parent: Element | undefined, element: Element | null): 
 export function moveInto(parent: ParentNode, node: Element) {
   if (node.parentNode === parent)
     return
-  if ('moveBefore' in parent && node.isConnected && parent.isConnected) {
+  if ('moveBefore' in parent && node.isConnected && parent.isConnected && node.ownerDocument === parent.ownerDocument) {
     (parent as ParentNode & { moveBefore: (node: Node, child: Node | null) => void }).moveBefore(node, null)
     return
   }
