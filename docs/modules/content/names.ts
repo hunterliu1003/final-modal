@@ -1,0 +1,78 @@
+import type { Platform } from '../../sites'
+import { SITES } from '../../sites'
+
+/** Drop it once the first stable versions are out. */
+const TAG = '@beta'
+
+const NAMES_IN_MOST = {
+  modal: '<FinalModal>',
+  dialog: '<FinalDialog>',
+  container: '<ModalsContainer>',
+  useModal: 'useModal()',
+  class: 'class',
+  contentClass: 'contentClass',
+  overlayClass: 'overlayClass',
+  beforeOpen: 'onBeforeOpen',
+  beforeClose: 'onBeforeClose',
+  opened: 'onOpened',
+  closed: 'onClosed',
+  keepMounted: 'keepMounted',
+  appendTo: 'appendTo',
+  modalPage: '/api/components/final-modal',
+  dialogPage: '/api/components/final-dialog',
+  useModalPage: '/api/functions/use-modal',
+}
+
+const EVENTS = { beforeOpen: 'beforeOpen', beforeClose: 'beforeClose', opened: 'opened', closed: 'closed' }
+
+const NAMES_IN: Record<Platform, Partial<typeof NAMES_IN_MOST>> = {
+  vue: {
+    ...EVENTS,
+    modal: '<VueFinalModal>',
+    dialog: '<VueFinalDialog>',
+    keepMounted: 'displayDirective',
+    appendTo: 'teleportTo',
+    modalPage: '/api/components/vue-final-modal',
+    dialogPage: '/api/components/vue-final-dialog',
+    useModalPage: '/api/composables/use-modal',
+  },
+  react: {
+    class: 'className',
+    contentClass: 'contentClassName',
+    overlayClass: 'overlayClassName',
+    useModalPage: '/api/hooks/use-modal',
+  },
+  svelte: {},
+  solid: {},
+  angular: {
+    ...EVENTS,
+    modal: '<final-modal>',
+    dialog: '<final-dialog>',
+    useModal: 'injectModal()',
+    useModalPage: '/api/functions/inject-modal',
+  },
+  web: {
+    ...EVENTS,
+    beforeOpen: 'beforeopen',
+    beforeClose: 'beforeclose',
+    modal: '<final-modal>',
+    dialog: '<final-dialog>',
+    useModal: 'createModal()',
+    modalPage: '/api/elements/final-modal',
+    dialogPage: '/api/elements/final-dialog',
+    useModalPage: '/api/functions/create-modal',
+  },
+}
+
+/** What the shared pages write as `$[modal]`, in the words of each framework. */
+export function namesOf(platform: Platform): Record<string, string> {
+  const { framework } = SITES[platform]
+  return {
+    ...NAMES_IN_MOST,
+    ...NAMES_IN[platform],
+    framework: platform === 'web' ? 'the web' : framework,
+    developers: platform === 'web' ? 'web developers' : `${framework} developers`,
+    package: `@final-modal/${platform}`,
+    install: `@final-modal/${platform}${TAG}`,
+  }
+}

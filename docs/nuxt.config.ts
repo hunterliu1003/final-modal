@@ -1,7 +1,11 @@
+import { site } from './site'
+import { SITES } from './sites'
+
+const { title, url } = SITES[site]
+
 export default defineNuxtConfig({
   extends: ['docus'],
   modules: [
-    'vue-final-modal/nuxt',
     /** docus turns its AI assistant on whenever the build sees VERCEL_OIDC_TOKEN, but these docs have no assistant backend. */
     (_options, nuxt) => {
       nuxt.hook('modules:done', () => {
@@ -9,13 +13,17 @@ export default defineNuxtConfig({
       })
     },
   ],
-  site: {
-    name: 'Vue Final Modal',
+  site: { name: title, url },
+  runtimeConfig: {
+    public: { fmSite: site },
   },
-  vite: {
-    resolve: {
-      /** vue-final-modal, linked from the workspace, resolves the @vueuse/core 10 it is developed against, and the dev server prebundles one copy for every importer: Nuxt UI renders with 14 on the server and would hydrate with 10. */
-      dedupe: ['@vueuse/core'],
+  content: {
+    build: {
+      markdown: {
+        highlight: {
+          langs: ['bash', 'diff', 'json', 'js', 'ts', 'tsx', 'html', 'css', 'vue', 'svelte', 'astro', 'angular-ts', 'angular-html', 'shell', 'mdc', 'md', 'yaml'],
+        },
+      },
     },
   },
   components: [
