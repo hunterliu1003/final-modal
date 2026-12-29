@@ -38,7 +38,7 @@ Do not render an overlay.
 
 ### overlayBehavior
 
-With `auto`, only the topmost open modal of the page shows its overlay. With `persist`, this one keeps it.
+Of the open modals with `auto`, only the topmost shows its overlay. One with `persist` always does.
 
 - Type: `'auto' | 'persist'`
 - Default: `'auto'`
