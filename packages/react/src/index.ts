@@ -11,4 +11,4 @@ export type { ModalChildren, ModalContextValue, UseModalsReturn } from './modals
 export { ModalsContainer, ModalsProvider } from './ModalsContainer'
 export { createModal, useModal } from './useModal'
 export type { CreateModalOptions, CreateModalReturn, ModalComponent, ModalComponentProps, UseModalOptions, UseModalReturn } from './useModal'
-export type { FocusTrapOptions, LifecycleHooks, ModalCloseResult, ModalId, ModalOpenResult, ModalOptions, ModalStatus, ModalToggle, ModalTransition, StoppableEvent, SwipeDirection, TransitionOptions } from '@final-modal/core'
+export type { DialogOptions, FocusTrapOptions, ModalCloseResult, ModalId, ModalLifecycleHooks, ModalOpenResult, ModalOptions, ModalStatus, ModalsToggle, ModalToggle, ModalTransition, StoppableEvent, SwipeDirection, TransitionHook, TransitionOptions } from '@final-modal/core'

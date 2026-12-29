@@ -10,10 +10,16 @@ import { leaveStack, pushToStack, removeFromStack } from './stack'
 import { moveToLast, noop, removeFrom } from './utils'
 
 export interface DialogOptions {
-  /** Open with `showModal()`, or with `show()` when false. */
-  modal?: boolean
-  /** Lock the scroll of the page while the dialog is open. */
-  lockScroll?: boolean
+  /**
+   * Open with `showModal()`, or with `show()` when false.
+   * @default true
+   */
+  modal?: boolean | undefined
+  /**
+   * Lock the scroll of the page while the dialog is open.
+   * @default false
+   */
+  lockScroll?: boolean | undefined
 }
 
 export interface DialogConfig extends Pick<LifecycleConfig, 'owner' | 'defaultOpen' | 'ask' | 'events'> {

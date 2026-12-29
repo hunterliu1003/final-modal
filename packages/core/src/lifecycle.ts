@@ -235,7 +235,7 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
   }
 }
 
-export interface LifecycleHooks {
+export interface ModalLifecycleHooks {
   /** Shows the modal. A returned promise holds `opened` back until it settles, for example until an enter transition ends. */
   open: () => unknown
   /** Hides the modal. A returned promise holds `closed` back until it settles. */
@@ -243,7 +243,7 @@ export interface LifecycleHooks {
 }
 
 /** The transitions of a modal that shows itself: its hooks run once it has mounted and rendered the new state. */
-export function createHookTransitions(hooks: LifecycleHooks, afterRender: AfterRender) {
+export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: AfterRender) {
   let resolveMounted: () => void = noop
   const mounted = new Promise<void>(resolve => resolveMounted = resolve)
   /** Only the last open or close asked for before the render runs its hook, and none once unmounted. */

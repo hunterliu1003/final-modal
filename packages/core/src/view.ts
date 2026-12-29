@@ -2,8 +2,11 @@ import type { ModalState } from './modal'
 import type { ModalOptions } from './types'
 
 export interface ViewOptions extends ModalOptions {
-  /** Keep the closed modal in the DOM: hidden with `display`, or with `visibility`, which also keeps its layout. */
-  keepMounted?: boolean | 'visibility'
+  /**
+   * Keep the closed modal in the DOM: hidden with `display`, or with `visibility`, which also keeps its layout.
+   * @default false
+   */
+  keepMounted?: boolean | 'visibility' | undefined
 }
 
 export interface ElementView {

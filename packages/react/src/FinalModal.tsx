@@ -1,4 +1,4 @@
-import type { Modal, ModalInstance, ModalOptions, ModalTransition, ViewOptions } from '@final-modal/core'
+import type { Modal, ModalInstance, ModalTransition, ViewOptions } from '@final-modal/core'
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode } from 'react'
 import type { ModalLifecycleProps } from './lifecycle'
 import type { ModalChildren } from './modals'
@@ -9,22 +9,23 @@ import { classNames, useAfterRender, useHydrating, useIsomorphicLayoutEffect, us
 import { lifecycleConfig, useEntry, useRegistered } from './lifecycle'
 import { ModalContextProvider, ModalsContext } from './modals'
 
-export interface FinalModalProps extends ModalLifecycleProps, ModalOptions, Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
+export interface FinalModalProps extends ModalLifecycleProps, ViewOptions, Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
   children?: ModalChildren
-  /** Where to render it: an element or its selector, or `false` for where it is declared. */
-  appendTo?: string | Element | DocumentFragment | false
-  /** Keep the closed modal in the DOM: hidden with `display`, or with `visibility`, which also keeps its layout. */
-  keepMounted?: ViewOptions['keepMounted']
-  contentTransition?: ModalTransition
-  overlayTransition?: ModalTransition
-  contentClassName?: string
-  contentStyle?: CSSProperties
-  overlayClassName?: string
-  overlayStyle?: CSSProperties
+  /**
+   * Where to render it: an element or its selector, or `false` for where it is declared.
+   * @default 'body'
+   */
+  appendTo?: string | Element | DocumentFragment | false | null | undefined
+  contentTransition?: ModalTransition | undefined
+  overlayTransition?: ModalTransition | undefined
+  contentClassName?: string | undefined
+  contentStyle?: CSSProperties | undefined
+  overlayClassName?: string | undefined
+  overlayStyle?: CSSProperties | undefined
   /** What to swipe with `showSwipeBanner`, in place of a bar at each side of the screen. */
   swipeBanner?: ReactNode
   /** A click outside the content while `clickToClose` is false. */
-  onClickOutside?: () => void
+  onClickOutside?: (() => void) | undefined
 }
 
 const ParentContext = createContext<Modal | undefined>(undefined)

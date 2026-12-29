@@ -1,4 +1,4 @@
-import type { AfterRender, LifecycleConfig, LifecycleHooks, ModalId, ModalInstance, ModalStatus, ModalToggle, StoppableEvent } from '@final-modal/core'
+import type { AfterRender, LifecycleConfig, ModalId, ModalInstance, ModalLifecycleHooks, ModalToggle, StoppableEvent } from '@final-modal/core'
 import type { RefObject } from 'react'
 import type { AppModalEntry, ModalContextValue } from './modals'
 import { createHookTransitions, createLifecycle } from '@final-modal/core'
@@ -8,22 +8,25 @@ import { EntryContext, ModalsContext } from './modals'
 
 /** What every modal component takes, also one of your own. */
 export interface ModalLifecycleProps {
-  /** Whether it is open. With it, only you open and close the modal: `onOpenChange` tells when the modal wants to. */
-  open?: boolean
+  /**
+   * Whether it is open. With it, only you open and close the modal: `onOpenChange` tells when the modal wants to.
+   * To refuse, stop `onBeforeOpen` or `onBeforeClose`: what waits for `close()` learns of that, and not of a request you ignore.
+   */
+  open?: boolean | undefined
   /** Open once mounted, when `open` is not given. */
-  defaultOpen?: boolean
+  defaultOpen?: boolean | undefined
   /** The modal opened or closed, or asks for it when `open` is given. */
-  onOpenChange?: (open: boolean) => void
+  onOpenChange?: ((open: boolean) => void) | undefined
   /** For `useModals()` to open and close it from elsewhere. */
-  modalId?: ModalId
+  modalId?: ModalId | undefined
   /** Before it opens. `event.stop()` keeps it closed. */
-  onBeforeOpen?: (event: StoppableEvent) => void
+  onBeforeOpen?: ((event: StoppableEvent) => void) | undefined
   /** Its enter transition has ended. */
-  onOpened?: () => void
+  onOpened?: (() => void) | undefined
   /** Before it closes. `event.stop()` keeps it open. */
-  onBeforeClose?: (event: StoppableEvent) => void
+  onBeforeClose?: ((event: StoppableEvent) => void) | undefined
   /** Its leave transition has ended. */
-  onClosed?: () => void
+  onClosed?: (() => void) | undefined
 }
 
 interface Rendered {
@@ -94,9 +97,6 @@ export interface UseModalLifecycleReturn extends ModalContextValue {
 /**
  * Gives a modal of your own the props, events and promises of `FinalModal`, so that `useModal()` and `useModals()` open it too.
  * The hooks run once the new state has rendered. A promise they return holds `onOpened` and `onClosed` back until it settles.
- */
-export function useModalLifecycle(props: ModalLifecycleProps, hooks: LifecycleHooks): UseModalLifecycleReturn {
-  const entry = useEntry(props)
  *
  * Focus, Esc, the scroll of the page and its place among other modals stay up to you: a native `<dialog>` brings most of that.
  * @example
@@ -114,6 +114,9 @@ export function useModalLifecycle(props: ModalLifecycleProps, hooks: LifecycleHo
  *   )
  * }
  * ```
+ */
+export function useModalLifecycle(props: ModalLifecycleProps, hooks: ModalLifecycleHooks): UseModalLifecycleReturn {
+  const entry = useEntry(props)
   const latest = useLatest({ props, entry, hooks })
   const afterRender = useAfterRender()
   const modals = useContext(ModalsContext)

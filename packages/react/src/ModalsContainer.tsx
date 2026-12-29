@@ -5,7 +5,7 @@ import { Component, Suspense, useContext, useState } from 'react'
 import { isServer, useIsomorphicLayoutEffect, useSource } from './hooks'
 import { EntryContext, ModalsContext } from './modals'
 
-/** Renders the modals that `useModal()` and `createModal()` open. Of several, the first one does. */
+/** Renders the modals that `useModal()` and `createModal()` open: put one at the root of the app. Of several, the first one does. */
 export function ModalsContainer() {
   const modals = useContext(ModalsContext)
   const { entries, container } = useSource(modals)
@@ -57,7 +57,10 @@ class EntryBoundary extends Component<{ entry: AppModalEntry, children: ReactNod
   }
 }
 
-/** Keeps the modals opened below it apart from those of the rest of the app, and renders them where they get the context around it. */
+/**
+ * Keeps the modals opened below it apart from those of the rest of the app, and renders them where they get the context around it.
+ * A modal of `createModal()` belongs to the page: only a `ModalsContainer` outside of every provider renders it.
+ */
 export function ModalsProvider({ children }: { children?: ReactNode }) {
   const [modals] = useState<AppModals>(() => createModals({ server: isServer }))
   return (

@@ -17,7 +17,7 @@ type PropsOption<Props> = NoProps extends Props ? { props?: Props } : { props: P
 type Arguments<C extends ModalComponent, Options> = NoProps extends ModalComponentProps<C> ? [options?: Options] : [options: Options]
 
 export type CreateModalOptions<C extends ModalComponent = typeof FinalModal> = PropsOption<ModalComponentProps<C>> & {
-  /** What to render: `FinalModal`, or a component that renders one or uses `useModalLifecycle()`. */
+  /** What to render: `FinalModal`, or a component that renders one modal, others only inside that one, or uses `useModalLifecycle()`. */
   component?: C
   /** Keep it mounted after it has closed, and after the component that called `useModal()` is gone. Call `destroy()` when it is no longer needed. */
   keepMounted?: boolean
@@ -35,10 +35,20 @@ export interface CreateModalReturn<C extends ModalComponent = typeof FinalModal>
   close: () => Promise<ModalCloseResult>
   /** Takes it away at once, without its transition and its events. It can be opened again. */
   destroy: () => void
+  /** Where it is right now. Nothing renders again when it changes: that takes `useModal()`. */
   readonly status: ModalStatus
 }
 
-export type UseModalReturn<C extends ModalComponent = typeof FinalModal> = CreateModalReturn<C>
+/**
+ * The functions stay the same, and the object is a new one whenever `status` changes. In an effect, use a function of it:
+ * ```tsx
+ * const { open } = useModal({ component: ErrorAlert })
+ * useEffect(() => { if (error) open({ error }) }, [error, open])
+ * ```
+ */
+export interface UseModalReturn<C extends ModalComponent = typeof FinalModal> extends Omit<CreateModalReturn<C>, 'status'> {
+  readonly status: ModalStatus
+}
 
 interface LooseOptions {
   component?: ModalComponent
@@ -90,7 +100,7 @@ export function useModal<C extends ModalComponent = typeof FinalModal>(...[optio
   return useMemo(() => ({ ...methods, status }), [methods, status])
 }
 
-/** Creates a modal to open from code outside of a component, such as in a module that several components import. A `ModalsContainer` has to be mounted. */
+/** Creates a modal to open from code outside of a component, such as in a module that several components import. It takes a `ModalsContainer` outside of every `ModalsProvider` to render it. */
 export function createModal<C extends ModalComponent = typeof FinalModal>(...[options]: Arguments<C, CreateModalOptions<C>>): CreateModalReturn<C> {
   const { handle, methods } = create(pageModals, options ?? {})
   return {
