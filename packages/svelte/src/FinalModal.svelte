@@ -169,6 +169,9 @@
 
   function element(name: keyof ModalElements) {
     return (node: HTMLElement) => {
+      /** A Content Security Policy can forbid the styles in the HTML of a server, but not those that a script sets. */
+      if (!untrack(() => taken))
+        node.style.cssText = node.getAttribute('style') ?? ''
       modal.setElement(name, node)
       return () => modal.setElement(name, undefined)
     }
