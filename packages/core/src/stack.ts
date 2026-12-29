@@ -45,6 +45,14 @@ export function removeFromStack(stack: ModalStack, entry: StackEntry) {
   changed(stack)
 }
 
+/** A listener on window does not see into a closed shadow root: in there the key went to what has the focus. */
+function isPressedIn(root: Element | undefined, path: EventTarget[]) {
+  if (!root || path.includes(root))
+    return !!root
+  const tree = root.getRootNode()
+  return tree instanceof ShadowRoot && path.includes(tree.host) && contains(root, tree.activeElement)
+}
+
 /** The modal a key belongs to: the topmost one it was pressed in, unless one above it holds the focus. */
 export function findPressed(stack: ModalStack, event: Event): StackEntry | undefined {
   const path = event.composedPath()
@@ -53,7 +61,7 @@ export function findPressed(stack: ModalStack, event: Event): StackEntry | undef
   if (event.target === document.body && entries[0]?.trapsFocus())
     return entries[0]
   return entries.find((entry, index) =>
-    path.includes(entry.element()!) && !entries.slice(0, index).some(above => above.trapsFocus() || above.covers()))
+    isPressedIn(entry.element(), path) && !entries.slice(0, index).some(above => above.trapsFocus() || above.covers()))
 }
 
 /** The root of the modal an element is in. */

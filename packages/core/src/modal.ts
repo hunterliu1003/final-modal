@@ -221,6 +221,10 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     if (suspended || startedRun === run || !lifecycle.get().open)
       return
     startedRun = run
+    /** The keys pressed in the document of an iframe do not leave it. */
+    const { defaultView } = elements.root?.ownerDocument ?? document
+    if (defaultView && defaultView !== window)
+      listenToKeys(defaultView)
     holdScroll()
     focus.setCovered(isCovered())
     focus.focus()
@@ -345,10 +349,10 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   }
 
   /** On window: React, Solid and Svelte call a handler of the content later than a listener on the modal, and it has to come first to keep Esc for itself. */
-  function listenToKeys() {
+  function listenToKeys(target: Window = window) {
     keys ??= new AbortController()
-    window.addEventListener('keydown', onKeydownCapture, { capture: true, signal: keys.signal })
-    window.addEventListener('keydown', onKeydown, { signal: keys.signal })
+    target.addEventListener('keydown', onKeydownCapture, { capture: true, signal: keys.signal })
+    target.addEventListener('keydown', onKeydown, { signal: keys.signal })
   }
 
   function takesEsc(e: KeyboardEvent) {
