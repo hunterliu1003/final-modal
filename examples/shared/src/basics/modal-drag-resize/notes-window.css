@@ -24,7 +24,8 @@
   max-height: 100dvh;
   overflow: hidden;
   resize: both;
-  border-radius: .75rem;
+  /** Small where the grip is, or the grip would stick out. */
+  border-radius: .75rem .75rem .25rem;
   background: var(--surface);
   box-shadow: var(--shadow);
   /** Never out of the screen. */
