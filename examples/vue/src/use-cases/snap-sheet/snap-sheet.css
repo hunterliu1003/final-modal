@@ -1,3 +1,6 @@
+/** The browser leaves a finger that goes up or down to the sheet. What scrolls sideways in the list needs this, too. */
+.sheet__panel, .sheet__list { touch-action: pan-x pinch-zoom; }
+
 .sheet__panel {
   position: absolute;
   inset: auto 0 0;
