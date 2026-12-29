@@ -145,9 +145,15 @@
   setParent(modal)
 
   const mounted = $derived(view.mounted)
+  const visible = $derived(current.visible)
   const coveringDialog = $derived(current.coveringDialog)
-  /** Once each time it is mounted: something else that matches later would take the modal along. Before Svelte 5.52, a server computes it too. */
-  const target = $derived(BROWSER && mounted && appendTo !== false ? targetOf(appendTo) : undefined)
+  /** Once each time it is mounted: something else that matches later would take the modal along. */
+  let target = $derived(findTarget())
+  /** The page can have replaced it while a modal that stays mounted was closed. */
+  $effect.pre(() => {
+    if (visible && untrack(() => target?.isConnected === false))
+      target = findTarget()
+  })
 
   /** Spread, they run before anything in the modal does, which so finds itself where it stays. */
   const placement = {
@@ -162,12 +168,15 @@
     },
   }
 
-  function targetOf(to: string | Element | DocumentFragment | null | undefined) {
-    if (typeof to !== 'string')
-      return to ?? document.body
-    const found = document.querySelector(to)
+  function findTarget() {
+    /** Before Svelte 5.52, a server asks as well. */
+    if (!BROWSER || !mounted || appendTo === false)
+      return
+    if (typeof appendTo !== 'string')
+      return appendTo ?? document.body
+    const found = document.querySelector(appendTo)
     if (!found)
-      console.warn(`[Final Modal] Nothing matches appendTo="${to}": the modal is in the body instead.`)
+      console.warn(`[Final Modal] Nothing matches appendTo="${appendTo}": the modal is in the body instead.`)
     return found ?? document.body
   }
 
