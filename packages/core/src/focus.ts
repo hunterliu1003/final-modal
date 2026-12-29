@@ -1,6 +1,7 @@
 import type { FocusTrap } from 'focus-trap'
 import type { ModalStack, Opener, StackEntry } from './page'
 import type { FocusTrapOptions } from './types'
+import type { AfterRender } from './utils'
 import { createFocusTrap } from 'focus-trap'
 import { closest, contains, getActiveElement, targetOf } from './dom'
 import { getPage } from './page'
@@ -115,7 +116,7 @@ function treeOf(root: HTMLElement) {
   return (tree instanceof ShadowRoot && tree.mode === 'closed' ? tree : root.ownerDocument) as Document
 }
 
-export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTrapOptions | undefined) {
+export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTrapOptions | undefined, afterRender: AfterRender) {
   let trap: FocusTrap | undefined
   let trapped: HTMLElement | undefined
   /** What had the focus in this modal when another one opened on top. */
@@ -180,8 +181,6 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   return {
     /** Called before the modal renders: content that focuses itself would pass for what opened it. */
     rememberOpener() {
-      if (focusTrap() === false)
-        return
       /** Opened again while it was closing, the focus can still be inside: it keeps where it opened from before. */
       const root = entry.element()
       const next = findOpener(root)
@@ -191,9 +190,11 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     },
     focus() {
       const root = entry.element()
-      if (!root || focusTrap() === false)
+      if (!root)
         return
       rememberFor(root)
+      if (focusTrap() === false)
+        return
       waiting = true
       /** After the timer in which a modal that closed in the same moment gives the focus back: focus-trap 8 drops that once the next trap has started. */
       requestAnimationFrame(() => setTimeout(activate))
@@ -217,6 +218,19 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
         if (page.returning === opener)
           page.returning = undefined
       })
+    },
+    /** Starts and ends with the option while the modal is open. */
+    sync() {
+      if (focusTrap() === false) {
+        waiting = false
+        trap?.deactivate({ returnFocus: false })
+        trap = undefined
+      }
+      else if (!trap && !waiting) {
+        waiting = true
+        /** The content can take the focus from then on. */
+        afterRender(activate)
+      }
     },
     /** An app that moves the focus once the modal has closed would lose it again to what opened the modal. */
     afterReturn(callback: () => void) {
