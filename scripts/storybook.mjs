@@ -1,8 +1,9 @@
 import { spawn } from 'node:child_process'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import process from 'node:process'
 import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
 
 /** The first one shows the stories of the others as well. */
 const platforms = [
@@ -60,4 +61,37 @@ async function build() {
   await writeFile(`${folder}dist/index.html`, `<!doctype html><meta http-equiv="refresh" content="0; url=${host.name}/">\n`)
 }
 
-await { dev, build }[command]()
+/** Opens every story of the builds. One fails when it logs an error or does not show its modal. */
+async function test() {
+  const browser = await chromium.launch()
+
+  for (const { name: platform, title: platformTitle } of [host, ...others]) {
+    const built = `${folder}dist/${platform}`
+    const { entries } = JSON.parse(await readFile(`${built}/index.json`, 'utf8'))
+    const context = await browser.newContext()
+    await context.route('http://localhost/**', route => route.fulfill({ path: built + new URL(route.request().url()).pathname }))
+
+    for (const { id, title, name } of Object.values(entries)) {
+      const problems = new Set()
+      const page = await context.newPage()
+      page.on('pageerror', error => problems.add(error.stack))
+      /** Vue only warns of what the others log as an error. */
+      page.on('console', message => (message.type() === 'error' || message.text().startsWith('[Vue warn]')) && problems.add(message.text()))
+
+      await page.goto(`http://localhost/iframe.html?id=${id}&viewMode=story`)
+      const heading = page.getByRole('dialog').getByRole('heading')
+      await heading.click({ trial: true, timeout: 10_000 }).catch(error => problems.add(`Its modal does not show. ${error.message}`))
+      /** Playwright scrolls to what it clicks. */
+      if (await page.evaluate(() => scrollY))
+        problems.add('Its modal is not in the window.')
+      await page.close()
+
+      console.log([`${problems.size ? '✗' : '✓'} ${platformTitle}: ${title}/${name}`, ...problems].join('\n'))
+      if (problems.size)
+        process.exitCode = 1
+    }
+  }
+  await browser.close()
+}
+
+await { dev, build, test }[command]()

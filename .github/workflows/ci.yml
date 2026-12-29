@@ -19,7 +19,7 @@ jobs:
         run: node --test scripts/release-policy.test.mjs
 
       - name: Typecheck
-        run: pnpm --filter "./packages/*" --filter e2e run typecheck
+        run: pnpm --filter "./packages/*" --filter e2e --filter "./storybook/*" run typecheck
 
       - name: Unit tests
         run: pnpm --filter "./packages/*" run test:unit
@@ -48,6 +48,26 @@ jobs:
         with:
           name: behavior-${{ matrix.platform }}
           path: e2e/test-results
+
+  # Every story opens in Chromium, without an error and with its modal
+  storybook:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [vue, react]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+
+      - name: Install the browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build the Storybook
+        run: pnpm build:storybook ${{ matrix.platform }}
+
+      - name: Open every story
+        run: pnpm test:storybook ${{ matrix.platform }}
 
   components:
     runs-on: ubuntu-latest
