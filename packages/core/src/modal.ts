@@ -103,6 +103,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     coveringDialog: undefined as HTMLDialogElement | undefined,
     swiping: false,
     swipeOffset: 0,
+    swipeProgress: 0,
     layers: { content: { shown: false, classes: '' }, overlay: { shown: false, classes: '' } } as ModalState['layers'],
   })
 
@@ -132,7 +133,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       afterRender(() => {
         /** Swiped away, but it stays. */
         if (lifecycle.get().open)
-          swipe.reset()
+          swipe.goBack()
       })
     },
   })
@@ -158,7 +159,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
 
   function enter(finished: () => void) {
     done = finished
-    swipe.reset()
+    swipe.goBack()
     if (!server) {
       focus.rememberOpener()
       listenToKeys()
@@ -170,6 +171,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
 
   function leave(finished: () => void) {
     done = finished
+    swipe.letGo()
     leaveStack(stack, entry)
     focus.blur()
     advance()
@@ -261,7 +263,6 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       runner?.jump('content', false)
       runner?.jump('overlay', false)
     }
-    swipe.stop()
     focus.blur()
     letGo()
     if (!server)
@@ -269,6 +270,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   }
 
   function letGo() {
+    swipe.reset()
     removeFromStack(stack, entry)
     keys?.abort()
     keys = undefined
@@ -398,14 +400,6 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     }
   }
 
-  function onSwipeStart(e: MouseEvent | TouchEvent) {
-    const { swipeToClose = 'none', showSwipeBanner } = options()
-    if ('button' in e && e.button !== 0)
-      return
-    if (swipeToClose !== 'none' && e.currentTarget === (showSwipeBanner ? elements.swipeBanner : elements.content))
-      swipe.onStart(e)
-  }
-
   /** The bar at the edge a swipe to close starts from would start the gesture of the browser as well. */
   function onBannerTouchstart(e: TouchEvent) {
     const { preventNavigationGestures, swipeToClose } = options()
@@ -419,14 +413,10 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       element.addEventListener('mousedown', onMousedown, { capture: true, signal })
       element.addEventListener('mouseup', onMouseup, { signal })
     },
-    content(element, signal) {
-      element.addEventListener('mousedown', onSwipeStart, { passive: true, signal })
-      element.addEventListener('touchstart', onSwipeStart, { passive: true, signal })
-    },
+    content: swipe.listen,
     overlay: noop,
     swipeBanner(element, signal) {
-      element.addEventListener('mousedown', onSwipeStart, { passive: true, signal })
-      element.addEventListener('touchstart', onSwipeStart, { passive: true, signal })
+      swipe.listen(element, signal)
       element.addEventListener('touchstart', onBannerTouchstart, { passive: false, signal })
     },
   }

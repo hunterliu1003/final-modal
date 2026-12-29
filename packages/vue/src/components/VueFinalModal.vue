@@ -2,7 +2,7 @@
 import type { ModalComponentEmits } from '../types/ModalComponent'
 import type { VueFinalModalEmits } from '../types/VueFinalModalEmits'
 import type { VfmInternal } from '~/plugin'
-import { createModal } from '@final-modal/core'
+import { createModal, getSwipeView } from '@final-modal/core'
 import { computed, getCurrentInstance, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, useAttrs, watch } from 'vue'
 import { VfmLayer } from '~/components/VfmLayer'
 import { afterRender, lifecycleEvents, useCoreState } from '~/composables/useCore'
@@ -76,17 +76,7 @@ const overlayTransition = computed(() => mergeTransition(props.overlayTransition
 const contentListeners = layerListeners(modal.report.content)
 const overlayListeners = layerListeners(modal.report.overlay)
 
-const bindSwipe = computed(() => {
-  if (props.swipeToClose === 'none')
-    return
-  const { swiping, swipeOffset, status } = state.value
-  const translate = props.swipeToClose === 'up' || props.swipeToClose === 'down' ? 'translateY' : 'translateX'
-  return {
-    /** Not while it opens or closes: its duration would count as the one of a transition. */
-    class: { 'vfm-bounce-back': !swiping && status === 'opened' },
-    style: { transform: `${translate}(${-swipeOffset}px)` },
-  }
-})
+const swipe = computed(() => getSwipeView(state.value, props.swipeToClose))
 
 const setRoot = (el: unknown) => modal.setElement('root', el as HTMLElement)
 const setContent = (el: unknown) => modal.setElement('content', el as HTMLElement)
@@ -138,7 +128,7 @@ export default {
       v-visible="displayDirective !== 'visible' || visible"
       class="vfm vfm--fixed vfm--inset"
       :class="{ 'vfm--prevent-none': background === 'interactive' || state.leaving }"
-      :style="{ zIndex }"
+      :style="{ zIndex, ...swipe.root }"
       role="dialog"
       :aria-modal="background === 'interactive' ? undefined : true"
     >
@@ -158,10 +148,9 @@ export default {
           :shown="state.open"
           :keep-layout="displayDirective === 'visible'"
           class="vfm__content vfm--outline-none"
-          :class="[contentClass, { 'vfm--prevent-auto': background === 'interactive' && !state.leaving }]"
-          :style="contentStyle"
+          :class="[contentClass, swipe.content.class, { 'vfm--prevent-auto': background === 'interactive' && !state.leaving }]"
+          :style="[contentStyle, swipe.content.style]"
           tabindex="0"
-          v-bind="bindSwipe"
         >
           <slot :close="closeFromSlot" />
 

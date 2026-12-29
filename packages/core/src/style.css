@@ -58,10 +58,6 @@
   .vfm-fade-leave-active {
     animation: vfm-fade-out .3s ease;
   }
-  .vfm-bounce-back {
-    transition-property: transform;
-    transition-duration: .3s;
-  }
 
   .vfm-slide-up-enter-active,
   .vfm-slide-up-leave-active,
