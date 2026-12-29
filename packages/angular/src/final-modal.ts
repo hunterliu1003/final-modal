@@ -9,6 +9,10 @@ import { FinalAttributes, ModalElement, toBoolean } from './modal-element'
 import { toState } from './modals'
 import { Slot } from './slot'
 
+/**
+ * Covers the page while it is open: it keeps the focus, locks the scroll, and closes by Esc or a click outside, each unless told
+ * otherwise. The markup and the styles are yours. Angular creates what is in `*finalModalContent` when it opens.
+ */
 @Component({
   selector: 'final-modal',
   imports: [FinalAttributes, NgTemplateOutlet],
