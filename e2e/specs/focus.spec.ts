@@ -129,6 +129,17 @@ test.describe('focus after a modal has closed', () => {
     }
   })
 
+  test('a field that got disabled meanwhile leaves the focus to the content of its modal', async ({ app, page }) => {
+    await app.goto()
+    await app.open('a')
+    await page.focus('#a-input')
+    await app.open('b')
+    await app.expectFocus('content of b')
+    await page.locator('#a-input').evaluate((input: HTMLInputElement) => input.disabled = true)
+    await page.keyboard.press('Escape')
+    await app.expectFocus('content of a')
+  })
+
   test('the focus goes back to where it was in the modal below, without a detour', async ({ app, page }) => {
     await app.goto({ a: { focusTrap: { initialFocus: '#a-open-b' } } })
     await app.open('a')

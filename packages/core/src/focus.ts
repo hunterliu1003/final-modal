@@ -74,7 +74,12 @@ function giveBack(element: HTMLElement | SVGElement, { preventScroll }: FocusTra
   if (!(element instanceof HTMLInputElement))
     return element
   element.focus({ preventScroll: !!preventScroll })
-  return false
+  /** One that got disabled does not take it: focus-trap looks for another one then. */
+  return isFocused(element) ? false : element
+}
+
+function isFocused(element: Element) {
+  return (element.getRootNode() as Document | ShadowRoot).activeElement === element
 }
 
 /** The page itself always is. */
