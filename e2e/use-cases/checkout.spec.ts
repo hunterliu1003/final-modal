@@ -7,8 +7,9 @@ const title = (page: Page, name: string) => panel(page, name).getByRole('heading
 
 /** Waits until a panel is in its place, and has the focus. */
 async function arrived(page: Page, name: string) {
-  await expect(title(page, name)).toBeInViewport({ ratio: 1, timeout: 10_000 })
+  await expect(title(page, name)).toBeVisible({ timeout: 10_000 })
   await settled(page)
+  await expect(title(page, name)).toBeInViewport({ ratio: 1 })
 }
 
 /** With €90.00 in it. */
