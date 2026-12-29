@@ -53,7 +53,7 @@ export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalP
     threshold,
     showSwipeBanner,
     preventNavigationGestures,
-    appendTo = 'body',
+    appendTo,
     keepMounted,
     contentTransition,
     overlayTransition,
@@ -169,6 +169,11 @@ export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalP
   return createPortal(root, state.coveringDialog ?? targetOf(appendTo))
 })
 
-function targetOf(appendTo: string | Element | DocumentFragment) {
-  return (typeof appendTo === 'string' ? document.querySelector(appendTo) : appendTo) ?? document.body
+function targetOf(appendTo: string | Element | DocumentFragment | null = null) {
+  if (typeof appendTo !== 'string')
+    return appendTo ?? document.body
+  const target = document.querySelector(appendTo)
+  if (!target)
+    console.warn(`[Final Modal] Nothing matches appendTo="${appendTo}": the modal is in the body instead.`)
+  return target ?? document.body
 }
