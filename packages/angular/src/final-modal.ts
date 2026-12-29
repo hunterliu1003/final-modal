@@ -24,6 +24,8 @@ import { Slot } from './slot'
         [style.display]="view().root.style.display"
         [style.visibility]="view().root.style.visibility"
         [style.z-index]="view().root.style.zIndex"
+        [style.--vfm-swipe-offset]="view().root.style['--vfm-swipe-offset']"
+        [style.--vfm-swipe-progress]="view().root.style['--vfm-swipe-progress']"
       >
         @if (!hideOverlay()) {
           <div
@@ -42,7 +44,7 @@ import { Slot } from './slot'
           [style.display]="view().content.style.display"
           [style.visibility]="view().content.style.visibility"
           [style.transform]="view().content.style.transform"
-          tabindex="0"
+          [attr.tabindex]="view().content.tabindex"
         >
           <ng-content />
           @for (content of lazyContents(); track content) {
