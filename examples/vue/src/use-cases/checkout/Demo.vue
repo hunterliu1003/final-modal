@@ -2,7 +2,7 @@
 import type { Product } from './bag'
 import type { Order } from './checkout'
 import { useModal } from '@final-modal/vue'
-import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { bag, countOf } from './bag'
 import BagPanel from './BagPanel.vue'
 import { items, money } from './checkout'
@@ -13,7 +13,7 @@ import SuccessPanel from './SuccessPanel.vue'
 import './demo.css'
 
 const lines = shallowRef(bag.get())
-onBeforeUnmount(bag.subscribe(() => lines.value = bag.get()))
+onMounted(() => onBeforeUnmount(bag.subscribe(() => lines.value = bag.get())))
 const count = computed(() => countOf(lines.value))
 
 const showBag = ref(false)
