@@ -49,6 +49,11 @@ export function moveInto(parent: ParentNode, node: Element) {
     focused.focus({ preventScroll: true })
 }
 
+/** Where an element is laid out: also in the slot it was given to, and out of a shadow root. */
+export function parentOf(element: Element): HTMLElement | undefined {
+  return (element.assignedSlot ?? element.parentElement ?? hostOf(element)) as HTMLElement | undefined
+}
+
 function hostOf(element: Element): Element | undefined {
   const root = element.getRootNode()
   return root instanceof ShadowRoot ? root.host : undefined
