@@ -204,11 +204,11 @@ export function createSwipe({ element, content, options, update, close }: {
   }
 
   return {
-    listen(element: HTMLElement, signal: AbortSignal) {
-      element.addEventListener('mousedown', onPress, { passive: true, signal })
-      element.addEventListener('touchstart', onPress, { passive: true, signal })
-      if (closing() !== 'none')
-        listenToTouches(element)
+    listen(target: HTMLElement, signal: AbortSignal) {
+      target.addEventListener('mousedown', onPress, { passive: true, signal })
+      target.addEventListener('touchstart', onPress, { passive: true, signal })
+      if (closing() !== 'none' && target === element())
+        listenToTouches(target)
     },
     goBack,
     letGo,
@@ -221,7 +221,7 @@ export function createSwipe({ element, content, options, update, close }: {
 
 /** The left button, or one finger: two zoom. */
 function isSingle(e: MouseEvent | TouchEvent) {
-  return 'touches' in e ? e.touches.length === 1 : e.button === 0
+  return 'touches' in e ? e.touches.length === 1 : e.button === 0 && !e.ctrlKey
 }
 
 /** A modal or dialog that is rendered inside the content is not part of it. */
