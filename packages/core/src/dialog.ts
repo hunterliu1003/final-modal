@@ -142,9 +142,9 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     }
   }
 
-  /** An open dialog is not modal any more then. */
+  /** It is still open then, but not modal. One that the browser has closed is not open either, before its `close` event comes. */
   function moved() {
-    if (showing && !(element?.open && (!isModal() || element.matches(':modal'))))
+    if (showing && element?.open && isModal() && !element.matches(':modal'))
       display()
   }
 
@@ -216,7 +216,11 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     },
     mount() {
       lifecycle.mount()
-      lifecycle.whenMounted(moved)
+      lifecycle.whenMounted(() => {
+        if (showing && !element?.open)
+          display()
+        moved()
+      })
     },
     whenMounted: lifecycle.whenMounted,
     suspend: lifecycle.suspend,
