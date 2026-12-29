@@ -20,16 +20,21 @@ export interface CommandGroup {
 
 const words = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 
+/** What the commands open, a group for each of them. */
+function inside(groups: CommandGroup[]): CommandGroup[] {
+  return groups.flatMap(group => group.commands).flatMap(({ label, children = [] }) => [
+    { label, commands: children.flatMap(group => group.commands) },
+    ...inside(children),
+  ])
+}
+
 /** The commands with a word that starts with each word of the query, also those inside other commands. */
 export function search(groups: CommandGroup[], query: string): CommandGroup[] {
   const wanted = words(query)
   if (!wanted.length)
     return groups
 
-  const inside = groups.flatMap(group => group.commands).flatMap(({ label, children = [] }) =>
-    children.map(group => ({ label, commands: group.commands.map(command => ({ ...command, hint: label })) })),
-  )
-  return [...groups, ...inside]
+  return [...groups, ...inside(groups)]
     .map(({ label, commands }) => ({
       label,
       commands: commands.filter((command) => {

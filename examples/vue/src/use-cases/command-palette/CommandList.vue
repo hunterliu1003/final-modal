@@ -116,7 +116,7 @@ onBeforeUnmount(() => stopAutoHeight())
   <div ref="results" class="palette__results" @mousedown.prevent>
     <div ref="content">
       <div :id="id" :key="path.length" ref="list" class="palette__list" role="listbox" aria-label="Commands" :data-direction="direction">
-        <div v-for="group in found" :key="group.label" role="group" :aria-label="group.label">
+        <div v-for="(group, index) in found" :key="index" role="group" :aria-label="group.label">
           <div class="palette__label" aria-hidden="true">
             {{ group.label }}
           </div>
