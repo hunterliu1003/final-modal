@@ -49,10 +49,16 @@ describe('planRelease', () => {
     })
   })
 
+  it('publishes a fix for an older minor under a dist-tag of its own, and leaves latest alone', () => {
+    const plan = planRelease({ name: 'vue-final-modal', version: '5.0.2', registry: { distTags: { latest: '5.1.0' }, versions: ['5.0.1', '5.1.0'] } })
+    assert.equal(plan.distTag, '5.0x')
+    assert.equal(plan.githubLatest, false)
+  })
+
   it('refuses to move a dist-tag back unless confirmed', () => {
-    const registry = { distTags: { latest: '0.4.0' }, versions: ['0.3.0', '0.4.0'] }
-    assert.throws(() => planRelease({ name: 'vue-use-template', version: '0.3.9', registry }), /back/)
-    assert.equal(planRelease({ name: 'vue-use-template', version: '0.3.9', confirm: '0.3.9', registry }).distTag, 'latest')
+    const registry = { distTags: { 'latest': '5.1.0', '5.0x': '5.0.3' }, versions: ['5.0.1', '5.0.3', '5.1.0'] }
+    assert.throws(() => planRelease({ name: 'vue-final-modal', version: '5.0.2', registry }), /back/)
+    assert.equal(planRelease({ name: 'vue-final-modal', version: '5.0.2', confirm: '5.0.2', registry }).distTag, '5.0x')
   })
 
   it('needs confirmation for the first stable release of a package', () => {

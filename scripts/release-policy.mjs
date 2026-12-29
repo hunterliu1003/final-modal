@@ -36,13 +36,16 @@ export function planRelease({ name, version, confirm, registry }) {
     throw new Error(`${name}@${version} is already published`)
 
   const prereleaseIds = semver.prerelease(version)
-  const distTag = prereleaseIds ? prereleaseIds[0] : 'latest'
+  const { latest } = registry.distTags
+  const distTag = prereleaseIds
+    ? prereleaseIds[0]
+    : latest && semver.lt(version, latest) ? `${semver.major(version)}.${semver.minor(version)}x` : 'latest'
   if (prereleaseIds && (typeof distTag !== 'string' || !/^[a-z]+$/.test(distTag) || distTag === 'latest'))
     throw new Error(`The prerelease id of ${version} must be a word such as beta or rc, other than latest`)
 
   const current = registry.distTags[distTag]
   const reasons = []
-  if (!prereleaseIds && (!current || semver.major(version) > semver.major(current)))
+  if (distTag === 'latest' && (!latest || semver.major(version) > semver.major(latest)))
     reasons.push(`it starts major ${semver.major(version)} on latest`)
   if (current && semver.lte(version, current))
     reasons.push(`it moves ${distTag} back from ${current}`)
@@ -56,7 +59,7 @@ export function planRelease({ name, version, confirm, registry }) {
     distTag,
     prerelease: Boolean(prereleaseIds),
     tag: `${pkg.tagPrefix}${version}`,
-    githubLatest: pkg.githubLatest && !prereleaseIds,
+    githubLatest: pkg.githubLatest && distTag === 'latest',
     title: pkg.title(version),
   }
 }
