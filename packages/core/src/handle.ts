@@ -117,17 +117,18 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
       if (!(attached instanceof Promise ? await attached : attached))
         return 'skipped-on-server'
 
-      store.set({ open: true })
-
       /** Nothing would ever report the modal as opened during a server render. */
       if (server) {
-        store.set({ status: 'opened' })
+        store.set({ open: true, status: 'opened' })
         return 'opened'
       }
 
       warnUnlessRendered()
       settleOpen('toggled-again')
-      return joinOpen()
+      /** The modal may stop it, and report that, as soon as it hears of it. */
+      const opened = joinOpen()
+      store.set({ open: true })
+      return opened
     },
 
     close() {
@@ -143,13 +144,20 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
       if (closeOnceOpened)
         return joinClose()
 
+      /** Started open and not rendered yet: no modal will report that it closed. */
+      if (!opening && store.get().status === 'closed') {
+        store.set({ open: false })
+        drop()
+        return Promise.resolve('closed')
+      }
+
+      settleClose('toggled-again')
+      const closed = joinClose()
       if (opening)
         closeOnceOpened = true
       else
         store.set({ open: false })
-
-      settleClose('toggled-again')
-      return joinClose()
+      return closed
     },
 
     destroy() {
