@@ -2,7 +2,7 @@ import type { DeactivateOptions, FocusTrap } from 'focus-trap'
 import type { ModalStack, Opener, StackEntry } from './page'
 import type { FocusTrapOptions } from './types'
 import { createFocusTrap } from 'focus-trap'
-import { closest, contains, getActiveElement, targetOf, treeOf } from './dom'
+import { closest, contains, getActiveElement, hasPage, targetOf, treeOf } from './dom'
 import { getPage } from './page'
 import { findContaining } from './stack'
 
@@ -113,7 +113,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   /** The trap that starts last has the keyboard, so the one of a covered modal waits. */
   function activate() {
     const root = entry.element()
-    if (!waiting || covered || !root)
+    if (!waiting || covered || !root || !hasPage())
       return
     waiting = false
     rememberFor(root)
@@ -143,7 +143,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       ...others,
       /** Also asked when the modal above has closed: the focus stays in this one then, or comes back to where it was. */
       initialFocus() {
-        if (covered)
+        if (covered || !hasPage())
           return false
         const last = left
         left = null

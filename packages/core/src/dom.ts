@@ -1,3 +1,8 @@
+/** Not when a timer comes after the end of a unit test, which takes the page away but not the timers. */
+export function hasPage() {
+  return typeof document !== 'undefined'
+}
+
 /** The element an event really happened on: outside a shadow root, `event.target` is the element that holds it. */
 export function targetOf(event: Event): EventTarget | null {
   return event.composedPath()[0] ?? event.target
