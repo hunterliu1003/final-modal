@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, test, visit } from './support'
+import { expect, expectAccessible, test, visit, visitInFrame } from './support'
 
 const palette = (page: Page) => page.getByRole('dialog', { name: 'Command palette' })
 const active = (page: Page) => palette(page).getByRole('option', { selected: true })
@@ -58,6 +58,18 @@ test('finds a work by its artist, a command by the start of its words, and one i
   await expect(palette(page)).toContainText('Nothing matches “nothing like it”')
   await page.keyboard.press('Enter')
   await expect(palette(page)).toBeVisible()
+})
+
+test('goes to the work that it has chosen, and leaves the page around its frame where it is', async ({ page }) => {
+  const frame = await visitInFrame(page, '?example=command-palette')
+  await frame.getByRole('button', { name: /^Cypresses/ }).click()
+  await frame.getByRole('button', { name: 'Search the collection' }).click()
+  await frame.getByRole('combobox').fill('young')
+  await page.keyboard.press('Enter')
+  const work = frame.getByRole('button', { name: /^Young Woman/ })
+  await expect(work).toBeFocused()
+  await expect(work).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => scrollY)).toBe(0)
 })
 
 test('works by touch', { tag: '@phone' }, async ({ page }) => {

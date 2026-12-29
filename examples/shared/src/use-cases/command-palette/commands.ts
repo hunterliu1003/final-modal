@@ -9,6 +9,8 @@ export interface Command {
   keywords?: string
   /** It opens these, rather than being run. */
   children?: CommandGroup[]
+  /** The id of what it leads to on the page: that gets the focus, and not what had it before. */
+  goesTo?: string
 }
 
 export interface CommandGroup {

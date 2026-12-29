@@ -10,6 +10,20 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{ run: [command: Command] }>()
+
+let goesTo: string | undefined
+
+function run(command: Command) {
+  goesTo = command.goesTo
+  emit('run', command)
+}
+
+/** Only what a command goes to is brought into view: when the focus comes back, the page stays where it is. */
+function setReturnFocus(previous: HTMLElement | SVGElement) {
+  const goal = document.getElementById(goesTo ?? '')
+  goal?.scrollIntoView({ block: 'nearest' })
+  return goal ?? previous
+}
 </script>
 
 <template>
@@ -19,8 +33,9 @@ const emit = defineEmits<{ run: [command: Command] }>()
     overlay-class="palette__overlay"
     content-class="palette__content"
     content-transition="palette"
+    :focus-trap="{ preventScroll: true, setReturnFocus }"
     aria-label="Command palette"
   >
-    <CommandList :groups :placeholder @run="emit('run', $event); close()" />
+    <CommandList :groups :placeholder @run="run($event); close()" />
   </VueFinalModal>
 </template>

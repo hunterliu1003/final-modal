@@ -27,7 +27,6 @@ function run({ id }: Command) {
   const [action, value] = id.split(':')
   if (action === 'select') {
     selected.value = value
-    document.getElementById(value!)?.scrollIntoView({ block: 'center' })
     message.value = `Selected ${title.value}`
   }
   else if (action === 'sort') {
@@ -74,8 +73,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <span class="muted">{{ works.length }} works, by {{ sortings[sorting].toLowerCase() }}</span>
       </div>
       <ul class="collection__works">
-        <li v-for="work in sortWorks(works, sorting)" :id="work.slug" :key="work.slug">
-          <button type="button" class="collection__work" :aria-pressed="work.slug === selected" @click="selected = work.slug">
+        <li v-for="work in sortWorks(works, sorting)" :key="work.slug">
+          <button :id="work.slug" type="button" class="collection__work" :aria-pressed="work.slug === selected" @click="selected = work.slug">
             <img :src="artImage(work.slug)" alt="" :style="{ background: work.color }">
             <span class="work-title">{{ work.title }}</span>
             <span>{{ work.artist }}</span>

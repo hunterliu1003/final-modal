@@ -34,6 +34,7 @@ export function commandsFor(selected: string | undefined): CommandGroup[] {
         hint: artist,
         image: artImage(slug),
         keywords: artist,
+        goesTo: slug,
       })),
     },
     {
