@@ -23,6 +23,21 @@ test.describe('where a modal is rendered', () => {
     expect(await app.root('a').boundingBox()).toEqual(around)
   })
 
+  test('moved while it is open by another appendTo, it keeps the keyboard', async ({ app, page }) => {
+    await app.goto()
+    await app.open('a')
+    await app.expectFocus('content of a')
+    await app.setProps('a', { appendTo: '#scroller' })
+    await expect(page.locator('#scroller > #a')).toBeVisible()
+    await page.focus('#page-input')
+    await expect.poll(() => page.evaluate(() => !!document.activeElement!.closest('#a'))).toBe(true)
+    await page.focus('#a .vfm__content')
+    for (const where of ['a-open-b', 'a-input', 'a-close', 'content of a']) {
+      await page.keyboard.press('Tab')
+      await app.expectFocus(where)
+    }
+  })
+
   test('the one that opened last is on top, wherever it is declared', async ({ app, page }) => {
     await app.goto()
     await app.open('b')
