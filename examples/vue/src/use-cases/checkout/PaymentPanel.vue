@@ -2,6 +2,7 @@
 import type { BagLine } from './bag'
 import type { Address, Card, Order, Payment, Shipping } from './checkout'
 import { computed, nextTick, reactive, ref, useId, useTemplateRef } from 'vue'
+import { showField } from '../../lib/show-field'
 import { subtotalOf } from './bag'
 import { arrival, money } from './checkout'
 import Panel from './Panel.vue'
@@ -56,7 +57,7 @@ async function pay() {
 
 <template>
   <Panel title="Payment" :busy="paying" :status="paying ? 'Paying. One moment, please.' : ''">
-    <form :id class="payment" :tabindex="paying ? 0 : -1" @submit.prevent="pay">
+    <form :id class="payment" :tabindex="paying ? 0 : -1" @submit.prevent="pay" @focusin="showField">
       <fieldset :disabled="paying">
         <legend>Send to</legend>
         <div class="payment__fields">

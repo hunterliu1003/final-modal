@@ -2,6 +2,7 @@
 import { VueFinalModal } from '@final-modal/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { autoHeight } from '../../lib/auto-height'
+import { showField } from '../../lib/show-field'
 import { followKeyboard } from './keyboard'
 import './steps-dialog.css'
 
@@ -67,7 +68,7 @@ onBeforeUnmount(() => mounted.abort())
     :focus-trap="{ initialFocus: heading }"
     :aria-label="title"
   >
-    <form novalidate @submit.prevent="ended ? close() : goOn()">
+    <form novalidate @submit.prevent="ended ? close() : goOn()" @focusin="showField">
       <div class="steps__bar">
         <button v-if="step && !ended" type="button" class="icon-button steps__back" aria-label="Back" @click="step--">
           <i class="icon icon--chevron-left" />

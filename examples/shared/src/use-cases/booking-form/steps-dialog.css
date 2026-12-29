@@ -117,6 +117,12 @@
   & .button { margin-left: auto; }
 }
 
+/** Where the page is zoomed in a lot, the bar and the foot would leave no room for what is between them. */
+@media (max-height: 20rem) {
+  .steps__content { scroll-padding: 0; }
+  .steps__bar, .steps__foot { position: relative; }
+}
+
 .steps-overlay-enter-active, .steps-overlay-leave-active { transition: opacity .22s; }
 .steps-overlay-enter-from, .steps-overlay-leave-to { opacity: 0; }
 
