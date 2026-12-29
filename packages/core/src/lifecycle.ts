@@ -266,6 +266,9 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     const next = !!owned
     if (waitsForMount(next) || next === store.get().open)
       return
+    /** Destroyed, its handle takes the modal away without asking it, also when the props change before the framework gets to that. */
+    if (!next && handle()?.get().status === 'closed')
+      return
     if (next !== asked && stopped(next))
       return
     asked = undefined

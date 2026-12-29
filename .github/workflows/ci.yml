@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [vue, react, solid]
+        platform: [vue, react, svelte, solid, web]
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup

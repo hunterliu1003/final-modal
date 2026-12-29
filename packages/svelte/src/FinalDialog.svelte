@@ -1,0 +1,82 @@
+<script module lang='ts'>
+  import type { DialogOptions } from '@final-modal/core'
+  import type { HTMLDialogAttributes } from 'svelte/elements'
+  import type { ModalLifecycleProps } from './lifecycle.svelte.js'
+  import type { ModalChildren } from './modals.js'
+
+  export interface FinalDialogProps extends ModalLifecycleProps, DialogOptions, Omit<HTMLDialogAttributes, 'open' | 'children'> {
+    children?: ModalChildren | undefined
+  }
+</script>
+
+<!--
+@component
+A native `<dialog>`, without any style of its own. Unlike `FinalModal`, its content is mounted while it is closed, and it
+leaves the scroll of the page alone unless told otherwise. The browser gives the focus to the first control inside, or to
+the one with an `autofocus` attribute.
+-->
+<script lang='ts'>
+  import { createDialog } from '@final-modal/core'
+  import { untrack } from 'svelte'
+  import { connect, entryFor, lifecycleConfig } from './lifecycle.svelte.js'
+  import { provideModal, readable, setParent } from './modals.js'
+
+  let {
+    open = $bindable(),
+    onOpenChange,
+    modalId,
+    onBeforeOpen,
+    onOpened,
+    onBeforeClose,
+    onClosed,
+    modal,
+    lockScroll,
+    oncancel,
+    onclose,
+    children,
+    ...attributes
+  }: FinalDialogProps = $props()
+
+  const latest = () => ({
+    open,
+    onOpenChange(next: boolean) {
+      open = next
+      onOpenChange?.(next)
+    },
+    modalId,
+    onBeforeOpen,
+    onOpened,
+    onBeforeClose,
+    onClosed,
+    modal,
+    lockScroll,
+  })
+
+  const dialog = createDialog({
+    ...lifecycleConfig(latest, entryFor(untrack(() => open))),
+    options: () => untrack(latest),
+  })
+  const read = readable(dialog)
+  connect(latest, dialog)
+
+  const context = {
+    close: () => void dialog.toggle(false),
+    get status() {
+      return read().status
+    },
+  }
+  provideModal(context)
+  setParent(dialog)
+</script>
+
+<dialog
+  {...attributes}
+  oncancel={(event) => {
+    oncancel?.(event)
+    dialog.onCancel(event)
+  }}
+  onclose={event => dialog.onClose(() => onclose?.(event))}
+  {@attach dialog.setElement}
+>
+  {@render children?.(context)}
+</dialog>

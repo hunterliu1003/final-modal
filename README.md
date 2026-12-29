@@ -39,7 +39,11 @@ vue-final-modal is growing into a family of packages, one per framework. The `@f
 | Package | Description |
 | --- | --- |
 | [@final-modal/vue](./packages/vue) | The modals for Vue 3 and Nuxt |
-| [@final-modal/react](./packages/react) | The modals for React |
+| [@final-modal/react](./packages/react) | The modals for React and Preact |
+| [@final-modal/svelte](./packages/svelte) | The modals for Svelte 5 |
+| [@final-modal/solid](./packages/solid) | The modals for Solid 2 |
+| [@final-modal/angular](./packages/angular) | The modals for Angular |
+| [@final-modal/web](./packages/web) | The modals as custom elements, for any framework or none |
 | [@final-modal/core](./packages/core) | What they have in common, without a framework |
 | [@final-modal/scroll-lock](./packages/scroll-lock) | The scroll lock behind `lockScroll` |
 | [vue-final-modal](./packages/vue-final-modal) | Passes everything on to `@final-modal/vue` |
@@ -77,7 +81,7 @@ pnpm --filter @final-modal/vue dev
 # Run docs: http://localhost:3000/
 pnpm dev:docs
 
-# Run the behavior tests of a platform (vue or react)
+# Run the behavior tests of a platform (vue, react, svelte, solid, angular or web)
 PLATFORM=vue pnpm --filter e2e run test
 ```
 
