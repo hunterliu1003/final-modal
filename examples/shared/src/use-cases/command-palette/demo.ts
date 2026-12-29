@@ -7,6 +7,8 @@ export const sortings = { title: 'Title', artist: 'Artist', date: 'Date' }
 export type Sorting = keyof typeof sortings
 export type Theme = 'light' | 'dark' | 'system'
 
+export const shortcut = navigator.userAgent.includes('Mac') ? '⌘K' : 'Ctrl K'
+
 /** The id of a command names what it does, and to what: `sort:artist`. */
 const command = (id: string, label: string, icon: string, more?: Partial<Command>): Command => ({ id, label, icon, ...more })
 

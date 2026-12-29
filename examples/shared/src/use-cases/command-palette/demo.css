@@ -109,5 +109,9 @@
 @keyframes collection-message { from { opacity: 0; translate: 0 1rem; } }
 
 @media (max-width: 40rem) {
-  .collection__name, .collection__search .kbd { display: none; }
+  .collection__name { display: none; }
+}
+
+@media (max-width: 40rem), (hover: none) {
+  .collection__search .kbd { display: none; }
 }

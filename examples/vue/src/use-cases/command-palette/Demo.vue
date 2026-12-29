@@ -5,7 +5,7 @@ import { useModal } from '@final-modal/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { artImage, artworks } from '../../art'
 import CommandPalette from './CommandPalette.vue'
-import { commandsFor, sortings, sortWorks } from './demo'
+import { commandsFor, shortcut, sortings, sortWorks } from './demo'
 import './demo.css'
 
 const works = ref(artworks)
@@ -57,7 +57,7 @@ function say(text: string) {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
+  if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey) {
     event.preventDefault()
     palette.open()
   }
@@ -77,7 +77,7 @@ onBeforeUnmount(() => {
       <button type="button" class="collection__search" @click="palette.open()">
         <i class="icon icon--search" />
         <span>Search the collection</span>
-        <kbd class="kbd">⌘K</kbd>
+        <kbd class="kbd">{{ shortcut }}</kbd>
       </button>
     </header>
 
