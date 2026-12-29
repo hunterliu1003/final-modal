@@ -116,6 +116,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     overlay: () => options().hideOverlay ? 'none' : options().overlayBehavior ?? 'auto',
     trapsFocus: () => options().focusTrap !== false,
     covers: () => options().background !== 'interactive',
+    awaitsFocus: () => !focus.hasStarted(),
     setIndex: index => store.set({ index }),
     setOverlayVisible,
     dialogsChanged,

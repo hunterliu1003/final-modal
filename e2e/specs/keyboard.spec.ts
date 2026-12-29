@@ -154,11 +154,11 @@ test.describe('Esc', () => {
     await app.expectEvent('b', 'closed')
   })
 
-  test('Esc right after a modal opened does not close the one below', async ({ app, page }) => {
+  test('Esc right after a modal opened closes that one, and not the one below that still has the focus', async ({ app, page }) => {
     await app.goto()
     await app.openByClick('a')
     await page.evaluate(() => new Promise<void>((resolve) => {
-      /** As soon as it has rendered: the focus only moves in a frame later, no real key is that quick. */
+      /** As soon as it has rendered: the focus only moves in a frame later. Keys wait while a page is busy. */
       new MutationObserver((_, observer) => {
         if (!document.getElementById('b'))
           return
@@ -168,7 +168,7 @@ test.describe('Esc', () => {
       }).observe(document.body, { childList: true })
       fixture.open('b')
     }))
-    await app.expectEvent('b', 'opened')
+    await app.expectEvent('b', 'closed')
     await app.expectEvent('a', 'opened')
   })
 

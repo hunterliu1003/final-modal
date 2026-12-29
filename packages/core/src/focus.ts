@@ -143,6 +143,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   }
 
   return {
+    hasStarted: () => !!trap,
     /** Called before the modal renders: content that focuses itself would pass for what opened it. */
     rememberOpener() {
       /** Opened again while it was closing, the focus can still be inside: it keeps where it opened from before. */

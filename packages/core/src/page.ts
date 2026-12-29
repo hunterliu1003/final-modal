@@ -12,6 +12,8 @@ export interface StackEntry {
   trapsFocus: () => boolean
   /** Whether nothing below it can be used, also when it leaves the focus alone. */
   covers: () => boolean
+  /** Whether it has just opened, and what opened it still has the focus. */
+  awaitsFocus?: () => boolean
   setIndex: (index: number) => void
   setOverlayVisible: (visible: boolean) => void
   /** A modal `<dialog>` opened or closed: it makes everything outside it inert. */
