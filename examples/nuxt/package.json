@@ -9,7 +9,7 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "vue-final-modal": "file:../../packages/vue-final-modal"
+    "vue-final-modal": "^5.0.1"
   },
   "devDependencies": {
     "@iconify/vue": "^4.1.1",

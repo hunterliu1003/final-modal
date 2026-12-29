@@ -237,7 +237,7 @@ importers:
   packages/vue-use-template/examples/nuxt:
     dependencies:
       vue-use-template:
-        specifier: workspace:*
+        specifier: ^0.5.2
         version: link:../..
     devDependencies:
       '@nuxtjs/tailwindcss':
@@ -256,7 +256,7 @@ importers:
         specifier: ^3.5.12
         version: 3.5.39(typescript@5.9.3)
       vue-use-template:
-        specifier: workspace:*
+        specifier: ^0.5.2
         version: link:../..
     devDependencies:
       '@vitejs/plugin-vue':
