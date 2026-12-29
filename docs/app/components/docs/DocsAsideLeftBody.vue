@@ -16,5 +16,5 @@ const sections = computed(() => navigation.value.flatMap((section) => {
 </script>
 
 <template>
-  <UContentNavigation :collapsible="false" highlight :navigation="sections" />
+  <UContentNavigation :collapsible="false" highlight :navigation="sections" aria-label="Pages" />
 </template>

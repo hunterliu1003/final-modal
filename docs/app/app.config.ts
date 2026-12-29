@@ -13,6 +13,14 @@ export default defineAppConfig({
       neutral: 'stone',
     },
     prose: {
+      callout: {
+        variants: {
+          color: {
+            info: { base: 'text-info-800' },
+            warning: { base: 'text-warning-800' },
+          },
+        },
+      },
       codeIcon: {
         astro: 'i-simple-icons-astro',
       },

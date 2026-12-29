@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { useElementVisibility, useMediaQuery } from '@vueuse/core'
 
-const { name, title, description, to } = defineProps<{
+const { name, title, description, to, heading = 'h3' } = defineProps<{
   name: string
   title: string
   description: string
   to: string
+  heading?: 'h2' | 'h3'
 }>()
 
 const clip = useTemplateRef('clip')
@@ -49,11 +50,11 @@ watch(plays, (value) => {
         @playing="isPlaying = true"
       />
     </div>
-    <h3 class="mt-4 text-lg font-semibold text-highlighted">
+    <component :is="heading" class="mt-4 text-lg font-semibold text-highlighted">
       <NuxtLink :to="to" class="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary">
         {{ title }}
       </NuxtLink>
-    </h3>
+    </component>
     <p class="mt-1 text-muted">
       {{ description }}
     </p>

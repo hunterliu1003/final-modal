@@ -21,6 +21,7 @@ const shown = names ? names.split(' ').map(name => examples.find(({ slug }) => s
       :title="title"
       :description="description"
       :to="`${base}/use-cases/${slug}`"
+      :heading="names ? 'h3' : 'h2'"
     />
   </div>
 </template>

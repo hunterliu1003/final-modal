@@ -43,17 +43,15 @@ addPrerenderPath(`/raw${route.path}.md`)
 
     <UPageBody>
       <ContentRenderer :value="page" />
-      <USeparator>
-        <div class="flex items-center gap-2 text-sm text-muted">
-          <UButton variant="link" color="neutral" icon="i-lucide-pen" :to="`${github.url}/edit/${github.branch}/${github.rootDir}/content/${page.source}`" target="_blank">
-            Edit this page
-          </UButton>
-          or
-          <UButton variant="link" color="neutral" icon="i-lucide-alert-circle" :to="`${github.url}/issues/new/choose`" target="_blank">
-            Report an issue
-          </UButton>
-        </div>
-      </USeparator>
+      <div class="flex items-center gap-2 text-sm text-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+        <UButton variant="link" color="neutral" icon="i-lucide-pen" :to="`${github.url}/edit/${github.branch}/${github.rootDir}/content/${page.source}`" target="_blank">
+          Edit this page
+        </UButton>
+        or
+        <UButton variant="link" color="neutral" icon="i-lucide-alert-circle" :to="`${github.url}/issues/new/choose`" target="_blank">
+          Report an issue
+        </UButton>
+      </div>
       <UContentSurround :surround="surround" />
     </UPageBody>
 

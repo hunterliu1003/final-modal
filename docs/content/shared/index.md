@@ -24,7 +24,7 @@ The most powerful yet most light-weight modal library for $[framework].
 #links
   :::u-button
   ---
-  class: "bg-(--ui-color-primary-600) px-5 py-2.5 font-bold text-white hover:bg-(--ui-color-primary-500) active:bg-(--ui-color-primary-500)"
+  class: "bg-(--ui-color-primary-700) px-5 py-2.5 font-bold text-white hover:bg-(--ui-color-primary-800) active:bg-(--ui-color-primary-800)"
   size: xl
   to: /get-started/guide/concepts
   ---
@@ -61,8 +61,8 @@ ui:
   container: "py-0 sm:py-0 lg:py-0"
 ---
 #default
-  :::note{to="/get-started/guide/migration-guide"}
-  This is `vue-final-modal` under its new name. Moving to it takes a change of the imports.
+  :::note
+  This is `vue-final-modal` under its new name. [Moving to it](/get-started/guide/migration-guide) takes a change of the imports.
   :::
 ::
 <!-- /only -->

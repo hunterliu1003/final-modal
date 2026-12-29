@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { pages } from '#build/site-pages.mjs'
 import { OLDER_DOCS, SITES } from '~~/sites'
+import { pages } from '#build/site-pages.mjs'
 
 const route = useRoute()
 const { fmSite } = useRuntimeConfig().public

@@ -26,6 +26,7 @@ export default defineNuxtConfig({
     build: {
       markdown: {
         highlight: {
+          theme: { default: 'github-light-high-contrast', light: 'github-light-high-contrast', dark: 'github-dark-default' },
           langs: ['bash', 'diff', 'json', 'js', 'ts', 'tsx', 'html', 'css', 'vue', 'vue-html', 'svelte', 'astro', 'angular-ts', 'angular-html', 'shell', 'mdc', 'md', 'yaml'],
         },
       },
