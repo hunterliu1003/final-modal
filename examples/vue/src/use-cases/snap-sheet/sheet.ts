@@ -92,8 +92,6 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
     panel.style.height = `${Math.round(height * devicePixelRatio) / devicePixelRatio}px`
     const below = heights.at(-2) ?? 0
     const cover = spans && highest > below ? Math.max(0, (height - below) / (highest - below)) : 0
-    /** The library calls every dialog modal, and VoiceOver then hides the page that is still in use. */
-    dialog.ariaModal = String(cover >= 1)
     move({ height, cover })
   }
 

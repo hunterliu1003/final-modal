@@ -5,7 +5,8 @@
   padding-top: 1rem;
 }
 
-.filter__overlay { background: var(--scrim); }
+/** It fades with the finger that swipes the sheet away. */
+.filter__overlay { background: var(--scrim); opacity: calc(1 - var(--vfm-swipe-progress, 0)); }
 
 .filter__content {
   display: flex;
@@ -14,8 +15,6 @@
   max-height: 100%;
   border-radius: 1.5rem 1.5rem 0 0;
   background: var(--surface);
-  /** For the way back of a swipe that did not close it. */
-  transition-timing-function: var(--ease);
   /** Swiped from here, only the sheet moves. What scrolls inside it still does. */
   touch-action: pinch-zoom;
   -webkit-user-select: none;
@@ -69,11 +68,10 @@
     width: 100%;
     height: 100%;
     opacity: 0;
-    /** A swipe cannot begin on an input. */
-    pointer-events: none;
+    cursor: inherit;
   }
 }
 
-.filter-enter-active, .filter-leave-active { transition: opacity .3s, translate .35s var(--ease), transform .35s var(--ease); }
+.filter-enter-active, .filter-leave-active { transition: opacity .3s, translate .35s var(--ease); }
 .filter__overlay:is(.filter-enter-from, .filter-leave-to) { opacity: 0; }
 .filter__content:is(.filter-enter-from, .filter-leave-to) { translate: 0 100%; }

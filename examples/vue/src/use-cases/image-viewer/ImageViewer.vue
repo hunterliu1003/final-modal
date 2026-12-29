@@ -3,7 +3,7 @@ import type { TransitionProps } from 'vue'
 import type { ViewerImage } from './image-viewer'
 import { VueFinalModal } from '@final-modal/vue'
 import { computed, ref, useTemplateRef, watch, watchEffect } from 'vue'
-import { fly, onSlide, onSwipe } from './image-viewer'
+import { fly, onSlide, setGrip } from './image-viewer'
 import './image-viewer.css'
 
 const { images, thumbnail } = defineProps<{
@@ -47,15 +47,7 @@ watchEffect((onCleanup) => {
 })
 watch(index, next => away.value && thumbnail(next)?.scrollIntoView({ block: 'nearest', behavior: 'instant' }))
 
-/** Off as soon as a drag goes sideways, and until the next one: the modal would close when the finger turns down later. */
-const swipe = ref<'down' | 'none'>('down')
-
-function onPointerdown({ isPrimary, target }: PointerEvent) {
-  /** Two fingers pinch, and a press on a button may slip. */
-  swipe.value = isPrimary && !(target as Element).closest('button') ? 'down' : 'none'
-}
-
-let stops: (() => void)[] = []
+let stopSliding: () => void
 
 function flyTo(direction: 'in' | 'out', done: () => void) {
   const picture = strip.value!.children[index.value]!.firstElementChild as HTMLElement
@@ -65,21 +57,17 @@ function flyTo(direction: 'in' | 'out', done: () => void) {
 
 const transition: TransitionProps = {
   name: 'viewer',
-  onEnter(content, done) {
+  onEnter(_, done) {
     away.value = true
-    stops = [
-      onSwipe(content as HTMLElement),
-      onSlide(strip.value!, {
-        index: () => index.value,
-        count: () => images.length,
-        start: () => swipe.value = 'none',
-        end: show,
-      }),
-    ]
+    stopSliding = onSlide(strip.value!, {
+      index: () => index.value,
+      count: () => images.length,
+      end: show,
+    })
     flyTo('in', done)
   },
   onLeave(_, done) {
-    stops.forEach(stop => stop())
+    stopSliding()
     flyTo('out', done)
   },
   onAfterLeave() {
@@ -101,13 +89,11 @@ function showOnceDecoded(event: Event) {
     overlay-class="viewer__backdrop"
     overlay-transition="viewer-backdrop"
     :content-transition="transition"
-    :swipe-to-close="swipe"
-    :threshold="4"
+    swipe-to-close="down"
     :focus-trap="{ preventScroll: true, setReturnFocus: previous => thumbnail(index) ?? previous }"
     :aria-label="image.title"
     :style="{ '--color': image.color }"
     @keydown="onKeydown"
-    @pointerdown="onPointerdown"
     @dragstart.prevent
   >
     <div class="viewer__bar">
@@ -125,7 +111,7 @@ function showOnceDecoded(event: Event) {
       </button>
     </div>
 
-    <div ref="strip" class="viewer__strip" :style="{ '--index': index, '--count': images.length }">
+    <div ref="strip" class="viewer__strip" :style="{ '--index': index, '--count': images.length }" @pointerdown="setGrip">
       <figure
         v-for="(slide, i) in images"
         :key="slide.large"

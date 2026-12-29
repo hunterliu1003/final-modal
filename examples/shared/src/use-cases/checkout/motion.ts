@@ -1,4 +1,4 @@
-import { reducedMotion } from '../../lib/motion'
+import { EASE, reducedMotion } from '../../lib/motion'
 
 /** Shakes its head: the answer to somebody who tries to close what has to stay. A second one adds to the first. */
 export function nudge(element: HTMLElement) {
@@ -14,6 +14,6 @@ export function collapse(element: HTMLElement) {
     reducedMotion()
       ? { opacity: 0 }
       : [{ height: `${element.offsetHeight}px`, overflow: 'clip' }, { height: 0, paddingBlock: 0, opacity: 0, overflow: 'clip' }],
-    { duration: 240, easing: 'cubic-bezier(.2, .9, .25, 1)', fill: 'forwards' },
+    { duration: 240, easing: EASE, fill: 'forwards' },
   ).finished
 }

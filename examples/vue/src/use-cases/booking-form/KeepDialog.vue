@@ -2,15 +2,8 @@
 import { VueFinalModal } from '@final-modal/vue'
 import { useId } from 'vue'
 
-const { returnFocus } = defineProps<{ returnFocus: () => void }>()
 const emit = defineEmits<{ keep: [], discard: [] }>()
 const id = useId()
-
-/** Not left to the focus trap, which also selects what is in a field: the next key would replace it. */
-function setReturnFocus() {
-  returnFocus()
-  return false as const
-}
 </script>
 
 <template>
@@ -21,7 +14,7 @@ function setReturnFocus() {
     content-class="keep__content"
     overlay-transition="steps-overlay"
     content-transition="keep"
-    :focus-trap="{ initialFocus: '.keep .button', setReturnFocus }"
+    :focus-trap="{ initialFocus: '.button' }"
     :aria-labelledby="`${id}-title`"
     :aria-describedby="`${id}-text`"
   >

@@ -1,5 +1,5 @@
 import { onDrag } from '../../lib/drag'
-import { reducedMotion } from '../../lib/motion'
+import { EASE, reducedMotion } from '../../lib/motion'
 
 export interface ViewerImage {
   /** The source of its thumbnail, so that it is there at once. */
@@ -37,7 +37,7 @@ export async function fly(picture: HTMLElement, thumbnail: HTMLElement, directio
       translate: `${(box.x - place.x) / zoom}px ${(box.y - place.y) / zoom}px`,
       scale: box.width / place.width,
     })),
-    { duration: 350, easing: getComputedStyle(picture).getPropertyValue('--ease'), fill: direction === 'out' ? 'forwards' : 'none' },
+    { duration: 350, easing: EASE, fill: direction === 'out' ? 'forwards' : 'none' },
   )
   /** Rejected when another flight takes over. */
   await flight.finished.catch(() => {})
@@ -49,12 +49,11 @@ const FLICK = 0.3
 interface SlideOptions {
   index: () => number
   count: () => number
-  start: () => void
   end: (index: number) => void
 }
 
 /** Lets a finger or the mouse move a strip of slides sideways, also while it is still on its way. */
-export function onSlide(strip: HTMLElement, { index, count, start, end }: SlideOptions) {
+export function onSlide(strip: HTMLElement, { index, count, end }: SlideOptions) {
   const width = () => strip.parentElement!.offsetWidth
   let caught = 0
 
@@ -72,7 +71,6 @@ export function onSlide(strip: HTMLElement, { index, count, start, end }: SlideO
       const { left } = strip.getBoundingClientRect()
       strip.style.transition = 'none'
       caught = left - strip.getBoundingClientRect().left
-      start()
     },
     move({ x }) {
       const offset = caught + x
@@ -95,39 +93,11 @@ export function onSlide(strip: HTMLElement, { index, count, start, end }: SlideO
   }
 }
 
-/** Lets the slides follow a swipe that closes the modal. */
-export function onSwipe(content: HTMLElement) {
-  const root = content.parentElement!
-  const slide = content.querySelector('.viewer__slide')!
-  let caught = 0
-
-  function follow(offset: number) {
-    root.toggleAttribute('data-swiped', offset !== 0)
-    root.style.setProperty('--swiped', `${offset / content.offsetHeight}`)
-  }
-
-  /** The modal has no event for a swipe: only the style of its content tells how far it is. */
-  const observer = new MutationObserver(() => {
-    const offset = new DOMMatrix(content.style.transform).m42
-    /** It counts from zero, also when a picture is caught on its way back. */
-    if (!root.hasAttribute('data-swiped'))
-      caught = new DOMMatrix(getComputedStyle(slide).transform).m42
-    follow(offset && caught + offset)
-  })
-
-  function onPointerdown({ isPrimary, clientX, clientY }: PointerEvent) {
-    if (isPrimary && !slide.getAnimations().length)
-      root.style.setProperty('--grip', `${clientX}px ${clientY}px`)
-  }
-
-  /** It may be opened again while a swipe still closes it. */
-  follow(0)
-  observer.observe(content, { attributeFilter: ['style'] })
-  content.addEventListener('pointerdown', onPointerdown)
-  return () => {
-    observer.disconnect()
-    content.removeEventListener('pointerdown', onPointerdown)
-  }
+/** A picture shrinks around the finger that pulls it down. Caught on its way back, it keeps the point from before, or it would jump. */
+export function setGrip({ currentTarget, clientX, clientY }: PointerEvent) {
+  const strip = currentTarget as HTMLElement
+  if (!getComputedStyle(strip).getPropertyValue('--vfm-swipe-progress'))
+    strip.style.setProperty('--grip', `${clientX}px ${clientY}px`)
 }
 
 function clamp(value: number, min: number, max: number) {

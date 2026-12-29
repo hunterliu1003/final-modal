@@ -66,13 +66,11 @@ function start() {
   reviewed.value = false
 }
 
-/** Where the visitor was when asked, and the answer. */
-let place: HTMLElement
+/** What the visitor wants to do with an unfinished booking. */
 let answer: 'keep' | 'discard' | undefined
 const question = useModal({
   component: KeepDialog,
   attrs: {
-    returnFocus: () => open.value && place.focus(),
     onKeep: () => leave('keep'),
     onDiscard: () => leave('discard'),
   },
@@ -81,7 +79,6 @@ const question = useModal({
 function ask(event: { stop: () => void }) {
   if (!answer && !booked.value && isStarted(booking, rates)) {
     event.stop()
-    place = document.activeElement as HTMLElement
     question.open()
     return
   }
@@ -94,7 +91,7 @@ function leave(given: 'keep' | 'discard') {
   open.value = false
 }
 
-/** An empty field can wait until the visitor wants to go on, and so can one that is only left for the question. */
+/** An empty field can wait until the visitor wants to go on, and so can one that loses the focus to the question. */
 function leaveField(field: 'name' | 'email') {
   if (booking[field] && question.status.value === 'closed')
     checked.add(field)

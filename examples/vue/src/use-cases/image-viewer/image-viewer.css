@@ -1,19 +1,13 @@
-/** How far a swipe has come, as a part of the height. */
-.viewer { --swiped: 0; }
-
-/** The wall behind a work is painted in the color of the work, as light or dark as the theme. */
+/** The wall behind a work is painted in the color of the work, as light or dark as the theme. It fades as the work is pulled down. */
 .viewer__backdrop {
-  --opacity: calc(1 - 1.2 * var(--swiped));
-
-  background: light-dark(oklch(from var(--color) .925 calc(c * .6) h / var(--opacity)), oklch(from var(--color) .23 calc(c * .7) h / var(--opacity)));
-  transition: opacity .3s, background-color .3s var(--ease);
+  background: light-dark(oklch(from var(--color) .925 calc(c * .6) h), oklch(from var(--color) .23 calc(c * .7) h));
+  opacity: calc(1 - 1.2 * var(--vfm-swipe-progress, 0));
+  transition: background-color .3s var(--ease);
 }
 
 .viewer__content {
   container-type: size;
   height: 100%;
-  /** The slides follow a swipe instead: they can be caught on their way back. */
-  transform: none !important;
   touch-action: pinch-zoom;
   -webkit-user-select: none;
   user-select: none;
@@ -65,9 +59,8 @@
   width: 100cqw;
   padding-block: var(--top) var(--bottom);
   /** It shrinks around the finger that pulls it down. */
-  transform: translateY(calc(var(--swiped) * 100cqh)) scale(calc(1 - .5 * var(--swiped)));
+  scale: calc(1 - .5 * var(--vfm-swipe-progress, 0));
   transform-origin: var(--grip);
-  transition: transform .3s var(--ease);
   cursor: zoom-out;
 }
 
@@ -130,13 +123,11 @@
   }
 }
 
-/** They follow the finger at once, and a mouse that lets go beside the picture does not click there. */
-.viewer[data-swiped] .viewer__backdrop { transition-property: opacity; }
-.viewer[data-swiped] .viewer__slide { transition: none; pointer-events: none; }
-
 /** The label and the buttons come after the picture, and go before it. */
-.viewer :is(.viewer__bar, .viewer__caption) { transition: opacity .15s; }
-.viewer .viewer-enter-active :is(.viewer__bar, .viewer__caption) { transition: opacity .2s .15s; }
-:is([data-swiped], .viewer-enter-from, .viewer-leave-to) :is(.viewer__bar, .viewer__caption) { opacity: 0; }
+.viewer__bar, .viewer__caption { opacity: calc(1 - 20 * var(--vfm-swipe-progress, 0)); }
+.viewer-enter-active :is(.viewer__bar, .viewer__caption) { transition: opacity .2s .15s; }
+.viewer-leave-active :is(.viewer__bar, .viewer__caption) { transition: opacity .15s; }
+:is(.viewer-enter-from, .viewer-leave-to) :is(.viewer__bar, .viewer__caption) { opacity: 0; }
 
+.viewer-backdrop-enter-active, .viewer-backdrop-leave-active { transition: opacity .3s; }
 .viewer-backdrop-enter-from, .viewer-backdrop-leave-to { opacity: 0; }

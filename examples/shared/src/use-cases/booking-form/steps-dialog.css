@@ -7,7 +7,8 @@
   padding: max(1rem, (100dvh - 37rem) / 2) 1rem 1rem;
 }
 
-.steps__overlay { background: var(--scrim); }
+/** It fades with the finger that swipes the sheet away. */
+.steps__overlay { background: var(--scrim); opacity: calc(1 - var(--vfm-swipe-progress, 0)); }
 
 .steps__content {
   width: min(30rem, 100%);
@@ -16,6 +17,7 @@
   overscroll-behavior: none;
   /** What gets the focus must not end up under the bar or the foot. */
   scroll-padding: 4rem 0 5.5rem;
+  /** Without it, axe takes the overlay for the background of the text, and finds too little contrast. */
   isolation: isolate;
   border-radius: 1.25rem;
   background: var(--surface);
@@ -123,9 +125,6 @@
 .steps-enter-from { opacity: 0; scale: .96; translate: 0 1rem; }
 .steps-leave-to { opacity: 0; scale: .98; }
 
-/** Kept while it is closed, it has no height until it is shown again. */
-.steps-enter-active .steps__box { transition: none; }
-
 @media (max-width: 40rem) {
   .steps {
     align-items: end;
@@ -141,6 +140,6 @@
   .steps__foot { padding: .75rem 1.25rem max(.75rem, env(safe-area-inset-bottom)); }
 
   .steps-enter-active { transition: translate .35s var(--ease); }
-  .steps-leave-active { transition: translate .22s ease-in; }
+  .steps-leave-active { transition: translate .25s var(--ease-leave); }
   .steps-enter-from, .steps-leave-to { opacity: 1; scale: 1; translate: 0 100%; }
 }
