@@ -33,6 +33,20 @@ export function contains(parent: Element | undefined, element: Element): boolean
   return false
 }
 
+/** Moves a node, also from elsewhere in the page without resetting it: a plain move takes the focus away and loads iframes again. */
+export function moveInto(parent: ParentNode, node: Element) {
+  if (node.parentNode === parent)
+    return
+  if ('moveBefore' in parent && node.isConnected && parent.isConnected) {
+    (parent as ParentNode & { moveBefore: (node: Node, child: Node | null) => void }).moveBefore(node, null)
+    return
+  }
+  const focused = getActiveElement()
+  parent.append(node)
+  if (focused instanceof HTMLElement && contains(node, focused))
+    focused.focus({ preventScroll: true })
+}
+
 function hostOf(element: Element): Element | undefined {
   const root = element.getRootNode()
   return root instanceof ShadowRoot ? root.host : undefined

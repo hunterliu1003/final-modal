@@ -35,6 +35,8 @@ export interface Dialog {
   /** For the native `close` event. */
   onClose: () => void
   mount: () => void
+  /** Like the one of a modal. */
+  suspend: (mayBeGone?: boolean) => void
   unmount: () => void
 }
 
@@ -50,8 +52,14 @@ export function createDialog({ element, options, afterRender, registry, ...confi
   }
   const scroll = createScrollHold(() => undefined)
   let shown: HTMLDialogElement | undefined
+  let suspended = false
 
   async function show() {
+    display()
+    await animationsFinished(shown!)
+  }
+
+  function display() {
     const el = shown = element()!
     const { modal = true } = options()
     pushToStack(getPage().stack, entry)
@@ -62,15 +70,18 @@ export function createDialog({ element, options, afterRender, registry, ...confi
       dialogsChanged(dialogs => moveToLast(dialogs, el))
     if (options().lockScroll)
       scroll.hold(true)
-    await animationsFinished(el)
+  }
+
+  function conceal(el: HTMLDialogElement) {
+    if (el.open)
+      el.close()
+    dialogsChanged(dialogs => removeFrom(dialogs, el))
   }
 
   async function hide() {
     const el = element()!
     leaveStack(getPage().stack, entry)
-    if (el.open)
-      el.close()
-    dialogsChanged(dialogs => removeFrom(dialogs, el))
+    conceal(el)
     await animationsFinished(el)
     /** Shown again while it was closing. */
     if (lifecycle.get().open)
@@ -82,6 +93,20 @@ export function createDialog({ element, options, afterRender, registry, ...confi
     removeFromStack(getPage().stack, entry)
     registry?.closed()
     scroll.release()
+  }
+
+  /** Closed as well: a modal dialog that is hidden while open leaves the page inert. */
+  function letGo() {
+    if (shown)
+      conceal(shown)
+    left()
+  }
+
+  function unmount() {
+    suspended = false
+    hooks.unmount()
+    lifecycle.unmount()
+    letGo()
   }
 
   return {
@@ -107,20 +132,33 @@ export function createDialog({ element, options, afterRender, registry, ...confi
     },
     /** Also fired for a close no cancel asked about first, such as a form with `method="dialog"`. A dialog shown again before this event fired stays open. */
     onClose() {
-      if (!element()?.open)
+      if (!suspended && !element()?.open)
         lifecycle.reportClosed()
     },
     mount() {
+      if (suspended) {
+        suspended = false
+        if (shown && lifecycle.get().open)
+          display()
+        return
+      }
       lifecycle.mount()
       hooks.mount()
     },
-    unmount() {
-      hooks.unmount()
-      lifecycle.unmount()
-      if (shown)
-        dialogsChanged(dialogs => removeFrom(dialogs, shown))
-      left()
+    suspend(mayBeGone = false) {
+      const el = element()
+      suspended = true
+      letGo()
+      queueMicrotask(() => {
+        if (!suspended)
+          return
+        if (mayBeGone && !el?.isConnected)
+          unmount()
+        else
+          lifecycle.abandon()
+      })
     },
+    unmount,
   }
 }
 

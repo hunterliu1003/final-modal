@@ -28,8 +28,10 @@ export interface TransitionOptions {
   onLeaveCancelled?: (element: HTMLElement) => void
 }
 
+type BuiltInTransition = 'vfm-fade' | 'vfm-slide-down' | 'vfm-slide-up' | 'vfm-slide-right' | 'vfm-slide-left'
+
 /** The class prefix of a CSS transition, or its options. */
-export type ModalTransition = string | TransitionOptions
+export type ModalTransition = BuiltInTransition | (string & Record<never, never>) | TransitionOptions
 
 export interface LayerState {
   /** On screen: also while it leaves. */

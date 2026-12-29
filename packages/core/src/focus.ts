@@ -67,6 +67,7 @@ export function createFocus(options: {
   focusTrap: () => false | FocusTrapOptions | undefined
 }) {
   let trap: FocusTrap | undefined
+  let trapped: HTMLElement | undefined
   let pendingFrame: number | undefined
   let opener: Opener | undefined
   let covered = false
@@ -79,6 +80,7 @@ export function createFocus(options: {
   }
 
   function activate(root: HTMLElement) {
+    trapped = root
     trap = createFocusTrap(root, {
       trapStack: getPage().traps,
       /** Outside clicks must still reach clickToClose and an interactive background. */
@@ -97,6 +99,11 @@ export function createFocus(options: {
       trap.pause()
   }
 
+  function rememberFor(root: HTMLElement) {
+    if (opener)
+      getPage().openers.set(root, opener)
+  }
+
   return {
     /** Called before the modal renders: content that focuses itself would pass for what opened it. */
     rememberOpener() {
@@ -111,8 +118,7 @@ export function createFocus(options: {
       const root = options.root()
       if (!root || options.focusTrap() === false)
         return
-      if (opener)
-        getPage().openers.set(root, opener)
+      rememberFor(root)
       cancelPending()
       pendingFrame = requestAnimationFrame(() => {
         pendingFrame = undefined
@@ -124,6 +130,15 @@ export function createFocus(options: {
       cancelPending()
       trap?.deactivate()
       trap = undefined
+    },
+    /** Some frameworks can only move a modal to another place by rendering it again there. */
+    follow() {
+      const root = options.root()
+      if (!trap || !root || root === trapped)
+        return
+      trap.deactivate({ returnFocus: false })
+      rememberFor(root)
+      activate(root)
     },
     /** The trap of a modal under a dialog would keep Tab from moving inside the dialog. */
     setCovered(next: boolean) {

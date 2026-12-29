@@ -10,7 +10,7 @@ export interface LifecycleEvents {
   opened: () => void
   beforeClose: (event: StoppableEvent) => void
   closed: () => void
-  /** The open or the close did not happen: `beforeOpen` or `beforeClose` stopped it, or its owner did not go along. */
+  /** `beforeOpen` or `beforeClose` stopped the open or the close. */
   stopped: (opening: boolean) => void
   statusChange: (status: ModalStatus) => void
 }
@@ -26,10 +26,10 @@ export interface LifecycleConfig {
   /** Open once mounted, when nobody holds the open state. */
   defaultOpen?: boolean
   /**
-   * Set when an owner that holds the open state decides alone, as React and Solid expect of a controlled component:
-   * the modal then only asks, and calls back once the owner had its chance to render an answer.
+   * Set when an owner that holds the open state decides alone, as React and Solid expect of a controlled component: the
+   * modal then only asks for a change, which happens once the owner renders it. Calls back after the next render.
    */
-  ask?: (settled: () => void) => void
+  ask?: (answered: () => void) => void
   events: LifecycleEvents
   transitions: {
     open: (done: () => void) => void
@@ -52,6 +52,8 @@ export interface Lifecycle {
   mount: () => void
   /** Can be mounted again, as open as it was. */
   unmount: () => void
+  /** Settles what was asked for while nothing can finish it. */
+  abandon: () => void
 }
 
 export function createLifecycle({ owner, defaultOpen = false, ask, events, transitions }: LifecycleConfig): Lifecycle {
@@ -62,8 +64,10 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
   let lastOwned = owner()
   /** Set while `beforeOpen` or `beforeClose` runs: the same change asked for from inside it is this one. */
   let asking: boolean | undefined
-  /** What `beforeOpen` or `beforeClose` already let through and only the owner has not answered. */
+  /** What `beforeOpen` or `beforeClose` let through and the owner has not answered. They are not asked again when it does, however late. */
   let asked: boolean | undefined
+  /** Until the owner had its chance to answer, the same change asked for again is this one. */
+  let waiting = false
   /** Whether it opens once mounted, unless an open or close was asked for before that. */
   let resume = defaultOpen
   let untouched = true
@@ -93,7 +97,7 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
   }
 
   function setOpen(next: boolean) {
-    if (next === store.get().open || next === asking || next === asked || stopped(next))
+    if (next === store.get().open || next === asking || (waiting && next === asked) || stopped(next))
       return
     const owned = owner()
     if (!ask || owned === undefined || owned === next) {
@@ -101,14 +105,17 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
       return
     }
     asked = next
+    waiting = true
     events.openChange(next, false)
-    ask(() => {
-      if (asked !== next)
-        return
-      asked = undefined
-      events.stopped(next)
-      settle('stopped')
-    })
+    const answered = () => {
+      waiting = false
+      sync()
+    }
+    sync()
+    if (asked === next)
+      ask(answered)
+    else
+      answered()
   }
 
   function sync() {
@@ -146,7 +153,8 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
         events.opened()
       else
         events.closed()
-      settle(opening ? 'opened' : 'closed')
+      if (pending?.show === opening)
+        settle(opening ? 'opened' : 'closed')
     }
     if (opening)
       transitions.open(done)
@@ -167,24 +175,22 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
     settled?.resolve(result)
   }
 
-  /** The promise of the change heading to `show`, shared by every toggle that asks for it. */
-  function heading(show: boolean) {
-    pending ??= { show, ...createPending<ModalOpenResult | ModalCloseResult>() }
-    return pending.promise
+  /** Asking for the opposite ends what was asked for before. */
+  function overtake(show: boolean) {
+    if (asked === !show)
+      asked = undefined
+    if (pending?.show === !show)
+      settle('toggled-again')
   }
 
   function toggle(show = !store.get().open) {
-    const { open, status } = store.get()
-    if (open === show) {
-      if (status === (show ? 'opening' : 'closing'))
-        return heading(show)
+    const { status } = store.get()
+    overtake(show)
+    if (status === (show ? 'opened' : 'closed') && show === store.get().open)
       return Promise.resolve(show ? 'already-opened' : 'already-closed')
-    }
-    if (asking === show)
-      return heading(show)
-    if (pending?.show !== show)
-      settle('toggled-again')
-    const promise = heading(show)
+    /** Shared by every toggle that asks for the same change. */
+    pending ??= { show, ...createPending<ModalOpenResult | ModalCloseResult>() }
+    const { promise } = pending
     setOpen(show)
     return promise
   }
@@ -208,12 +214,14 @@ export function createLifecycle({ owner, defaultOpen = false, ask, events, trans
       unmounted = true
       run++
       asked = undefined
+      waiting = false
       resume = store.get().open
       untouched = true
       store.set({ open: false })
       setStatus('closed')
       settle('destroyed')
     },
+    abandon: () => settle('destroyed'),
   }
 }
 

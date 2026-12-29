@@ -12,6 +12,7 @@ import { createScrollHold } from './scroll'
 import { findPressed, leaveStack, pushToStack, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
 import { createSwipe } from './swipe'
+import { enterTopLayer, isAboveTopLayer, leaveTopLayer } from './topLayer'
 import { noop } from './utils'
 
 export interface ModalState extends LifecycleState, SwipeState {
@@ -77,6 +78,10 @@ export interface ModalConfig extends Pick<LifecycleConfig, 'owner' | 'defaultOpe
   server?: boolean
   /** Rendered open by a server and being hydrated. */
   hydrating?: boolean
+  /** Whether something would clip or cover the modal where it is rendered, so that it has to open in the top layer. */
+  topLayer?: (root: HTMLElement) => boolean
+  /** The modal this one is declared in, for a framework that mounts what is inside a component before the component itself. */
+  parent?: Modal
 }
 
 export interface Modal {
@@ -93,13 +98,21 @@ export interface Modal {
   /** For a framework that runs the transitions itself. */
   layers: Record<ModalLayer, LayerReport>
   setOverlayVisible: (visible: boolean) => void
-  /** Opens a modal that starts open, which `setOpen()` can do earlier. `rendered` when it is on screen already. */
+  /** Opens a modal that starts open, which `setOpen()` can do earlier, or brings one back after `suspend()`. `rendered` when it is on screen already. */
   mount: (rendered?: boolean) => void
+  /** Calls back once it is mounted, right away when it is. */
+  whenMounted: (callback: () => void) => void
+  /**
+   * Gives up what it shares with the page. Mounted again it goes on where it was, without any event.
+   * `mayBeGone` is for a framework that cannot tell whether it comes back: React calls every cleanup once in development,
+   * and hides a tree without unmounting it. A modal whose element is not in the page a moment later is then unmounted.
+   */
+  suspend: (mayBeGone?: boolean) => void
   unmount: () => void
 }
 
 export function createModal(config: ModalConfig): Modal {
-  const { options, events, afterRender, registry, stack = getPage().stack, server = false, hydrating = false } = config
+  const { options, events, afterRender, registry, stack = getPage().stack, server = false, hydrating = false, ask, parent } = config
   const elements: ModalElements = {}
 
   const store = createStore({
@@ -115,7 +128,12 @@ export function createModal(config: ModalConfig): Modal {
   const lifecycle: Lifecycle = createLifecycle({
     owner: config.owner,
     defaultOpen: config.defaultOpen,
-    ask: config.ask,
+    ask: ask && (answered => ask(() => {
+      answered()
+      /** Swiped away, but it stays for now. */
+      if (lifecycle.get().open)
+        swipe.reset()
+    })),
     events: {
       ...events,
       stopped(opening) {
@@ -151,9 +169,15 @@ export function createModal(config: ModalConfig): Modal {
   const running = new Set<ModalLayer>()
   let run = 0
   let startedRun = 0
+  let mounted = false
+  let suspended = false
+  /** Modals inside this one that wait for it to mount. */
+  const waiting: (() => void)[] = []
   /** Reports the open or close whose transition is running as done. */
   let done: () => void = noop
   let keys: AbortController | undefined
+  /** The root while it is in the top layer. */
+  let raised: HTMLElement | undefined
 
   const layers: Modal['layers'] = { content: layer('content'), overlay: layer('overlay') }
   const runner = config.transitions?.({
@@ -188,6 +212,9 @@ export function createModal(config: ModalConfig): Modal {
   function advance() {
     running.clear()
     const current = ++run
+    /** Before the transition starts, which would otherwise start again. */
+    if (!server)
+      afterRender(raise)
     showLayers()
     if (server)
       return
@@ -210,9 +237,19 @@ export function createModal(config: ModalConfig): Modal {
     show?.('overlay', open && overlayVisible)
   }
 
+  function raise() {
+    const { root } = elements
+    if (!root?.showPopover || suspended || !lifecycle.get().open)
+      return
+    if (config.topLayer?.(root) || isAboveTopLayer(stack, entry)) {
+      raised = root
+      enterTopLayer(root)
+    }
+  }
+
   /** Once the open modal is in the DOM, and before it is reported as opened, also when its transitions end within the render. */
   function start() {
-    if (startedRun === run || !lifecycle.get().open)
+    if (suspended || startedRun === run || !lifecycle.get().open)
       return
     startedRun = run
     holdScroll()
@@ -233,11 +270,61 @@ export function createModal(config: ModalConfig): Modal {
     }
   }
 
+  function mountNow(rendered: boolean) {
+    mounted = true
+    if (suspended) {
+      resume()
+    }
+    else {
+      if (rendered)
+        store.set({ appear: false })
+      lifecycle.mount()
+    }
+    waiting.splice(0).forEach(callback => callback())
+  }
+
+  function resume() {
+    suspended = false
+    if (!lifecycle.get().open)
+      return
+    listenToKeys()
+    pushToStack(stack, entry)
+    registry?.opened()
+    afterRender(() => {
+      raise()
+      showTopOverlay(stack)
+      start()
+    })
+  }
+
+  function letGo() {
+    swipe.stop()
+    focus.blur()
+    release()
+    registry?.leaving()
+    registry?.closed()
+    if (!server)
+      queueMicrotask(() => showTopOverlay(stack))
+  }
+
+  function unmount() {
+    mounted = false
+    suspended = false
+    lifecycle.unmount()
+    run++
+    runner?.jump('content', false)
+    runner?.jump('overlay', false)
+    letGo()
+  }
+
   function release() {
     removeFromStack(stack, entry)
     keys?.abort()
     keys = undefined
     scroll.release()
+    if (raised)
+      leaveTopLayer(raised)
+    raised = undefined
   }
 
   function holdScroll() {
@@ -266,7 +353,9 @@ export function createModal(config: ModalConfig): Modal {
     if (lifecycle.get().open && coveringDialog && !dialogs.includes(coveringDialog)) {
       store.set({ coveringDialog: dialogs.at(-1) })
       afterRender(() => {
+        raise()
         focus.setCovered(isCovered())
+        focus.follow()
         elements.content?.focus()
       })
       return
@@ -367,8 +456,11 @@ export function createModal(config: ModalConfig): Modal {
       swipe.onStart(e)
   }
 
+  /** The bar at the edge a swipe to close starts from would start the gesture of the browser as well. */
   function onBannerTouchstart(e: TouchEvent) {
-    if (options().preventNavigationGestures)
+    const { preventNavigationGestures, swipeToClose } = options()
+    const bar = swipeToClose === 'left' ? 'back' : swipeToClose === 'right' && 'forward'
+    if (preventNavigationGestures || (e.target as Element).classList.contains(`vfm-swipe-banner-${bar}`))
       e.preventDefault()
   }
 
@@ -447,20 +539,27 @@ export function createModal(config: ModalConfig): Modal {
     layers,
     setOverlayVisible,
     mount(rendered = false) {
-      if (rendered)
-        store.set({ appear: false })
-      lifecycle.mount()
+      const mountThis = () => mountNow(rendered)
+      parent ? parent.whenMounted(mountThis) : mountThis()
     },
-    unmount() {
-      lifecycle.unmount()
-      run++
-      runner?.jump('content', false)
-      runner?.jump('overlay', false)
-      swipe.stop()
-      focus.blur()
-      release()
-      if (!server)
-        queueMicrotask(() => showTopOverlay(stack))
+    whenMounted(callback) {
+      mounted ? callback() : waiting.push(callback)
     },
+    suspend(mayBeGone = false) {
+      const { root } = elements
+      mounted = false
+      suspended = true
+      startedRun = 0
+      letGo()
+      queueMicrotask(() => {
+        if (!suspended)
+          return
+        if (mayBeGone && !root?.isConnected)
+          unmount()
+        else
+          lifecycle.abandon()
+      })
+    },
+    unmount,
   }
 }

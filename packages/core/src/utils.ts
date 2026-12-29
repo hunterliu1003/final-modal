@@ -26,5 +26,13 @@ export function removeFrom<T>(list: T[], item: T) {
     list.splice(index, 1)
 }
 
+/** Opening a modal from code waits for a container, which may still mount, so this can only tell. */
+export function warnWithoutContainer(hasContainer: () => boolean) {
+  setTimeout(() => {
+    if (!hasContainer())
+      console.warn('[Final Modal] A modal was opened from code, but no ModalsContainer renders it.')
+  }, 1000)
+}
+
 /** Calls `callback` once whatever the last state change renders is in the DOM. */
 export type AfterRender = (callback: () => void) => void
