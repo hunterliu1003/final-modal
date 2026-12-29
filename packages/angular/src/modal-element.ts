@@ -41,7 +41,6 @@ export class FinalAttributes {
 /** What `<final-modal>` and `<final-dialog>` have in common. Their own element only marks the place: what is written on it goes to the element that shows the modal. */
 @Directive({
   host: {
-    '[style.display]': '"contents"',
     '[attr.id]': 'null',
     '[attr.class]': 'null',
     '[attr.role]': 'null',
@@ -85,6 +84,7 @@ export abstract class ModalElement {
   abstract readonly status: Signal<ModalStatus>
   protected abstract readonly toggle: ModalToggle
 
+  protected readonly host: HTMLElement = inject(ElementRef).nativeElement
   /** Not of a modal further inside. */
   protected readonly lazyContent = contentChild(FinalModalContent, { descendants: false })
   protected readonly contentContext = { $implicit: () => void this.toggle(false) }
@@ -96,6 +96,12 @@ export abstract class ModalElement {
     'aria-describedby': this.ariaDescribedby(),
     ...this.attributes(),
   }))
+
+  constructor() {
+    /** A binding would give way to the `display` of a static `style`. */
+    this.host.removeAttribute('style')
+    this.host.style.display = 'contents'
+  }
 
   /** Resolves once it has opened, or with why it did not. */
   open(): Promise<ModalOpenResult> {

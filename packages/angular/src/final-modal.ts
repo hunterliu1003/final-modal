@@ -1,7 +1,8 @@
+import type { ElementRef } from '@angular/core'
 import type { FocusTrapOptions, ModalOptions, ModalTransition, SwipeDirection, ViewOptions } from '@final-modal/core'
 import type { Attributes, BooleanInput, StyleInput } from './modal-element'
 import { NgTemplateOutlet } from '@angular/common'
-import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, contentChild, DestroyRef, ElementRef, inject, input, NgZone, output, signal, untracked, viewChild } from '@angular/core'
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, contentChild, DestroyRef, inject, input, NgZone, output, signal, untracked, viewChild } from '@angular/core'
 import { createModal, createTransitions, getModalView, moveInto } from '@final-modal/core'
 import { FinalModalSwipeBanner } from './content'
 import { injectLifecycle } from './lifecycle'
@@ -154,7 +155,6 @@ export class FinalModal extends ModalElement {
   /** A click outside the content while `clickToClose` is false. */
   readonly clickOutside = output<void>()
 
-  private readonly host: HTMLElement = inject(ElementRef).nativeElement
   private readonly zone = inject(NgZone)
   private readonly slot = inject(Slot, { optional: true })
   /** False while it is in a part of the page that is hidden. */
