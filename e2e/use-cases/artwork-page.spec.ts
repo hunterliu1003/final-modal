@@ -100,6 +100,9 @@ test('previous and next take the place of the work, and the focus returns to the
   await arrived(page, 'Ejiri in Suruga Province')
   /** The same link, with a new name. */
   await expect(link(page, 'Next: Sudden Shower')).toBeFocused()
+  /** Back, on Windows. */
+  await page.keyboard.press('Alt+ArrowLeft')
+  await arrived(page, 'Ejiri in Suruga Province')
   await page.keyboard.press('ArrowLeft')
   await arrived(page, 'Under the Wave off Kanagawa')
   await page.keyboard.press('ArrowLeft')
@@ -172,11 +175,16 @@ test('copies the link', async ({ page }) => {
 })
 
 test('works by touch', { tag: '@phone' }, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
   await page.goto('')
   await link(page, 'Under the Wave').tap()
   await arrived(page, 'Under the Wave off Kanagawa')
+  const picture = work(page).getByRole('img')
+  await work(page).getByText('Size').scrollIntoViewIfNeeded()
+  await expect(picture).not.toBeInViewport({ ratio: 1 })
   await link(page, 'Next: Ejiri in Suruga Province').tap()
   await arrived(page, 'Ejiri in Suruga Province')
+  await expect(picture).toBeInViewport({ ratio: 1 })
   /** Above the sheet, where the list still shows. */
   await page.touchscreen.tap(195, 12)
   await left(page)
