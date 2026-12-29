@@ -197,6 +197,17 @@ test('modal-keep-alive keeps a draft until it is sent', async ({ page }) => {
   await expect(field).toHaveValue('')
 })
 
+test('modal-keep-alive leaves with its transition, and stays when it is opened again meanwhile', async ({ page }) => {
+  const note = await open(page, 'modal-keep-alive')
+  await note.getByRole('textbox').fill('The hippo is much smaller than I thought.')
+  await page.addStyleTag({ content: '.note-leave-active { transition-duration: 60s !important }' })
+  await button(note, 'Send').press('Enter')
+  await expect(page.locator('.note__content.note-leave-active')).toBeVisible()
+  await button(page, 'Write a note').press('Enter')
+  await settled(page)
+  await expect(modal(page)).toBeVisible()
+})
+
 test('modal-drag-resize moves and resizes, leaves the page in use, and comes back where it was', { tag: '@desktop' }, async ({ page, browserName }) => {
   const notes = await open(page, 'modal-drag-resize')
   const box = async () => (await page.locator('.notes__content').boundingBox())!

@@ -11,8 +11,9 @@ const { open, close, destroy } = useModal({
   attrs: {
     async onSend() {
       sent.value = true
-      await close()
-      destroy()
+      /** Opened again before it was gone, it stays. */
+      if (await close() === 'closed')
+        destroy()
     },
   },
 })
