@@ -16,11 +16,17 @@ export interface FinalModalProps extends ModalLifecycleProps, ViewOptions, Omit<
    * @default 'body'
    */
   appendTo?: string | Element | DocumentFragment | false | null | undefined
+  /** How the content enters and leaves: a CSS transition such as `vfm-fade`, or its options. Without one, it does so at once. */
   contentTransition?: ModalTransition | undefined
+  /** How the overlay enters and leaves. */
   overlayTransition?: ModalTransition | undefined
+  /** For the box around the children. `className` goes to the root, which fills the screen. */
   contentClassName?: string | undefined
+  /** For the box around the children. `style` goes to the root, which fills the screen. */
   contentStyle?: CSSProperties | undefined
+  /** For the backdrop behind the content. */
   overlayClassName?: string | undefined
+  /** For the backdrop behind the content. */
   overlayStyle?: CSSProperties | undefined
   /** What to swipe with `showSwipeBanner`, in place of a bar at each side of the screen. */
   swipeBanner?: ReactNode
