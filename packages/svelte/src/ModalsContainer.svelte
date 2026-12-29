@@ -12,6 +12,8 @@ Renders the modals that `useModal()` opens: put one at the root of the app. Of s
   const read = readable(modals)
   const self = {}
   onceMounted(() => modals.addContainer(self))
+  /** Only after that: before Svelte 5.52, a server computes it at once. */
+  const { container, entries } = $derived(read())
 
   function fail(entry: AppModalEntry, error: unknown) {
     entry.handle.destroy()
@@ -19,8 +21,8 @@ Renders the modals that `useModal()` opens: put one at the root of the app. Of s
   }
 </script>
 
-{#if read().container === self}
-  {#each read().entries as entry (entry.key)}
+{#if container === self}
+  {#each entries as entry (entry.key)}
     <!-- Without it, a modal whose content throws would take the whole page along. -->
     <svelte:boundary onerror={error => fail(entry, error)}>
       <ModalsEntry {entry} />
