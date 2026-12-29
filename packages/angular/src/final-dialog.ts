@@ -26,10 +26,12 @@ import { toState } from './modals'
       (cancel)="onCancel($event)"
       (close)="onClose($event)"
     >
-      @if (status() !== 'closed') {
-        <ng-container [ngTemplateOutlet]="lazyContent()?.template ?? null" [ngTemplateOutletContext]="contentContext" />
-      }
       <ng-content />
+      @if (status() !== 'closed') {
+        @for (content of lazyContents(); track content) {
+          <ng-container [ngTemplateOutlet]="content.template" [ngTemplateOutletContext]="contentContext" />
+        }
+      }
     </dialog>
   `,
 })

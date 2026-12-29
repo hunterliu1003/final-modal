@@ -7,7 +7,8 @@ export interface FinalModalContentContext {
 
 /**
  * On the content of a `<final-modal>` or a `<final-dialog>`: Angular creates it when the modal opens, and destroys it once that
- * has closed. What is written into the modal without it is created together with the page, whether the modal opens or not.
+ * has closed. What is written into the modal without it is created together with the page, whether the modal opens or not, and
+ * comes first.
  * @example
  * ```html
  * <final-modal [(open)]="open">

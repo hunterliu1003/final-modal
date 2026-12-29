@@ -44,8 +44,10 @@ import { Slot } from './slot'
           [style.transform]="view().content.style.transform"
           tabindex="0"
         >
-          <ng-container [ngTemplateOutlet]="lazyContent()?.template ?? null" [ngTemplateOutletContext]="contentContext" />
           <ng-content />
+          @for (content of lazyContents(); track content) {
+            <ng-container [ngTemplateOutlet]="content.template" [ngTemplateOutletContext]="contentContext" />
+          }
           @if (showSwipeBanner() || preventNavigationGestures()) {
             <div #swipeBanner class="vfm-swipe-banner-container">
               @if (showSwipeBanner() && ownSwipeBanner(); as banner) {
