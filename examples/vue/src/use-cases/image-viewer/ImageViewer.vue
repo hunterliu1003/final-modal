@@ -3,7 +3,7 @@ import type { TransitionProps } from 'vue'
 import type { ViewerImage } from './image-viewer'
 import { VueFinalModal } from '@final-modal/vue'
 import { computed, ref, useTemplateRef, watch, watchEffect } from 'vue'
-import { fly, onSlide, setGrip } from './image-viewer'
+import { fly, onSlide, reveal, setGrip } from './image-viewer'
 import './image-viewer.css'
 
 const { images, thumbnail } = defineProps<{
@@ -45,7 +45,12 @@ watchEffect((onCleanup) => {
   place.style.opacity = '0'
   onCleanup(() => place.style.opacity = '')
 })
-watch(index, next => away.value && thumbnail(next)?.scrollIntoView({ block: 'nearest', behavior: 'instant' }))
+function showPlace() {
+  const place = away.value && thumbnail(index.value)
+  if (place)
+    reveal(place)
+}
+watch(index, showPlace)
 
 let stopSliding: () => void
 

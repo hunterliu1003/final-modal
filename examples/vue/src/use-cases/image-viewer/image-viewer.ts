@@ -43,6 +43,13 @@ export async function fly(picture: HTMLElement, thumbnail: HTMLElement, directio
   await flight.finished.catch(() => {})
 }
 
+/** Scrolls the page to a thumbnail and its `scroll-margin`. `scrollIntoView` would scroll the page around a frame as well. */
+export function reveal(thumbnail: HTMLElement) {
+  const { top, bottom } = thumbnail.getBoundingClientRect()
+  const margin = Number.parseFloat(getComputedStyle(thumbnail).scrollMarginTop)
+  window.scrollBy({ top: Math.min(top - margin, 0) || Math.max(bottom + margin - innerHeight, 0), behavior: 'instant' })
+}
+
 /** In pixels per millisecond: faster than this, a short swipe is enough. */
 const FLICK = 0.3
 
