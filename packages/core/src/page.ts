@@ -46,8 +46,8 @@ interface Page {
   dialogs: HTMLDialogElement[]
   /** What each modal root opened from, so the focus can go back along the modals that opened each other. */
   openers: WeakMap<Element, Opener>
-  /** What the click in progress pressed. */
-  press: { element: Element | null, tracked: boolean }
+  /** What the click in progress pressed, and whether it is one to ignore. */
+  press: { element: Element | null, stray: boolean, tracked: boolean }
   /** What gets the focus back in a moment. */
   returning?: Opener | undefined
   /** Esc presses a modal already took. */
@@ -66,7 +66,7 @@ export function getPage(): Page {
     stack: createStack(),
     dialogs: [],
     openers: new WeakMap(),
-    press: { element: null, tracked: false },
+    press: { element: null, stray: false, tracked: false },
     handled: new WeakSet(),
   }
   return holder[KEY]

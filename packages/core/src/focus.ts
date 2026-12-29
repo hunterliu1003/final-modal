@@ -3,46 +3,10 @@ import type { ModalStack, Opener, StackEntry } from './page'
 import type { FocusTrapOptions } from './types'
 import type { AfterRender } from './utils'
 import { createFocusTrap } from 'focus-trap'
-import { closest, contains, getActiveElement, targetOf } from './dom'
+import { contains, getActiveElement } from './dom'
 import { getPage } from './page'
+import { lastPress } from './press'
 import { findContaining } from './stack'
-
-/** The element the click that is opening a modal pressed, if any. */
-export function lastPress(): Element | null {
-  trackPresses()
-  const { element } = getPage().press
-  return element?.isConnected ? element : null
-}
-
-/**
- * Remembers what a click pressed, for the modal it opens: a button that a click does not focus, as in Safari, could not be
- * told otherwise. Called before any click, so that the first modal of the page knows its button too.
- */
-export function trackPresses() {
-  const { press } = getPage()
-  if (press.tracked)
-    return
-  press.tracked = true
-  document.addEventListener('pointerdown', (e) => {
-    const target = targetOf(e)
-    press.element = target instanceof Element ? closest(target, 'button, a[href], input, select, textarea, summary, [tabindex], [contenteditable]') : null
-  }, true)
-  document.addEventListener('click', () => {
-    const clicked = press.element
-    /** Angular renders what the click has changed in a timer of its own, which starts after the first of these two. */
-    setTimeout(() => setTimeout(() => {
-      /** A busy page runs input before timers, so the next press may come first: only forget the press of this click. */
-      if (press.element === clicked)
-        press.element = null
-    }))
-  }, true)
-  /** A finger that scrolls the page presses something as well, but no click follows. */
-  for (const name of ['keydown', 'pointercancel']) {
-    document.addEventListener(name, () => {
-      press.element = null
-    }, true)
-  }
-}
 
 /** What is opening a modal or a dialog, unless that is something inside of it. */
 export function findOpener(root: Element | undefined): Opener | undefined {

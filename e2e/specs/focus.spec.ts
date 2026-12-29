@@ -390,8 +390,9 @@ test.describe('focus of modals on top of each other', () => {
   test('openers are right when the next modals open before the focus has moved in', async ({ app, page }) => {
     await app.goto()
     const { x, y, width, height } = (await page.locator('#open-a').boundingBox())!
-    /** The double click is where `a` and `b` both have the button for the next one. */
-    await Promise.all([page.mouse.click(x + width / 2, y + height / 2), page.mouse.dblclick(445, 262)])
+    /** Where `a` and `b` both have the button for the next one. */
+    const next = [445, 262] as const
+    await Promise.all([page.mouse.click(x + width / 2, y + height / 2), page.mouse.click(...next), page.mouse.click(...next)])
     await app.expectFocus('content of c')
     for (const opener of ['b-open-c', 'a-open-b', 'open-a']) {
       await page.keyboard.press('Escape')

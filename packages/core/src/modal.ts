@@ -7,6 +7,7 @@ import { closest, contains } from './dom'
 import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
+import { isStray } from './press'
 import { createScrollHold } from './scroll'
 import { changed, findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
@@ -450,8 +451,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   let pressed: EventTarget | null = null
 
   function onMousedown(e: MouseEvent) {
-    /** The second click of a double one was meant for what opened the modal. */
-    pressed = e.button === 0 && e.detail < 2 ? e.target : null
+    pressed = e.button === 0 && !isStray() ? e.target : null
     /** It would take the focus out of the modal, and Esc with it. */
     if (e.target === elements.root)
       e.preventDefault()
