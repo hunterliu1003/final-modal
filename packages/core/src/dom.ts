@@ -10,29 +10,20 @@ export function getActiveElement(): Element | null {
   return element
 }
 
-/** Like `closest()`, also out of the shadow roots around the element. */
+/** Like `closest()`, also out of the shadow roots around the element and of the slots it was given to. */
 export function closest(element: Element, selector: string): Element | null {
   let from: Element | undefined = element
-  while (from) {
-    const found = from.closest(selector)
-    if (found)
-      return found
-    from = hostOf(from)
-  }
-  return null
+  while (from && !from.matches(selector))
+    from = parentOf(from)
+  return from ?? null
 }
 
-/** Like `contains()`, also for an element in a shadow root inside `parent`. */
+/** Like `contains()`, also for an element in a shadow root inside `parent`, or in a slot there. */
 export function contains(parent: Element | undefined, element: Element | null): boolean {
-  if (!parent)
-    return false
   let child = element ?? undefined
-  while (child) {
-    if (parent.contains(child))
-      return true
-    child = hostOf(child)
-  }
-  return false
+  while (child && child !== parent)
+    child = parentOf(child)
+  return !!child
 }
 
 /** Moves a node, also from elsewhere in the page without resetting it: a plain move takes the focus away and loads iframes again. */
