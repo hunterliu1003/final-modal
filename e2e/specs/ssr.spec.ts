@@ -114,7 +114,7 @@ test.describe('rendered by a server, before any script runs', () => {
   test('an open modal can be seen, but no closed one and no dialog', async ({ app, page }) => {
     await page.goto(urlOf({ open: ['a', 'd'], b: { keepMounted: true } }))
     await expect(app.content('a')).toBeVisible()
-    await expect(app.root('b')).toHaveCount(app.platform.portalsOnServer ? 1 : 0)
+    await expect(app.root('b')).toHaveCount(app.platform.sendsClosed ? 1 : 0)
     for (const part of [app.root('b'), app.overlay('b'), app.content('b'), app.root('d')])
       await expect(part).toBeHidden()
     await expect(app.root('c')).toHaveCount(0)

@@ -189,8 +189,7 @@ test.describe('events and results', () => {
     await app.goto()
     await app.openByClick('a')
     await page.click('#a-input')
-    /** An owner that decides alone was not asked for anything yet, and has nothing to take back. */
-    const stopped = ['a:beforeClose', ...(app.platform.controlled ? [] : ['a:update:true'])]
+    const stopped = ['a:beforeClose', ...(app.platform.repeatsOpen ? ['a:update:true'] : [])]
     async function stopNextClose() {
       await app.clearLog()
       await page.evaluate(() => fixture.stopNext('a', 'close'))
@@ -379,6 +378,19 @@ test.describe('events and results', () => {
     expect(await app.log()).toEqual(['h:beforeOpen', 'h:beforeOpen', 'h:opened', 'h:beforeClose'])
   })
 
+  test('kept mounted, then destroyed and opened in one go: beforeOpen is asked once', async ({ app, page }) => {
+    await app.goto()
+    expect(await page.evaluate(async () => {
+      const { open, close, destroy } = fixture.handle('k')
+      await open()
+      await close()
+      destroy()
+      return open()
+    })).toBe('opened')
+    await expect(app.root('k')).toBeVisible()
+    expect(await app.log()).toEqual(['k:beforeOpen', 'k:opened', 'k:beforeClose', 'k:closed', 'k:beforeOpen', 'k:opened'])
+  })
+
   test('removed while it opens or closes: settles that as destroyed', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'slow' } })
     const removeDuring = (change: 'open' | 'close') => page.evaluate((change) => {
@@ -439,7 +451,7 @@ test.describe('events and results', () => {
   })
 
   test('opened from code: one that starts open shows with its container, and open() joins it', async ({ app, page }) => {
-    test.skip(!!app.platform.needsNoContainer, 'There is no container to wait for.')
+    test.skip(!app.platform.needsContainer, 'There is no container to wait for.')
     app.allow(/no ModalsContainer/)
     await app.goto({ h: { defaultOpen: true }, k: { defaultOpen: true }, containers: 0 })
     expect(await page.evaluate(() => {
@@ -454,7 +466,7 @@ test.describe('events and results', () => {
   })
 
   test('opened from code: one that starts open never shows when it is closed before it could', async ({ app, page }) => {
-    test.skip(!!app.platform.needsNoContainer, 'There is no container to wait for.')
+    test.skip(!app.platform.needsContainer, 'There is no container to wait for.')
     app.allow(/no ModalsContainer/)
     await app.goto({ h: { defaultOpen: true }, containers: 0 })
     expect(await page.evaluate(() => {
