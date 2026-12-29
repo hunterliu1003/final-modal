@@ -366,6 +366,19 @@ test.describe('events and results', () => {
     expect(await app.log()).toEqual(['h:beforeOpen', 'h:beforeOpen', 'h:opened', 'h:beforeClose'])
   })
 
+  test('kept mounted, then destroyed and opened in one go: beforeOpen is asked once', async ({ app, page }) => {
+    await app.goto()
+    expect(await page.evaluate(async () => {
+      const { open, close, destroy } = fixture.handle('k')
+      await open()
+      await close()
+      destroy()
+      return open()
+    })).toBe('opened')
+    await expect(app.root('k')).toBeVisible()
+    expect(await app.log()).toEqual(['k:beforeOpen', 'k:opened', 'k:beforeClose', 'k:closed', 'k:beforeOpen', 'k:opened'])
+  })
+
   test('removed while it opens or closes: settles that as destroyed', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'slow' } })
     const removeDuring = (change: 'open' | 'close') => page.evaluate((change) => {
