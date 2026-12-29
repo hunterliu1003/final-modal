@@ -69,6 +69,16 @@ function returnTarget(entry: StackEntry, opener: Opener | undefined): HTMLElemen
   return candidates.find(el => el instanceof HTMLElement || el instanceof SVGElement) ?? top?.content?.() ?? false
 }
 
+function leadsTo(modal: Element | null | undefined, root: Element) {
+  const { openers } = getPage()
+  for (const passed = new Set<Element>(); modal && !passed.has(modal); modal = openers.get(modal)?.modal) {
+    if (modal === root)
+      return true
+    passed.add(modal)
+  }
+  return false
+}
+
 /** What had the focus gets it back. focus-trap also selects the text of an input, which the next key would replace. */
 function giveBack(element: HTMLElement | SVGElement, { preventScroll }: FocusTrapOptions) {
   if (!(element instanceof HTMLInputElement))
@@ -155,7 +165,11 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       if (focusTrap() === false)
         return
       /** Opened again while it was closing, the focus can still be inside: it keeps where it opened from before. */
-      opener = findOpener(entry.element()) ?? opener
+      const root = entry.element()
+      const next = findOpener(root)
+      /** Two that stay mounted and open each other in turn: the way back to the page is the one of the first time. */
+      if (next && !(root && leadsTo(next.modal, root)))
+        opener = next
     },
     focus() {
       const root = entry.element()
