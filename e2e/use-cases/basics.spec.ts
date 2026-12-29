@@ -131,13 +131,17 @@ test('modal-login-form checks the fields, and keeps them when the server says no
   await expect(button(page, 'Sign out')).toBeFocused()
 })
 
-test('modal-long-scroll scrolls its text between a title and a button that stay', async ({ page }) => {
+test('modal-long-scroll scrolls its text, while the title, the button and the page stay', async ({ page }) => {
   const rules = await open(page, 'modal-long-scroll')
   const last = rules.getByRole('heading', { name: 'Listen for the bell' })
   await expect(last).not.toBeInViewport()
   await page.keyboard.press('End')
   await expect(last).toBeInViewport()
   await expect(rules.getByRole('heading', { name: 'Visitor rules' })).toBeInViewport()
+  await button(rules, 'Got it').press('End')
+  await rules.getByRole('region').press('Home')
+  await expect(last).not.toBeInViewport()
+  expect(await page.evaluate(() => scrollY)).toBe(0)
   await button(rules, 'Got it').click()
   await expect(modal(page)).toHaveCount(0)
 })
