@@ -132,17 +132,11 @@ Contribution Guide
 # Install packages, which also builds vue-final-modal
 pnpm install
 
-# Run both docs and viteplay
-pnpm dev
-
 # Rebuild vue-final-modal on change
 pnpm dev:vfm
 
 # Run docs: http://localhost:3000/
 pnpm dev:docs
-
-# Run viteplay: http://localhost:5173/
-pnpm dev:viteplay
 ```
 :::
 ::

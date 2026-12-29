@@ -4,12 +4,9 @@
   "private": true,
   "scripts": {
     "build": "pnpm --filter \"./packages/*\" run build",
-    "dev": "concurrently \"pnpm:dev:docs\" \"pnpm:dev:viteplay\"",
     "dev:docs": "pnpm --filter docs dev",
     "build:docs": "pnpm --filter docs build",
     "generate:docs": "pnpm --filter docs generate",
-    "dev:viteplay": "pnpm --filter viteplay dev",
-    "build:viteplay": "pnpm --filter viteplay build",
     "bump": "node scripts/bump.mjs",
     "lint": "eslint . --fix",
     "typecheck": "pnpm --parallel typecheck",
@@ -20,8 +17,6 @@
     "@arethetypeswrong/core": "^0.18.5",
     "@release-it/conventional-changelog": "^12.0.2",
     "@types/node": "^20.14.1",
-    "@vitejs/plugin-vue": "^5.2.4",
-    "concurrently": "^8.2.2",
     "eslint": "^10.12.0",
     "jiti": "^2.7.0",
     "pnpm": "^9.12.0",
@@ -30,7 +25,6 @@
     "semver": "^7.8.5",
     "tsdown": "0.22.5",
     "typescript": "^6.0.3",
-    "vite": "^6.4.3",
     "vue-tsc": "^3.3.7"
   },
   "pnpm": {
