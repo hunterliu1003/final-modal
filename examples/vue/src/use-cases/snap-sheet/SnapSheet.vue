@@ -1,0 +1,107 @@
+<script setup lang="ts">
+import type { SheetPosition, SheetStop } from './sheet'
+import { VueFinalModal } from '@final-modal/vue'
+import { onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { createSheet } from './sheet'
+import './snap-sheet.css'
+
+const { stops } = defineProps<{
+  /** From the lowest to the highest one. */
+  stops: SheetStop[]
+}>()
+
+const emit = defineEmits<{
+  /** In every frame in which it moves. */
+  move: [position: SheetPosition]
+}>()
+
+const open = defineModel<boolean>({ required: true })
+/** The place of the current stop in `stops`. */
+const stop = defineModel<number>('stop', { required: true })
+
+const header = useTemplateRef('header')
+const list = useTemplateRef('list')
+/** The page behind is out of use while the sheet is all the way up, unless there is room beside it. */
+const covers = ref(false)
+
+let sheet: ReturnType<typeof createSheet> | undefined
+
+const transition = {
+  css: false,
+  onEnter(panel: Element, done: () => void) {
+    sheet ??= createSheet({
+      panel: panel as HTMLElement,
+      header: header.value!,
+      list: list.value!,
+      stops,
+      move(position) {
+        covers.value = position.cover >= 1
+        emit('move', position)
+      },
+      settle: next => stop.value = next,
+      close: () => open.value = false,
+    })
+    sheet.open(stop.value, done)
+  },
+  onLeave: (_: Element, done: () => void) => sheet!.close(done),
+  onAfterLeave: destroy,
+}
+
+function destroy() {
+  sheet?.destroy()
+  sheet = undefined
+}
+
+watch(stop, next => sheet?.moveTo(next))
+onBeforeUnmount(destroy)
+
+const steps: Record<string, number> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, Home: -Infinity, End: Infinity }
+
+function onKeydown(event: KeyboardEvent) {
+  const step = steps[event.key]
+  if (!step)
+    return
+  event.preventDefault()
+  stop.value = Math.min(Math.max(stop.value + step, 0), stops.length - 1)
+}
+
+/** What the keyboard has reached has to show. */
+function onFocusin({ target }: FocusEvent) {
+  if ((target as Element).matches(':focus-visible'))
+    stop.value = Math.max(stop.value, 1)
+}
+</script>
+
+<template>
+  <VueFinalModal
+    v-model="open"
+    content-class="sheet__panel"
+    :content-transition="transition"
+    :background="covers ? 'non-interactive' : 'interactive'"
+    :click-to-close="false"
+    :focus-trap="false"
+    :lock-scroll="false"
+    hide-overlay
+    @click-outside="stop--"
+  >
+    <div ref="header" class="sheet__header">
+      <button
+        type="button"
+        class="sheet__handle"
+        role="slider"
+        aria-label="Height"
+        aria-orientation="vertical"
+        aria-valuemin="0"
+        :aria-valuemax="stops.length - 1"
+        :aria-valuenow="stop"
+        :aria-valuetext="stops[stop]!.label"
+        @click="stop = (stop + 1) % stops.length"
+        @keydown="onKeydown"
+      />
+      <slot name="header" />
+    </div>
+    <div ref="list" class="sheet__list" tabindex="0" @focusin="onFocusin">
+      <slot />
+    </div>
+  </VueFinalModal>
+</template>
