@@ -14,6 +14,7 @@ const emit = defineEmits<{ run: [command: Command] }>()
 const id = useId()
 const input = useTemplateRef('input')
 const results = useTemplateRef('results')
+const content = useTemplateRef('content')
 const list = useTemplateRef('list')
 
 /** The commands whose children are shown, from the outermost to the innermost. */
@@ -26,7 +27,7 @@ const commands = computed(() => found.value.flatMap(group => group.commands))
 const active = ref(0)
 watch(commands, () => {
   active.value = 0
-  results.value!.scrollTop = 0
+  list.value!.scrollTop = 0
 })
 
 function move(step: number) {
@@ -80,7 +81,7 @@ function onKeydown(event: KeyboardEvent) {
 let stopAutoHeight: () => void
 onMounted(() => {
   input.value!.focus()
-  stopAutoHeight = autoHeight(results.value!, list.value!)
+  stopAutoHeight = autoHeight(results.value!, content.value!)
 })
 onBeforeUnmount(() => stopAutoHeight())
 </script>
@@ -109,9 +110,9 @@ onBeforeUnmount(() => stopAutoHeight())
     >
   </div>
 
-  <div :id="id" ref="results" class="palette__results" role="listbox" aria-label="Commands">
-    <div ref="list">
-      <div :key="path.length" class="palette__list" :data-direction="direction">
+  <div ref="results" class="palette__results">
+    <div ref="content">
+      <div :id="id" :key="path.length" ref="list" class="palette__list" role="listbox" aria-label="Commands" :data-direction="direction">
         <div v-for="group in found" :key="group.label" role="group" :aria-label="group.label">
           <div class="palette__label" aria-hidden="true">
             {{ group.label }}

@@ -104,4 +104,7 @@ test('is accessible, closed and open', async ({ page }) => {
   await page.getByRole('button', { name: 'Search the collection' }).click()
   await expect(palette(page)).toBeVisible()
   await expectAccessible(page, '[role=dialog]')
+  await page.getByRole('combobox').fill('nothing like it')
+  await expect(palette(page)).toContainText('Nothing matches')
+  await expectAccessible(page, '[role=dialog]')
 })

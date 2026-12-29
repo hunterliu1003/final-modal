@@ -9,9 +9,6 @@
 .palette__overlay { background: var(--scrim); }
 
 .palette__content {
-  display: flex;
-  flex-direction: column;
-  max-height: min(34rem, 76dvh);
   overflow: clip;
   border-radius: 1.25rem;
   background: var(--surface);
@@ -54,13 +51,15 @@
 }
 
 .palette__results {
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: clip;
   transition: height .22s var(--ease);
 }
 
 .palette__list {
+  max-height: min(27rem, 52dvh);
   padding: .5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
   animation: palette-forward .24s var(--ease);
 
   &[data-direction='back'] { animation-name: palette-back; }
