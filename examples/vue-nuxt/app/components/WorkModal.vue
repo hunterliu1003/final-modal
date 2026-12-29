@@ -21,12 +21,25 @@ onMounted(() => window.addEventListener('popstate', onPopstate))
 onUnmounted(() => window.removeEventListener('popstate', onPopstate))
 watch(currentRoute, () => transition.css = true, { flush: 'post' })
 
-/** Goes back when the modal was opened from the list, so that Forward opens it again. Otherwise the list takes the place of the work. */
+/** How long the history was when the work was opened. */
+let entries = 0
+watchPostEffect(() => entries = open.value ? history.length : 0)
+
+/**
+ * Goes back when the modal was opened from the list, so that Forward opens it again. Otherwise the list takes the place of the work,
+ * also when more has happened since: a frame shares its history with the page around it, and Back would undo what was done there.
+ */
 function showList() {
   const { back } = router.options.history.state
-  if (back && router.resolve(String(back)).path === '/')
+  if (back && router.resolve(String(back)).path === '/' && history.length === entries)
     router.back()
   else
+    router.replace('/')
+}
+
+/** Should Back have led elsewhere after all: while the route stays open, no other work could open the modal again. */
+function onClosed() {
+  if (open.value)
     router.replace('/')
 }
 
@@ -35,7 +48,7 @@ function setReturnFocus() {
   const link = document.querySelector<HTMLElement>(`#${shown.value.params.slug} a`)!
   const { top, bottom } = link.getBoundingClientRect()
   if (bottom < 0 || top > innerHeight)
-    link.scrollIntoView({ block: 'center' })
+    window.scrollBy(0, (top + bottom - innerHeight) / 2)
   return link
 }
 
@@ -55,6 +68,7 @@ function follow(rel: 'prev' | 'next') {
     :overlay-transition="transition"
     :focus-trap="{ initialFocus: '.work', preventScroll: true, setReturnFocus }"
     aria-labelledby="work-title"
+    @closed="onClosed"
     @keydown.left.exact="follow('prev')"
     @keydown.right.exact="follow('next')"
   >

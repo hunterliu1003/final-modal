@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, test } from './support'
+import { expect, expectAccessible, test, visitInFrame } from './support'
 
 const work = (page: Page) => page.getByRole('dialog')
 const link = (page: Page, name: string) => page.getByRole('link', { name })
@@ -112,6 +112,22 @@ test('previous and next take the place of the work, and the focus returns to the
   await left(page)
   await expect(link(page, 'Hippopotamus')).toBeFocused()
   await expect(link(page, 'Hippopotamus')).toBeInViewport()
+})
+
+test('in a frame, Close shows the list, and the page around it stays as it is', async ({ page }) => {
+  const frame = await visitInFrame(page, '')
+  const hippo = frame.getByRole('link', { name: 'Hippopotamus' })
+  await frame.getByRole('link', { name: 'Under the Wave' }).click()
+  await frame.getByRole('link', { name: 'Previous: Hippopotamus' }).click()
+  /** As a link to a heading does. The two pages share one history. */
+  await page.evaluate(() => location.hash = 'heading')
+  await frame.getByRole('link', { name: 'Close' }).click()
+  await expect(frame.getByRole('dialog')).toHaveCount(0)
+  await expect(hippo).toBeFocused()
+  await expect(hippo).toBeInViewport()
+  expect(await page.evaluate(() => [location.hash, scrollY])).toEqual(['#heading', 0])
+  await hippo.click()
+  await expect(frame.getByRole('dialog', { name: 'Hippopotamus' })).toBeVisible()
 })
 
 test('turns the page at once for people who prefer less motion', { tag: '@desktop' }, async ({ page }) => {
