@@ -9,3 +9,5 @@ node_modules
 *.log
 .nuxt
 .output
+.angular
+.svelte-kit

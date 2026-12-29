@@ -1,0 +1,60 @@
+{
+  "name": "@final-modal/svelte",
+  "type": "module",
+  "version": "0.0.0",
+  "private": false,
+  "description": "Accessible, stackable and swipeable modals for Svelte",
+  "author": "Hunter Liu",
+  "license": "MIT",
+  "homepage": "https://svelte.final-modal.org/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hunterliu1003/final-modal.git",
+    "directory": "packages/svelte"
+  },
+  "bugs": {
+    "url": "https://github.com/hunterliu1003/final-modal/issues",
+    "email": "hunterliu1003@gmail.com"
+  },
+  "keywords": [
+    "svelte",
+    "modal",
+    "dialog",
+    "popup"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte": "./dist/index.js"
+    },
+    "./style.css": {
+      "types": "./dist/style.css.d.ts",
+      "default": "./dist/style.css"
+    }
+  },
+  "svelte": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "svelte-check --fail-on-warnings",
+    "prepublishOnly": "node -e \"if (!process.env.npm_config_user_agent?.startsWith('pnpm/')) { console.error('Publish with pnpm publish, which replaces the workspace: ranges'); process.exit(1) }\""
+  },
+  "peerDependencies": {
+    "svelte": "^5.33.6"
+  },
+  "dependencies": {
+    "@final-modal/core": "workspace:^",
+    "esm-env": "^1.2.2"
+  },
+  "devDependencies": {
+    "@sveltejs/package": "^3.0.3",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2"
+  }
+}
