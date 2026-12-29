@@ -1,3 +1,6 @@
+/** Registered, it can fade from work to work. A change of theme shows at once then, as it does on the text. */
+@property --color { syntax: '<color>'; inherits: true; initial-value: #000; }
+
 /** A picture on a wall that takes its color from it, and a label: next to each other when there is room, otherwise below each other. */
 .work {
   display: flex;
@@ -91,7 +94,7 @@
 /** Only once the visitor has paged: the first view may come from the server, and stands still. */
 .work[data-direction] {
   --from: 2.5rem;
-  transition: background .3s;
+  transition: --color .3s;
 
   &[data-direction='previous'] { --from: -2.5rem; }
   & .work__picture { animation: work-turn .32s var(--ease); }
