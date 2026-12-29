@@ -60,6 +60,7 @@ function next() {
 }
 
 function start() {
+  answer = undefined
   if (!kept.value) {
     Object.assign(booking, newBooking(rates))
     checked.clear()
@@ -87,7 +88,6 @@ function ask(event: { stop: () => void }) {
     return
   }
   kept.value = answer === 'keep'
-  answer = undefined
 }
 
 function leave(given: 'keep' | 'discard') {
