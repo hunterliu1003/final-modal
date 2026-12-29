@@ -132,17 +132,20 @@ Contribution Guide
 # Install packages, which also builds vue-final-modal
 pnpm install
 
-# Run both docs and viteplay
-pnpm dev
+# Run Storybook, with the modals of every platform: http://localhost:6006/
+pnpm storybook
 
-# Rebuild vue-final-modal on change
-pnpm dev:vfm
+# Run the one of a single platform (vue or react). With `--host 0.0.0.0`, a phone can open it as well
+pnpm storybook react
+
+# Check that every story opens
+pnpm test:storybook
+
+# Rebuild a package on change
+pnpm --filter @final-modal/vue dev
 
 # Run docs: http://localhost:3000/
 pnpm dev:docs
-
-# Run viteplay: http://localhost:5173/
-pnpm dev:viteplay
 ```
 :::
 ::

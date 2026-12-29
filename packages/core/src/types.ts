@@ -77,7 +77,7 @@ export interface ModalOptions {
    */
   zIndexFn?: ((context: { index: number }) => number | undefined) | undefined
   /**
-   * Close by swiping in this direction.
+   * Close by swiping in this direction. It moves the content with `transform`: place that with flex, grid, `inset` or `translate`.
    * @default 'none'
    */
   swipeToClose?: SwipeDirection | undefined

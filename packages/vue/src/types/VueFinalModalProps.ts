@@ -193,7 +193,7 @@ export const vueFinalModalProps = {
     default: ({ index }: { index: number }) => 1000 + 2 * index,
   },
   /**
-   * @description The direction of swiping to close the modal
+   * @description The direction of swiping to close the modal. It moves the content with `transform`: place that with flex, grid, `inset` or `translate`
    * @default `none`
    * @example
    * Set swipeToClose="none" to disable swiping to close

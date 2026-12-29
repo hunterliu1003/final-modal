@@ -1,0 +1,72 @@
+/** Without it, a Mac shows a scrollbar that takes no room, and a locked page has none to keep. */
+::-webkit-scrollbar { width: .75rem; }
+::-webkit-scrollbar-thumb { background: var(--line); }
+
+.page { max-width: 44rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+.page__title { margin-bottom: .25rem; font-size: 1.75rem; }
+
+.page__bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin-top: 1rem;
+  padding: 1rem 0;
+  background: var(--page);
+}
+
+.page__row {
+  display: flex;
+  gap: .75rem;
+  padding: .75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.box { position: relative; height: 30rem; margin: 2rem; border: 1px solid var(--line); }
+.box .page { height: 100%; overflow: auto; }
+
+.modal { display: flex; }
+.modal > .vfm__overlay, ::backdrop { background: var(--scrim); }
+
+.card, .sheet, .full, .corner {
+  padding: 1.5rem;
+  overflow: auto;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  outline: none;
+}
+
+.card, .corner {
+  width: min(28rem, 100% - 2rem);
+  max-height: calc(100% - 2rem);
+  margin: auto;
+  border-radius: 1.25rem;
+}
+
+/** One that opens on top of another leaves that in sight. */
+.card {
+  --above: calc(var(--level, 1) - 1);
+
+  translate: calc(var(--above) * min(1.5rem, 1.25vw)) calc(var(--above) * 1.5rem);
+}
+
+.corner { width: 20rem; margin: auto 1rem 1rem auto; }
+.sheet { width: 100%; max-height: 90%; margin-top: auto; border-radius: 1.25rem 1.25rem 0 0; }
+.full { width: 100%; }
+
+.modal__title { font-size: 1.25rem; }
+.modal__text { margin-top: .5rem; color: var(--muted); white-space: pre-line; }
+.modal__field { display: grid; gap: .25rem; margin-top: 1rem; }
+.modal__field input {
+  padding: .5rem .75rem;
+  border: 1px solid var(--muted);
+  border-radius: .5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.modal__buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.5rem; }

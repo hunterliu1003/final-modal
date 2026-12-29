@@ -8,7 +8,7 @@ import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
 import { createScrollHold } from './scroll'
-import { findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
+import { changed, findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
 import { createSwipe } from './swipe'
 import { enterTopLayer, isAboveTopLayer, leaveTopLayer, watchMoves } from './topLayer'
@@ -69,7 +69,7 @@ export interface Modal extends ModalParent {
   subscribe: (listener: () => void) => () => void
   setOpen: (open: boolean) => void
   toggle: ModalToggle
-  /** Follows the options that changed: the owner's open state, the id and `lockScroll`. */
+  /** Follows the options that changed: the owner's open state, the id, `lockScroll`, `focusTrap`, `background`, `overlayBehavior` and `hideOverlay`. */
   sync: () => void
   /** Tells which elements render the modal, and listens on them. Without an element once that is removed. */
   setElement: (name: keyof ModalElements, element: HTMLElement | undefined | null) => void
@@ -131,7 +131,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     },
   }
 
-  const focus = createFocus(entry, () => options().focusTrap)
+  const focus = createFocus(entry, () => options().focusTrap, afterRender)
   const scroll = createScrollHold(() => elements.root)
   const swipe = createSwipe({
     element: () => options().showSwipeBanner ? elements.swipeBanner : elements.content,
@@ -516,6 +516,9 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       lifecycle.sync()
       holdScroll()
       syncOverlay()
+      if (lifecycle.get().open && startedRun === run)
+        focus.sync()
+      changed(stack)
     },
     setElement(name, element) {
       if ((element ?? undefined) === elements[name])
