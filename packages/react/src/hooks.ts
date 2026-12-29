@@ -21,9 +21,14 @@ export function useLatest<T>(value: T) {
 
 /** Asks for a render and calls back once it is in the DOM, before the browser paints it. */
 export function useAfterRender(): AfterRender {
-  const [, render] = useReducer((count: number) => count + 1, 0)
+  const [renders, render] = useReducer((count: number) => count + 1, 0)
+  const done = useRef(renders)
   const [queue] = useState<(() => void)[]>(() => [])
   useIsomorphicLayoutEffect(() => {
+    /** React in development runs an effect twice without a render in between. */
+    if (done.current === renders)
+      return
+    done.current = renders
     queue.splice(0).forEach(callback => callback())
   })
   return useCallback((callback) => {

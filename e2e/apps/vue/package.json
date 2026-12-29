@@ -1,0 +1,14 @@
+{
+  "name": "e2e-vue",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@final-modal/scroll-lock": "workspace:^",
+    "@final-modal/vue": "workspace:^",
+    "vue": "3.5.39"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.9",
+    "vite": "^8.3.2"
+  }
+}

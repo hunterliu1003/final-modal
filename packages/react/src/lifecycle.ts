@@ -73,9 +73,9 @@ export function useRegistered(modal: ModalInstance, entry: AppModalEntry | undef
   const modals = useContext(ModalsContext)
   useIsomorphicLayoutEffect(() => {
     const forget = modals.add(modal)
-    const unsubscribe = entry?.handle.subscribe(sync)
+    const unfollow = entry?.handle.follow(sync)
     return () => {
-      unsubscribe?.()
+      unfollow?.()
       forget()
     }
   }, [modals, modal, entry, sync])

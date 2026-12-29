@@ -1,0 +1,125 @@
+import type { Locator, Page } from '@playwright/test'
+import type { Platform, PlatformName } from './platforms'
+import type { Config, Name, Platform as Manager, Props, Sample } from './shared/fixture'
+import { test as base, expect } from '@playwright/test'
+import { PLATFORMS } from './platforms'
+
+export { expect }
+
+/** `window.fixture`, see `connect()` in shared/fixture.ts. */
+interface WindowFixture extends Omit<Manager, 'handles'> {
+  log: string[]
+  samples: Sample[]
+  hookCalls: string[]
+  statuses: (name: Name) => string[]
+  handle: (name: 'h' | 'k') => Manager['handles']['h']
+  setShow: (name: Name, value: boolean) => void
+  getShow: (name: Name) => boolean
+  setProps: (name: Name, patch: Props) => void
+  stopNext: (name: Name, change: 'open' | 'close', late?: boolean) => void
+  onEvent: (name: Name, event: string, reaction?: { open?: Name, close?: Name, focus?: string }) => void
+  mount: (name: Name | 'page', value: boolean) => void
+  mountContainer: (index: 0 | 1, value: boolean) => void
+  lockCount: (selector: string) => number
+}
+
+declare global {
+  interface Window {
+    fixture: WindowFixture
+  }
+  /** The one of the page, inside `page.evaluate()`. */
+  const fixture: WindowFixture
+}
+
+/** The page of the fixture app, with what most tests ask of it. */
+export class App {
+  /** What the page reported that a test did not expect: `allow()` those it does. */
+  readonly problems: string[] = []
+  private readonly allowed: RegExp[] = []
+
+  constructor(readonly page: Page, readonly platform: Platform) {
+    page.on('pageerror', error => this.problems.push(String(error)))
+    page.on('console', (message) => {
+      if (['error', 'warning'].includes(message.type()))
+        this.problems.push(message.text())
+    })
+  }
+
+  async goto(config: Config = {}, path: '/' | '/ssr' = '/') {
+    await this.page.goto(`${path}?config=${encodeURIComponent(JSON.stringify(config))}`)
+    await this.page.waitForFunction(() => 'fixture' in window)
+  }
+
+  allow(pattern: RegExp) {
+    this.allowed.push(pattern)
+  }
+
+  get unexpected() {
+    return this.problems.filter(problem => !this.allowed.some(pattern => pattern.test(problem)))
+  }
+
+  root(name: Name): Locator {
+    return this.page.locator(`#${name}`)
+  }
+
+  content(name: Name) {
+    return this.root(name).locator('> .vfm__content')
+  }
+
+  overlay(name: Name) {
+    return this.root(name).locator('> .vfm__overlay')
+  }
+
+  /** Opens it with the state its owner holds, and waits until it has opened. */
+  async open(name: Name) {
+    await this.page.evaluate(name => fixture.setShow(name, true), name)
+    await this.expectEvent(name, 'opened')
+  }
+
+  async close(name: Name) {
+    await this.page.evaluate(name => fixture.setShow(name, false), name)
+    await this.expectEvent(name, 'closed')
+  }
+
+  log() {
+    return this.page.evaluate(() => fixture.log)
+  }
+
+  clearLog() {
+    return this.page.evaluate(() => void fixture.log.splice(0))
+  }
+
+  async expectLog(log: string[]) {
+    await expect.poll(() => this.log()).toEqual(log)
+  }
+
+  /** The last thing that happened to a modal. */
+  async expectEvent(name: Name, event: string) {
+    await expect.poll(async () => (await this.log()).findLast(entry => entry.startsWith(`${name}:`))).toBe(`${name}:${event}`)
+  }
+
+  /** The id of what has the focus, `content of a` for the content of a modal, or the name of the element. */
+  focused() {
+    return this.page.evaluate(() => {
+      const element = document.activeElement!
+      return element.id || (element.matches('.vfm__content') ? `content of ${element.parentElement!.id}` : element.localName)
+    })
+  }
+
+  async expectFocus(where: string) {
+    await expect.poll(() => this.focused()).toBe(where)
+  }
+
+  async expectLocked(locked = true) {
+    await expect.poll(() => this.page.evaluate(() => document.body.style.overflowY)).toBe(locked ? 'hidden' : '')
+  }
+}
+
+export const test = base.extend<{ platform: PlatformName, app: App }>({
+  platform: ['vue', { option: true }],
+  app: async ({ page, platform }, use) => {
+    const app = new App(page, PLATFORMS[platform])
+    await use(app)
+    expect(app.unexpected).toEqual([])
+  },
+})

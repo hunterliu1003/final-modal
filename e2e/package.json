@@ -1,0 +1,13 @@
+{
+  "name": "e2e",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@final-modal/scroll-lock": "workspace:^",
+    "@playwright/test": "^1.66.1"
+  }
+}
