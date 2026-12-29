@@ -567,8 +567,10 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
       away = true
     },
     release(gone: boolean) {
-      if (gone)
-        latest++
+      if (!gone)
+        return
+      latest++
+      open = false
     },
   }
 }
