@@ -65,7 +65,7 @@ const steps: Record<string, number> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1
 
 function onKeydown(event: KeyboardEvent) {
   const step = steps[event.key]
-  if (!step)
+  if (!step || event.altKey || event.ctrlKey || event.metaKey)
     return
   event.preventDefault()
   stop.value = Math.min(Math.max(stop.value + step, 0), stops.length - 1)
