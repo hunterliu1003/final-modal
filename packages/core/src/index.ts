@@ -1,7 +1,7 @@
 export { createDialog } from './dialog'
 export type { Dialog, DialogConfig, DialogOptions } from './dialog'
 export { moveInto } from './dom'
-export { lastPress, trackPresses } from './focus'
+export { trackPresses } from './focus'
 export { createModalHandle } from './handle'
 export type { ModalHandle, ModalHandleConfig } from './handle'
 export { createHookTransitions, createLifecycle } from './lifecycle'
