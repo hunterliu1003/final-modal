@@ -38,7 +38,7 @@ const booked = computed(() => step.value > REVIEW)
 /** The fields of each step. What is wrong with them only shows once the visitor has left them, or wants to go on. */
 const fields: Field[][] = [['day', 'time'], [], ['name', 'email'], []]
 const checked = reactive(new Set<Field>())
-const wrong = computed(() => problems(booking))
+const wrong = computed(() => problems(booking, days))
 const problem = (field: Field) => checked.has(field) ? wrong.value[field] : undefined
 
 /** From the overview, each part leads straight back to it. */
@@ -57,12 +57,14 @@ function next() {
 }
 
 function start() {
-  if (kept.value)
-    return
-  Object.assign(booking, newBooking(rates))
-  step.value = 0
-  checked.clear()
-  reviewed.value = false
+  if (!kept.value) {
+    Object.assign(booking, newBooking(rates))
+    checked.clear()
+    reviewed.value = false
+  }
+  /** Also for a booking that was kept until its time was over. */
+  if (wrong.value.time)
+    step.value = 0
 }
 
 /** What the visitor wants to do with an unfinished booking. */
