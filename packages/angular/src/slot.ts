@@ -1,0 +1,14 @@
+import type { ModalHandle } from '@final-modal/core'
+import { computed, Directive, signal } from '@angular/core'
+import { ModalElement } from './modal-element'
+
+/** On the component that `injectModal()` creates, for the modal in it to find what opens it. */
+@Directive({ host: { '[style.display]': 'display()' } })
+export class Slot {
+  handle?: ModalHandle
+  keepMounted = false
+  /** The one that took the handle: a modal in its content is not the one to open. */
+  readonly modal = signal<object | undefined>(undefined)
+  /** Its modal is elsewhere in the page, and an empty element would still count as an item of a flex or grid container. */
+  protected readonly display = computed(() => this.modal() instanceof ModalElement ? 'contents' : null)
+}
