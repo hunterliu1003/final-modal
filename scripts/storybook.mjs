@@ -11,7 +11,24 @@ const platforms = [
   { name: 'react', title: 'React', port: 6007 },
 ]
 
-const [command, only, ...options] = process.argv.slice(2)
+/** Every platform has the same ones. */
+const stories = [
+  'finaldialog--playground',
+  'finaldialog--with-modal',
+  'finalmodal--bottom-sheet',
+  'finalmodal--full-screen',
+  'finalmodal--in-place',
+  'finalmodal--long-content',
+  'finalmodal--nested',
+  'finalmodal--page-in-use',
+  'finalmodal--playground',
+  'finalmodal--stopped',
+  'usemodal--by-id',
+  'usemodal--confirm',
+]
+
+const [command, ...options] = process.argv.slice(2)
+const only = options[0]?.startsWith('-') ? undefined : options.shift()
 const [host, ...others] = platforms.filter(({ name }) => !only || name === only)
 if (!host) {
   console.error(`There is no Storybook for ${only}, only for ${platforms.map(({ name }) => name).join(', ')}.`)
@@ -24,7 +41,7 @@ process.on('exit', () => children.forEach(child => child.kill()))
 for (const signal of ['SIGINT', 'SIGTERM'])
   process.on(signal, () => process.exit())
 
-function storybook({ name }, args, address) {
+function storybook({ name, title }, args, address) {
   const refs = address && Object.fromEntries(others.map(other => [other.name, { title: other.title, url: address(other) }]))
   const child = spawn('node_modules/.bin/storybook', args, {
     cwd: folder + name,
@@ -33,7 +50,12 @@ function storybook({ name }, args, address) {
   })
   children.push(child)
   return new Promise((resolve) => {
-    child.on('exit', code => code ? process.exit(code) : resolve())
+    child.on('exit', (code) => {
+      if (code === 0)
+        return resolve()
+      console.error(`The Storybook for ${title} has stopped.`)
+      process.exit(code ?? 1)
+    })
   })
 }
 
@@ -61,15 +83,32 @@ async function build() {
   await writeFile(`${folder}dist/index.html`, `<!doctype html><meta http-equiv="refresh" content="0; url=${host.name}/">\n`)
 }
 
-/** Opens every story of the builds. One fails when it logs an error or does not show its modal. */
+async function rests(page, id) {
+  await page.goto(`http://localhost/iframe.html?id=${id}&viewMode=story`)
+  await page.waitForFunction(() => document.querySelector('.modal__title')?.checkVisibility({ opacityProperty: true })
+    && !document.querySelector('[class*="-enter-"]') && !scrollY)
+  return true
+}
+
+/** Opens every story in a browser. One fails when it logs an error or does not show its modal. */
 async function test() {
+  await build()
   const browser = await chromium.launch()
+  function report(name, problems) {
+    console.log([`${problems.length ? '✗' : '✓'} ${name}`, ...problems].join('\n'))
+    if (problems.length)
+      process.exitCode = 1
+  }
 
   for (const { name: platform, title: platformTitle } of [host, ...others]) {
     const built = `${folder}dist/${platform}`
     const { entries } = JSON.parse(await readFile(`${built}/index.json`, 'utf8'))
+    const differing = new Set(stories).symmetricDifference(new Set(Object.keys(entries)))
+    if (differing.size)
+      report(platformTitle, [`Not every platform has these stories: ${[...differing].join(', ')}`])
+
     const context = await browser.newContext()
-    await context.route('http://localhost/**', route => route.fulfill({ path: built + new URL(route.request().url()).pathname }))
+    await context.route('http://localhost/**', route => route.fulfill({ path: built + new URL(route.request().url()).pathname }).catch(() => route.fulfill({ status: 404 })))
 
     for (const { id, title, name } of Object.values(entries)) {
       const problems = new Set()
@@ -78,17 +117,10 @@ async function test() {
       /** Vue only warns of what the others log as an error. */
       page.on('console', message => (message.type() === 'error' || message.text().startsWith('[Vue warn]')) && problems.add(message.text()))
 
-      await page.goto(`http://localhost/iframe.html?id=${id}&viewMode=story`)
-      const heading = page.getByRole('dialog').getByRole('heading')
-      await heading.click({ trial: true, timeout: 10_000 }).catch(error => problems.add(`Its modal does not show. ${error.message}`))
-      /** Playwright scrolls to what it clicks. */
-      if (await page.evaluate(() => scrollY))
-        problems.add('Its modal is not in the window.')
-      await page.close()
-
-      console.log([`${problems.size ? '✗' : '✓'} ${platformTitle}: ${title}/${name}`, ...problems].join('\n'))
-      if (problems.size)
-        process.exitCode = 1
+      /** Timeouts of Playwright do not end for a page that hangs. */
+      if (!await Promise.race([rests(page, id), setTimeout(10_000, false, { ref: false })]))
+        problems.add('Its modal does not come to rest in the window.')
+      report(`${platformTitle}: ${title}/${name}`, [...problems])
     }
   }
   await browser.close()
