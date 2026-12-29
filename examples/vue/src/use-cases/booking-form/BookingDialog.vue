@@ -24,14 +24,13 @@ const kept = defineModel<boolean>('kept', { required: true })
 
 const id = useId()
 const booking = reactive(newBooking(rates))
-const seeYou = computed(() => booking.day === days[0]!.id ? 'today' : `on ${formatDay(booking.day, { weekday: 'long' })}`)
 const step = ref(0)
 const steps = computed(() => [
   { name: 'when', heading: 'When would you like to come?' },
   { name: 'who', heading: 'Who is coming?' },
   { name: 'details', heading: 'Your details' },
   { name: 'review', heading: 'Look it over' },
-  { name: 'booked', heading: `See you ${seeYou.value}` },
+  { name: 'booked', heading: `See you on ${formatDay(booking.day)}` },
 ])
 const REVIEW = 3
 const booked = computed(() => step.value > REVIEW)

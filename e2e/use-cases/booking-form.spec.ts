@@ -65,7 +65,7 @@ test('books with the keyboard alone', { tag: '@desktop' }, async ({ page }) => {
   await expect(heading(page, 'Look it over')).toBeFocused()
   await button(page, 'Book 2 tickets').press('Enter')
 
-  await expect(heading(page, 'See you on Saturday')).toBeFocused()
+  await expect(heading(page, 'See you on Saturday, June 13')).toBeFocused()
   for (const text of ['Sat, June 13', '13:00', '2 tickets', '1 adult, 1 under 18', 'Ada Lind'])
     await expect(booking(page).getByText(text, { exact: true }).filter({ visible: true })).toHaveCount(1)
   await page.keyboard.press('Escape')
@@ -215,5 +215,5 @@ test('is accessible at every step', async ({ page }) => {
   await check()
   await button(page, 'Book 1 ticket').click()
   await check()
-  await expect(heading(page, 'See you on Saturday')).toBeFocused()
+  await expect(heading(page, 'See you on Saturday, June 13')).toBeFocused()
 })
