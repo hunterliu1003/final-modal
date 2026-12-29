@@ -43,6 +43,11 @@ function onClosed() {
     router.replace('/')
 }
 
+/** The page works before its script does: the focus of a visitor who is in it already stays where it is. */
+function initialFocus() {
+  return document.activeElement?.closest('.work-modal') ? undefined : '.work'
+}
+
 /** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
 function setReturnFocus(previous: HTMLElement | SVGElement) {
   const link = document.getElementById(String(shown.value.params.slug))?.querySelector('a')
@@ -68,7 +73,7 @@ function follow(rel: 'prev' | 'next') {
     content-class="work-modal__content"
     :content-transition="transition"
     :overlay-transition="transition"
-    :focus-trap="{ initialFocus: '.work', preventScroll: true, setReturnFocus }"
+    :focus-trap="{ initialFocus, preventScroll: true, setReturnFocus }"
     aria-labelledby="work-title"
     @closed="onClosed"
     @keydown.left.exact="follow('prev')"
