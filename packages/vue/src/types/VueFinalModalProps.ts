@@ -2,6 +2,8 @@ import type { FocusTrapOptions } from '@final-modal/core'
 import type { PropType, RendererElement, TransitionProps } from 'vue'
 import type { ModalId, StyleValue } from '~/types'
 
+export type { FocusTrapOptions }
+
 /**
  * @see [Microsoft/TypeScript#29729](https://github.com/Microsoft/TypeScript/issues/29729)
  */
