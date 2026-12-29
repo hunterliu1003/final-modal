@@ -71,7 +71,11 @@ function call(callback: () => void, event?: StoppableEvent) {
 
 /** The props are read untracked: an effect that opens or closes a modal must not follow them. */
 export function lifecycleConfig(props: () => ModalLifecycleProps, entry: AppModalEntry | undefined): Omit<LifecycleConfig, 'transitions'> {
-  const owner = () => entry ? undefined : untrack(props).open
+  /** In JavaScript it may be what the modal shows, as in `open={photo}`. */
+  const owner = () => {
+    const { open } = untrack(props)
+    return entry || open == null ? undefined : !!open
+  }
 
   return {
     owner,
