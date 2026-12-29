@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Artwork } from '../../art'
 import type { SheetPosition } from './sheet'
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { collection, describe, focusOn, stops } from './demo'
 import FloorPlan from './FloorPlan.vue'
 import SnapSheet from './SnapSheet.vue'
@@ -14,7 +14,9 @@ const opener = useTemplateRef('opener')
 const heading = useTemplateRef('heading')
 
 const open = ref(true)
-const stop = ref(matchMedia('(min-width: 48rem)').matches ? 1 : 0)
+const stop = ref(0)
+/** A server does not know how wide the screen is. */
+onMounted(() => stop.value = matchMedia('(min-width: 48rem)').matches ? 1 : 0)
 /** On a phone the highest stop leaves nothing of the plan to use. */
 const covered = ref(false)
 

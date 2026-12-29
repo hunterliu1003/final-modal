@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SheetPosition, SheetStop } from './sheet'
 import { VueFinalModal } from '@final-modal/vue'
-import { onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { createSheet } from './sheet'
 import './snap-sheet.css'
 
@@ -28,23 +28,25 @@ const trap = { initialFocus: false, returnFocusOnDeactivate: false } as const
 
 let sheet: ReturnType<typeof createSheet> | undefined
 
+function show(done = () => {}) {
+  sheet ??= createSheet({
+    panel: header.value!.parentElement!,
+    header: header.value!,
+    list: list.value!,
+    stops,
+    move(position) {
+      covers.value = position.cover >= 1
+      emit('move', position)
+    },
+    settle: next => stop.value = next,
+    close: () => open.value = false,
+  })
+  sheet.open(stop.value, done)
+}
+
 const transition = {
   css: false,
-  onEnter(panel: Element, done: () => void) {
-    sheet ??= createSheet({
-      panel: panel as HTMLElement,
-      header: header.value!,
-      list: list.value!,
-      stops,
-      move(position) {
-        covers.value = position.cover >= 1
-        emit('move', position)
-      },
-      settle: next => stop.value = next,
-      close: () => open.value = false,
-    })
-    sheet.open(stop.value, done)
-  },
+  onEnter: (_: Element, done: () => void) => show(done),
   onLeave: (_: Element, done: () => void) => sheet!.close(done),
   onAfterLeave: destroy,
 }
@@ -55,6 +57,8 @@ function destroy() {
 }
 
 watch(stop, next => sheet?.moveTo(next))
+/** One that a server has rendered open does not enter. */
+onMounted(() => header.value && !sheet && show())
 onBeforeUnmount(destroy)
 
 const steps: Record<string, number> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, Home: -Infinity, End: Infinity }
