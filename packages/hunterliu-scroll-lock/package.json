@@ -1,0 +1,46 @@
+{
+  "name": "@hunterliu/scroll-lock",
+  "type": "module",
+  "version": "0.0.10",
+  "private": false,
+  "description": "The former name of @final-modal/scroll-lock",
+  "author": "Hunter Liu",
+  "license": "MIT",
+  "homepage": "https://scroll-lock.hunterliu.tw",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hunterliu1003/final-modal.git",
+    "directory": "packages/hunterliu-scroll-lock"
+  },
+  "bugs": {
+    "url": "https://github.com/hunterliu1003/final-modal/issues",
+    "email": "hunterliu1003@gmail.com"
+  },
+  "keywords": [
+    "scroll-lock",
+    "body-scroll",
+    "modal",
+    "dialog"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "prepublishOnly": "node -e \"if (!process.env.npm_config_user_agent?.startsWith('pnpm/')) { console.error('Publish with pnpm publish, which replaces the workspace: ranges'); process.exit(1) }\""
+  },
+  "dependencies": {
+    "@final-modal/scroll-lock": "workspace:^"
+  }
+}

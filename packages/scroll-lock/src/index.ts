@@ -42,9 +42,39 @@ export interface LockState {
   stopWatchingStyle?: () => void;
 }
 
+interface HeldLock extends LockState {
+  /** Kept with the lock, because another copy of this package may be the one to release it last. */
+  restore: () => void;
+}
+
+interface LockRegistry {
+  lockStateMap: WeakMap<HTMLElement | SVGElement, HeldLock>;
+  lockedElementSet: Set<HTMLElement | SVGElement>;
+}
+
+function createRegistry(): LockRegistry {
+  return { lockStateMap: new WeakMap(), lockedElementSet: new Set() };
+}
+
+const PAGE_REGISTRY = Symbol.for("final-modal.scroll-lock.v1");
+
+/**
+ * A page can load several copies of this package, for example through two frameworks. They count
+ * the same locks, or the copy that unlocks last would restore the styles another one had set.
+ */
+function pageRegistry(): LockRegistry {
+  const page = globalThis as { [PAGE_REGISTRY]?: LockRegistry };
+  page[PAGE_REGISTRY] ??= createRegistry();
+  return page[PAGE_REGISTRY];
+}
+
+/** Locks counted apart from every other instance and from the functions this package exports. */
 export function createScrollLock() {
-  const lockStateMap = new WeakMap<HTMLElement | SVGElement, LockState>();
-  const lockedElementSet = new Set<HTMLElement | SVGElement>();
+  return createScrollLockOn(createRegistry());
+}
+
+function createScrollLockOn(registry: LockRegistry) {
+  const { lockStateMap, lockedElementSet } = registry;
 
   function lockScroll(
     target: ScrollLockTarget,
@@ -55,10 +85,7 @@ export function createScrollLock() {
     const el = resolveTarget(target);
     if (!el) return;
 
-    return applyLock(el, options, {
-      lockStateMap,
-      lockedElementSet,
-    });
+    return applyLock(el, options, registry);
   }
 
   function unlockScroll(
@@ -78,10 +105,7 @@ export function createScrollLock() {
     if (!state) return;
 
     if (force) {
-      restoreElement(el, state, {
-        lockedElementSet,
-        lockStateMap,
-      });
+      state.restore();
       return {
         count: 0,
       };
@@ -89,12 +113,7 @@ export function createScrollLock() {
 
     state.count -= 1;
 
-    if (state.count <= 0) {
-      restoreElement(el, state, {
-        lockedElementSet,
-        lockStateMap,
-      });
-    }
+    if (state.count <= 0) state.restore();
     return state;
   }
 
@@ -112,15 +131,7 @@ export function createScrollLock() {
     if (!isBrowser()) return;
 
     // Use lockedElements (Set) to safely iterate through all previously locked elements
-    for (const el of lockedElementSet) {
-      const state = lockStateMap.get(el);
-      if (state) {
-        restoreElement(el, state, {
-          lockedElementSet,
-          lockStateMap,
-        });
-      }
-    }
+    for (const el of lockedElementSet) lockStateMap.get(el)?.restore();
 
     lockedElementSet.clear();
   }
@@ -142,31 +153,30 @@ export const {
   unlockScroll,
   isScrollLocked,
   clearAllScrollLocks,
-} = createScrollLock();
+} = createScrollLockOn(pageRegistry());
 
 function applyLock(
   el: HTMLElement | SVGElement,
   options: LockScrollOptions | undefined,
-  ctx: {
-    lockStateMap: WeakMap<HTMLElement | SVGElement, LockState>;
-    lockedElementSet: Set<HTMLElement | SVGElement>;
-  },
+  registry: LockRegistry,
 ): LockState {
-  let state = ctx.lockStateMap.get(el);
+  let state = registry.lockStateMap.get(el);
 
   if (!state) {
-    state = {
+    const held: HeldLock = {
       count: 0,
       originalOverflowX: el.style.overflowX,
       originalOverflowY: el.style.overflowY,
+      restore: () => restoreElement(el, held, registry),
     };
+    state = held;
 
     if (isIOS) {
       state.stopTouchEventListener = listenTouches(el);
     }
     state.stopWatchingStyle = watchStyle(el, state);
-    ctx.lockStateMap.set(el, state);
-    ctx.lockedElementSet.add(el);
+    registry.lockStateMap.set(el, state);
+    registry.lockedElementSet.add(el);
   }
 
   if (state.count === 0) {
@@ -185,10 +195,7 @@ function applyLock(
 function restoreElement(
   el: HTMLElement | SVGElement,
   state: LockState,
-  ctx: {
-    lockStateMap: WeakMap<HTMLElement | SVGElement, LockState>;
-    lockedElementSet: Set<HTMLElement | SVGElement>;
-  },
+  registry: LockRegistry,
 ): void {
   if (isIOS) {
     state.stopTouchEventListener?.();
@@ -205,8 +212,8 @@ function restoreElement(
     }
   }
 
-  ctx.lockStateMap.delete(el);
-  ctx.lockedElementSet.delete(el);
+  registry.lockStateMap.delete(el);
+  registry.lockedElementSet.delete(el);
 }
 
 function reserveScrollBarGap(
@@ -302,6 +309,8 @@ function supportsStableGutter(): boolean {
 
 function scrollBarGap(el: HTMLElement | SVGElement): number {
   if (el === document.body || el === document.documentElement) {
+    /** Chromium on macOS takes clientWidth from the last layout when the page styles its scrollbar: offsetWidth makes it compute a new one. */
+    void document.documentElement.offsetWidth;
     return globalThis.window.innerWidth - document.documentElement.clientWidth;
   }
   if (!(el instanceof HTMLElement)) return 0;

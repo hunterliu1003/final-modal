@@ -1,14 +1,25 @@
 {
-  "name": "@hunterliu/scroll-lock",
+  "name": "@final-modal/scroll-lock",
   "version": "0.0.10",
   "description": "A lightweight, SSR-safe scroll locking library with reference counting support. Perfect for modals, dialogs, and overlays that need to prevent background scrolling.",
   "private": false,
+  "author": "Hunter Liu",
   "homepage": "https://scroll-lock.hunterliu.tw",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/hunterliu1003/final-modal.git",
     "directory": "packages/scroll-lock"
   },
+  "bugs": {
+    "url": "https://github.com/hunterliu1003/final-modal/issues",
+    "email": "hunterliu1003@gmail.com"
+  },
+  "keywords": [
+    "scroll-lock",
+    "body-scroll",
+    "modal",
+    "dialog"
+  ],
   "license": "MIT",
   "sideEffects": false,
   "type": "module",
@@ -28,7 +39,6 @@
     "lint": "eslint . && prettier -c .",
     "lint:fix": "automd && eslint . --fix && prettier -w .",
     "prepack": "pnpm build",
-    "release": "pnpm test && release-it",
     "test": "pnpm lint && pnpm test:types && vitest run --coverage",
     "test:types": "tsc --noEmit --skipLibCheck",
     "test:watch": "vitest dev",
@@ -38,7 +48,6 @@
     "docs:preview": "vitepress preview docs"
   },
   "devDependencies": {
-    "@release-it/conventional-changelog": "^12.0.2",
     "@tailwindcss/vite": "^4.1.17",
     "@types/node": "^24.3.0",
     "@vitest/coverage-v8": "^3.2.4",
@@ -47,7 +56,6 @@
     "eslint-config-unjs": "^0.5.0",
     "jsdom": "^27.2.0",
     "prettier": "^3.6.2",
-    "release-it": "^21.1.0",
     "tailwindcss": "^4.1.17",
     "typescript": "^5.9.2",
     "vitepress": "^1.6.4",

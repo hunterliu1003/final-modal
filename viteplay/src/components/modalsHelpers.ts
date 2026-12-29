@@ -1,4 +1,4 @@
-import { defineTemplate, useModal, VueFinalModal } from 'vue-final-modal'
+import { defineTemplate, useModal, VueFinalModal } from '@final-modal/vue'
 import DefaultSlot from './DefaultSlot.vue'
 
 export const modal = useModal({

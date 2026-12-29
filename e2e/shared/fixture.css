@@ -1,0 +1,140 @@
+@layer vfm, utilities;
+
+body {
+  margin: 0;
+  font: 16px/1.5 sans-serif;
+}
+.tall {
+  height: 3000px;
+}
+#scroller {
+  position: relative;
+  width: 300px;
+  height: 300px;
+  overflow: auto;
+}
+#scroller > .filler {
+  height: 1200px;
+}
+#relative {
+  position: relative;
+  width: 300px;
+  height: 200px;
+}
+
+/* A class of its own must not show one that fell out of the top layer: without it, a modal is not displayed then. */
+[popover]:not(:popover-open) {
+  display: none !important;
+}
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.box {
+  box-sizing: border-box;
+  width: 200px;
+  height: 200px;
+  background: white;
+}
+.box input,
+.box button {
+  display: block;
+  box-sizing: border-box;
+  width: 90px;
+  height: 24px;
+}
+/* Not selectable: a mouse that selects text holds the swipe, whatever the position of the list. */
+.list {
+  height: 100px;
+  overflow: auto;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.fill {
+  height: 100%;
+}
+#banner {
+  height: 40px;
+  background: gray;
+}
+
+.slow-enter-active,
+.slow-leave-active {
+  transition: opacity 0.4s;
+}
+.slower-enter-active,
+.slower-leave-active {
+  transition: opacity 0.9s;
+}
+.slowest-enter-active,
+.slowest-leave-active {
+  transition: opacity 1.2s;
+}
+.delayed-enter-active,
+.delayed-leave-active {
+  transition:
+    opacity 0.2s,
+    transform 0.4s 0.1s;
+}
+.endless {
+  animation: endless 10s infinite;
+}
+@keyframes endless {
+  to {
+    outline-offset: 4px;
+  }
+}
+.slow-enter-from,
+.slow-leave-to,
+.slower-enter-from,
+.slower-leave-to,
+.slowest-enter-from,
+.slowest-leave-to,
+.delayed-enter-from,
+.delayed-leave-to {
+  opacity: 0;
+}
+.delayed-enter-from,
+.delayed-leave-to {
+  transform: translateY(20px);
+}
+
+.classic-scrollbars ::-webkit-scrollbar,
+.classic-scrollbars::-webkit-scrollbar {
+  width: 15px;
+}
+.classic-scrollbars ::-webkit-scrollbar-thumb {
+  background: gray;
+}
+.html-overflow {
+  overflow: auto;
+}
+.stable-gutter {
+  scrollbar-gutter: stable;
+}
+.transformed main {
+  transform: translateX(0);
+}
+.dialog-transition dialog {
+  opacity: 0;
+  transition:
+    opacity 0.4s,
+    display 0.4s allow-discrete,
+    overlay 0.4s allow-discrete;
+}
+.dialog-transition dialog[open] {
+  opacity: 1;
+}
+@starting-style {
+  .dialog-transition dialog[open] {
+    opacity: 0;
+  }
+}
+
+@layer utilities {
+  .overlay-blur {
+    background-color: rgb(0 0 0 / 0.4);
+    backdrop-filter: blur(4px);
+  }
+}

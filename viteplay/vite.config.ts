@@ -3,7 +3,7 @@ import Vue from '@vitejs/plugin-vue'
 import viteplay from '@viteplay/plugin'
 import { defineConfig } from 'vite'
 
-const componentPath = '../packages/vue-final-modal/src/components'
+const componentPath = '../packages/vue/src/components'
 const examplesPath = '../../../../viteplay/src/components'
 
 export default defineConfig({

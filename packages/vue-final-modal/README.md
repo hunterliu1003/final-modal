@@ -1,74 +1,30 @@
-# Vue Final Modal 5
+# vue-final-modal
 
-The most powerful yet most light-weight modal library for Vue 3.
+The most powerful yet most light-weight modal library for Vue 3 is called [`@final-modal/vue`](https://www.npmjs.com/package/@final-modal/vue) now, and is one of the packages of [Final Modal](https://final-modal.org).
 
-<p align="center"><a href="https://vue-final-modal.org" target="_blank" rel="noopener noreferrer"><img src="https://vue-final-modal.org/preview.png" alt="Vue Final Modal Logo"></a></p>
+From 5.1 on, this package passes everything on to `@final-modal/vue`: your code keeps working as it is. To move to the new name, install it and change the imports, as the [migration guide](https://vue.final-modal.org/get-started/guide/migration-guide) shows:
 
-<p align="center">
-  <a href="https://npmcharts.com/compare/vue-final-modal?minimal=true"><img src="https://badgen.net/npm/dm/vue-final-modal" alt="Downloads"></a>
-  <a href="https://www.npmjs.com/package/vue-final-modal"><img src="https://img.shields.io/npm/l/vue-final-modal.svg?sanitize=true" alt="License"></a>
-  <a href="https://app.netlify.com/sites/vue-final-modal/deploys"><img src="https://api.netlify.com/api/v1/badges/444b13a8-540f-4438-94da-80c865c8f103/deploy-status" alt="Netlify Status"></a>
-</p>
-<p align="center">
-  <a href="https://www.npmjs.com/package/vue-final-modal"><img src="https://badgen.net/npm/v/vue-final-modal/latest" alt="Version"></a>
-</p>
-
-<p align="right">
-  <a href="https://www.buymeacoffee.com/PL2qJIx" target="_blank" rel="noopener noreferrer">
-    <img width="200" src="https://cdn.buymeacoffee.com/buttons/v2/default-green.png" alt="Buy Me A Coffee" />
-  </a>
-</p>
-
-## Playground
-
-- [Stackblitz for Vue 3](https://stackblitz.com/github/hunterliu1003/final-modal/tree/master/examples/vue3)
-- [Stackblitz for Nuxt](https://stackblitz.com/github/hunterliu1003/final-modal/tree/master/examples/nuxt)
-
-## Installation
-
-```bash
-npm install vue-final-modal
+```sh
+npm uninstall vue-final-modal
+npm install @final-modal/vue@beta
 ```
 
-See the [setup guide](https://vue-final-modal.org/get-started/guide/setup) for the plugin, the Nuxt module and loading it from a CDN.
+| Before | After |
+| --- | --- |
+| `vue-final-modal` | `@final-modal/vue` |
+| `vue-final-modal/style.css` | `@final-modal/vue/style.css` |
+| `vue-final-modal/nuxt` | `@final-modal/vue/nuxt` |
 
-## [Documentation](https://vue-final-modal.org/)
+Every other name stays the same, and both packages can be on one page while you move.
 
-Coming from 4.x? Check the [migration guide](https://vue-final-modal.org/get-started/guide/migration-guide).
+## Documentation
 
-Looking for old version?
+- [@final-modal/vue](https://vue.final-modal.org), also for this package from 5.1 on
+- [vue-final-modal 5.0](https://vue-final-modal.org)
+- [vue-final-modal 4 for Vue 3](https://v4.vue-final-modal.org)
+- [vue-final-modal 3 for Vue 3](https://v3.vue-final-modal.org)
+- [vue-final-modal 2 for Vue 2](https://v2.vue-final-modal.org): `npm install vue-final-modal@legacy`
 
-- [vue-final-modal@4.x for Vue 3](https://v4.vue-final-modal.org/)
-- [vue-final-modal@3.x for Vue 3](https://v3.vue-final-modal.org/)
-- [vue-final-modal@2.x for Vue 2](https://v2.vue-final-modal.org/)
+## License
 
-## Contribution Guide
-
-```bash [pnpm]
-# Install packages, which also builds vue-final-modal
-pnpm install
-
-# Run both docs and viteplay
-pnpm dev
-
-# Rebuild vue-final-modal on change
-pnpm dev:vfm
-
-# Run docs: http://localhost:3000/
-pnpm dev:docs
-
-# Run viteplay: http://localhost:5173/
-pnpm dev:viteplay
-```
-
-## Contributors
-
-Thank you to all the people who already contributed to `vue-final-modal`!
-
-<a href="https://github.com/hunterliu1003/final-modal/graphs/contributors" aria-label="contributors">
-  <img src="https://contrib.rocks/image?repo=hunterliu1003/final-modal" alt="contributors" />
-</a>
-
-Made with [contributors-img](https://contrib.rocks).
-
-🚀 If you have any ideas for optimization of `vue-final-modal`, feel free to open [issues](https://github.com/hunterliu1003/final-modal/issues) or [pull requests](https://github.com/hunterliu1003/final-modal/pulls).
+MIT

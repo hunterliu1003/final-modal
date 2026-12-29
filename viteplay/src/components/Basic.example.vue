@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { defineTemplate as _h, ModalsContainer, useModal, useVfm, VueFinalModal } from '@final-modal/vue'
 import { ref } from 'vue'
-import { defineTemplate as _h, ModalsContainer, useModal, useVfm, VueFinalModal } from 'vue-final-modal'
 import DefaultSlot from './DefaultSlot.vue'
 import { modal } from './modalsHelpers'
 import TestModal from './TestModal.vue'
