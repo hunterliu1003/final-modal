@@ -44,7 +44,7 @@ class FocusOnMount {
     }
   `,
 })
-class NodeList {
+export class NodeList {
   readonly nodes = input.required<ContentNode[]>()
   readonly close = input.required<() => void>()
 }
@@ -55,8 +55,11 @@ class NodeList {
   host: HOST,
   template: `
     <node-list [nodes]="nodes()" [close]="close()" />
-    @if (name() === 'a' && config.inside) {
+    @if (name() === 'a' && config.inside === 'b-in-a') {
       <named-modal name="b" />
+    }
+    @if (name() === 'd' && config.inside === 'e-in-d') {
+      <named-dialog name="e" />
     }
     @if (name() === 'a' && config.dialogInside) {
       <named-dialog name="d" />

@@ -1,8 +1,10 @@
 import type { ViewRef } from '@angular/core'
 import { afterNextRender, Component, DestroyRef, Directive, effect, inject, Injectable, input, signal, TemplateRef, untracked, ViewContainerRef } from '@angular/core'
 import { FinalModals, injectModal } from '@final-modal/angular'
+import { NodeList } from './content'
 import { FIXTURE, HOST, STATE } from './fixture'
 import { NamedDialog, NamedModal } from './named'
+import { OwnDialog } from './own'
 
 @Injectable({ providedIn: 'root' })
 export class Outside {
@@ -12,12 +14,12 @@ export class Outside {
 /** Declares every modal, and creates the ones that are opened from code. */
 @Component({
   selector: 'page-modals',
-  imports: [NamedModal, NamedDialog],
+  imports: [NamedModal, NamedDialog, NodeList, OwnDialog],
   host: HOST,
   template: `
     @if (!config.place) {
       <named-modal name="a" />
-      @if (!config.inside) {
+      @if (config.inside !== 'b-in-a') {
         <named-modal name="b" />
       }
     }
@@ -25,12 +27,28 @@ export class Outside {
     @if (!config.dialogInside) {
       <named-dialog name="d" />
     }
-    <named-dialog name="e" />
+    @if (config.inside !== 'e-in-d') {
+      <named-dialog name="e" />
+    }
+    <own-dialog
+      #l
+      [open]="state().shows.l"
+      (openChange)="own.change($event)"
+      (beforeOpen)="own.beforeOpen($event)"
+      (opened)="own.opened()"
+      (beforeClose)="own.beforeClose($event)"
+      (closed)="own.closed()"
+    >
+      <node-list [nodes]="ownNodes" [close]="l.modal.close" />
+    </own-dialog>
   `,
 })
 class PageModals {
   private readonly fixture = inject(FIXTURE)
+  protected readonly state = inject(STATE)
   protected readonly config = this.fixture.config
+  protected readonly own = this.fixture.events('l')
+  protected readonly ownNodes = this.fixture.content('l')
 
   constructor() {
     const handles = { h: this.createHandle('h'), k: this.createHandle('k') }
