@@ -19,22 +19,44 @@ export function useLatest<T>(value: T) {
   return latest
 }
 
-/** Asks for a render and calls back once it is in the DOM, before the browser paints it. */
+interface Renders {
+  asked: number
+  done: number
+  queue: (() => void)[]
+  listener: (() => void) | undefined
+}
+
+/**
+ * Asks for a render and calls back once it is in the DOM, before the browser paints it. Through a store, which always renders
+ * at once: in a transition or a form action that closes the modal, a state change would wait until that has ended.
+ */
 export function useAfterRender(): AfterRender {
-  const [renders, render] = useReducer((count: number) => count + 1, 0)
-  const done = useRef(renders)
-  const [queue] = useState<(() => void)[]>(() => [])
+  const [renders] = useState<Renders>(() => ({ asked: 0, done: 0, queue: [], listener: undefined }))
+  const [, render] = useReducer((count: number) => count + 1, 0)
+  const subscribe = useCallback((listener: () => void) => {
+    renders.listener = listener
+    return () => {
+      renders.listener = undefined
+    }
+  }, [renders])
+  const getAsked = () => renders.asked
+  const asked = useSyncExternalStore(subscribe, getAsked, getAsked)
   useIsomorphicLayoutEffect(() => {
     /** React in development runs an effect twice without a render in between. */
-    if (done.current === renders)
+    if (renders.done === asked)
       return
-    done.current = renders
-    queue.splice(0).forEach(callback => callback())
+    renders.done = asked
+    renders.queue.splice(0).forEach(callback => callback())
   })
   return useCallback((callback) => {
-    queue.push(callback)
-    render()
-  }, [queue])
+    renders.queue.push(callback)
+    renders.asked++
+    /** React listens only once it has painted. */
+    if (renders.listener)
+      renders.listener()
+    else
+      render()
+  }, [renders])
 }
 
 interface Source<T> {
