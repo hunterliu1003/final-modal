@@ -17,7 +17,7 @@ test.describe('where a modal is rendered', () => {
   test('where it is declared with appendTo false, and it can fill just the element around it', async ({ app, page }) => {
     await app.goto({ place: 'relative', a: { appendTo: false, style: { position: 'absolute' } } })
     await app.open('a')
-    await expect(page.locator('#relative > #a')).toBeVisible()
+    await expect(app.inPlace('#relative', 'a')).toBeVisible()
     const around = await page.locator('#relative').boundingBox()
     expect(around).toMatchObject({ width: 300, height: 200 })
     expect(await app.root('a').boundingBox()).toEqual(around)
@@ -55,6 +55,7 @@ test.describe('where a modal is rendered', () => {
 
 test.describe('a modal opened from code', () => {
   test('waits for a container when there is none, and warns after a second', async ({ app, page }) => {
+    test.skip(!app.platform.needsContainer, 'There is no container.')
     const warning = /A modal opened from code does not show up/
     app.allow(warning)
     await app.goto({ containers: 0 })
@@ -67,6 +68,7 @@ test.describe('a modal opened from code', () => {
   })
 
   test('is rendered once by two containers, and stays when the first of them goes', async ({ app, page }) => {
+    test.skip(!app.platform.needsContainer, 'There is no container.')
     await app.goto({ containers: 2 })
     await page.evaluate(() => fixture.handle('h').open())
     await expect(app.root('h')).toHaveCount(1)

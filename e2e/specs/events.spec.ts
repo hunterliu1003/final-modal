@@ -405,7 +405,15 @@ test.describe('events and results', () => {
     expect(opened.at - beforeOpen.at).toBeGreaterThan(350)
   })
 
+  test('opened from code: one that starts open shows by itself', async ({ app }) => {
+    await app.goto({ h: { defaultOpen: true } })
+    await app.expectLog(['h:beforeOpen', 'h:opened'])
+    await expect(app.content('h')).toBeVisible()
+    await app.expectLocked()
+  })
+
   test('opened from code: one that starts open shows with its container, and open() joins it', async ({ app, page }) => {
+    test.skip(!app.platform.needsContainer, 'There is no container.')
     app.allow(/no ModalsContainer/)
     await app.goto({ h: { defaultOpen: true }, k: { defaultOpen: true }, containers: 0 })
     expect(await page.evaluate(() => {
@@ -420,6 +428,7 @@ test.describe('events and results', () => {
   })
 
   test('opened from code: one that starts open never shows when it is closed before it could', async ({ app, page }) => {
+    test.skip(!app.platform.needsContainer, 'There is no container.')
     app.allow(/no ModalsContainer/)
     await app.goto({ h: { defaultOpen: true }, containers: 0 })
     expect(await page.evaluate(() => {

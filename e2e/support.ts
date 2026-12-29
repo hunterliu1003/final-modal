@@ -64,6 +64,11 @@ export class App {
     return this.page.locator(`#${name}`)
   }
 
+  /** The root of a modal that stays where it is declared. */
+  inPlace(parent: string, name: Name) {
+    return this.page.locator(`${parent} ${this.platform.keepsHosts ? '' : '>'} #${name}`)
+  }
+
   content(name: Name) {
     return this.root(name).locator('> .vfm__content')
   }
@@ -92,8 +97,12 @@ export class App {
     await this.expectEvent(name, 'closed')
   }
 
+  /** Comes back once it has rendered: Angular does that in a task of its own. */
   async setProps(name: Name, patch: Props) {
-    await this.page.evaluate(([name, patch]) => fixture.setProps(name, patch), [name, patch] as const)
+    await this.page.evaluate(([name, patch]) => {
+      fixture.setProps(name, patch)
+      return new Promise<void>(resolve => setTimeout(resolve))
+    }, [name, patch] as const)
   }
 
   log() {

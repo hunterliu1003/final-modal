@@ -245,7 +245,7 @@ test.describe('a modal over a dialog', () => {
     await app.goto({ a: { appendTo: false } })
     await app.open('d')
     await app.open('a')
-    await expect(page.locator('main > #a')).toHaveCount(1)
+    await expect(app.inPlace('main', 'a')).toHaveCount(1)
 
     await app.goto({ d: { modal: false } })
     await openWithModalOver(app)
