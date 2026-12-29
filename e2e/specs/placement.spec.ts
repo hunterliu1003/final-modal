@@ -240,6 +240,22 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await app.expectLocked(false)
   })
 
+  test('a modal that its owner opens meanwhile is above the one that was open before', async ({ app, page }) => {
+    await app.goto({ hideable: true })
+    await app.open('b')
+    await app.expectFocus('content of b')
+    await page.evaluate(() => fixture.hide(true))
+    await app.expectLocked(false)
+    await page.evaluate(() => fixture.setShow('a', true))
+    await page.evaluate(() => fixture.hide(false))
+    await app.expectEvent('a', 'opened')
+    await app.expectFocus('content of a')
+    await page.keyboard.press('Escape')
+    await app.expectEvent('a', 'closed')
+    await app.expectEvent('b', 'opened')
+    await app.expectFocus('content of b')
+  })
+
   test('a modal that is added to it open waits until it is back', async ({ app, page }) => {
     await app.goto({ hideable: true })
     await page.evaluate(() => fixture.mount('a', false))

@@ -353,20 +353,32 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
 
   function mountNow() {
     const before = phase
-    phase = 'mounted'
     present = true
     if (before !== 'mounted')
       join()
-    if (store.get().open) {
-      if (before === 'suspended')
-        inOpeningOrder(opening, resume)
+    if (before === 'suspended') {
+      /** What was asked to open meanwhile goes above what was open before. */
+      const current = mounts
+      inOpeningOrder(store.get().open ? opening : ++openings, () => {
+        if (current !== mounts)
+          return
+        phase = 'mounted'
+        store.get().open ? resume() : start()
+      })
     }
-    else if (before !== 'mounted') {
-      resume()
-      if ((owner() ?? wanted) && !stopped(true))
-        change(true, true)
+    else if (before === 'unmounted') {
+      phase = 'mounted'
+      start()
     }
     waitingForThis.splice(0).forEach(callback => callback())
+  }
+
+  function start() {
+    if (phase !== 'mounted' || store.get().open)
+      return
+    resume()
+    if ((owner() ?? wanted) && !stopped(true))
+      change(true, true)
   }
 
   function resume() {
