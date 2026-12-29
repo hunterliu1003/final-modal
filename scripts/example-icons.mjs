@@ -1,0 +1,38 @@
+/** Writes examples/shared/src/icons.css from Lucide (ISC): icons as masks work in every framework without a component. */
+import { readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+
+const [source] = process.argv.slice(2)
+const file = path.resolve(import.meta.dirname, '../examples/shared/src/icons.css')
+const names = [...readFileSync(file, 'utf8').matchAll(/^\.icon--([a-z\d-]+)/gm)].map(match => match[1])
+names.push(...process.argv.slice(3))
+
+const rules = [...new Set(names)].sort().map((name) => {
+  const svg = readFileSync(path.join(source, `${name}.svg`), 'utf8')
+    .replace(/<!--.*?-->|\s+class="[^"]*"/gs, '')
+    .replace(/\s+/g, ' ')
+    .replace(/> </g, '><')
+    .replace(/"/g, '\'')
+    .replace(/currentColor/, 'black')
+    .trim()
+  return `.icon--${name} { --icon: url("data:image/svg+xml,${svg.replace(/[<>#%]/g, encodeURIComponent)}"); }`
+})
+
+writeFileSync(file, `/** Icons of Lucide, https://lucide.dev (ISC License, Copyright (c) Lucide Icons and Contributors). Decorative: the control around one needs a name. */
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+  vertical-align: -.25em;
+}
+
+@media (forced-colors: active) {
+  .icon { background: CanvasText; }
+}
+
+${rules.join('\n')}
+`)
