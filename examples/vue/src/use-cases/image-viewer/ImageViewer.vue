@@ -2,7 +2,7 @@
 import type { TransitionProps } from 'vue'
 import type { ViewerImage } from './image-viewer'
 import { VueFinalModal } from '@final-modal/vue'
-import { computed, ref, useTemplateRef, watch, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch, watchEffect } from 'vue'
 import { fly, onSlide, reveal, setGrip } from './image-viewer'
 import './image-viewer.css'
 
@@ -52,7 +52,8 @@ function showPlace() {
 }
 watch(index, showPlace)
 
-let stopSliding: () => void
+let stopSliding = () => {}
+onBeforeUnmount(() => stopSliding())
 
 function flyTo(direction: 'in' | 'out', done: () => void) {
   const picture = strip.value!.children[index.value]?.firstElementChild
