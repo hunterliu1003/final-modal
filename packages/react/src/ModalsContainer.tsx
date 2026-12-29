@@ -16,11 +16,10 @@ export function ModalsContainer() {
     self.remove = modals.addContainer(self)
   }, () => self.remove?.())
 
-  if (container !== self)
-    return null
+  /** Never `null`: Astro only takes a component for one of React when it renders an element. */
   return (
     <>
-      {entries.map(entry => (
+      {container === self && entries.map(entry => (
         <EntryBoundary key={entry.key} entry={entry}>
           <Suspense fallback={null}>
             <Entry entry={entry} />
