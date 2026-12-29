@@ -101,7 +101,7 @@ test.describe('transitions', () => {
           const frames = (layer.getAnimations()[0]?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? []
           const frame = phase === 'enter' ? frames[0] : frames.at(-1)
           if (frame)
-            outside[phase][name] = frame.opacity ?? frame.translate
+            outside[phase][name] = frame.opacity ?? frame.transform
         }
       }).observe(document, { subtree: true, childList: true, attributeFilter: ['class'] })
       return outside
@@ -113,13 +113,32 @@ test.describe('transitions', () => {
     await page.evaluate(() => fixture.closeAll())
     const expected = {
       'vfm-fade': '0',
-      'vfm-slide-down': '0px 700px',
-      'vfm-slide-up': '0px -700px',
-      'vfm-slide-right': '1000px',
-      'vfm-slide-left': '-1000px',
+      'vfm-slide-down': 'translateY(700px)',
+      'vfm-slide-up': 'translateY(-700px)',
+      'vfm-slide-right': 'translateX(1000px)',
+      'vfm-slide-left': 'translateX(-1000px)',
     }
     expect(await outside.jsonValue()).toEqual({ enter: expected, leave: expected })
     expect(Math.min(...await timesOf(page, 'a', 'b', 'c', 'h', 'k'))).toBeGreaterThan(250)
+  })
+
+  test('content that is centered with translate slides straight', async ({ app, page }) => {
+    await app.goto({ a: {
+      contentTransition: 'vfm-slide-down',
+      contentStyle: { position: 'absolute', left: '50%', top: '50%', translate: '-50% -50%' },
+    } })
+    const drift = await page.evaluate(async () => {
+      let drift = 0
+      fixture.setShow('a', true)
+      while (!fixture.log.includes('a:opened')) {
+        await new Promise(requestAnimationFrame)
+        const [root, content] = ['#a', '#a > .vfm__content'].map(selector => document.querySelector(selector)?.getBoundingClientRect())
+        if (root && content)
+          drift = Math.max(drift, Math.abs(content.x + content.width / 2 - root.x - root.width / 2))
+      }
+      return drift
+    })
+    expect(drift).toBeLessThan(1)
   })
 
   test('each layer goes at the end of its own, and the modal has closed with the slower one', async ({ app, page }) => {
