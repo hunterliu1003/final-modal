@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { Command } from './commands'
+import type { Command, CommandGroup } from './commands'
 import type { Sorting, Theme } from './demo'
 import { useModal } from '@final-modal/vue'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { artImage, artworks } from '../../art'
 import CommandPalette from './CommandPalette.vue'
 import { commandsFor, shortcut, sortings, sortWorks } from './demo'
@@ -13,14 +13,17 @@ const sorting = ref<Sorting>('title')
 const selected = ref<string>()
 const title = computed(() => works.value.find(({ slug }) => slug === selected.value)?.title)
 
+const groups = shallowRef<CommandGroup[]>([])
 const palette = useModal({
   component: CommandPalette,
-  attrs: {
-    placeholder: 'Search or run a command',
-    groups: computed(() => commandsFor(selected.value)),
-    onRun: run,
-  },
+  attrs: { placeholder: 'Search or run a command', groups, onRun: run },
 })
+
+/** It keeps the commands that it opens with: those for another work would show while it leaves. */
+function open() {
+  groups.value = commandsFor(selected.value)
+  palette.open()
+}
 
 function run({ id, label }: Command) {
   const [action, value] = id.split(':')
@@ -59,7 +62,7 @@ function say(text: string) {
 function onKeydown(event: KeyboardEvent) {
   if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey) {
     event.preventDefault()
-    palette.open()
+    open()
   }
 }
 
@@ -74,7 +77,7 @@ onBeforeUnmount(() => {
   <div class="collection">
     <header class="collection__bar">
       <span class="collection__name">Atrium</span>
-      <button type="button" class="collection__search" @click="palette.open()">
+      <button type="button" class="collection__search" @click="open">
         <i class="icon icon--search" />
         <span>Search the collection</span>
         <kbd class="kbd">{{ shortcut }}</kbd>
