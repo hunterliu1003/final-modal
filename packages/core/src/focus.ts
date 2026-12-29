@@ -14,9 +14,8 @@ export function lastPress(): Element | null {
 }
 
 /**
- * Remembers what a click pressed: until the modal's trap activates a frame later, the trap of the modal below still holds
- * the focus and pulls it back out of a modal opened just before. Called before any click, so that the first modal of the
- * page knows the button that opened it, even one that does not keep the focus.
+ * Remembers what a click pressed, for the modal it opens: a button that a click does not focus, as in Safari, could not be
+ * told otherwise. Called before any click, so that the first modal of the page knows its button too.
  */
 export function trackPresses() {
   const { press } = getPage()
@@ -61,6 +60,14 @@ function returnTarget(entry: StackEntry, opener: Opener | undefined): HTMLElemen
   return candidates.find(el => el instanceof HTMLElement || el instanceof SVGElement) ?? top?.content?.() ?? false
 }
 
+/** What had the focus gets it back. focus-trap also selects the text of an input, which the next key would replace. */
+function giveBack(element: HTMLElement | SVGElement, { preventScroll }: FocusTrapOptions) {
+  if (!(element instanceof HTMLInputElement))
+    return element
+  element.focus({ preventScroll: !!preventScroll })
+  return false
+}
+
 /** The page itself always is. */
 function isActive({ active }: ModalStack, modal: Element | null) {
   return !modal || active.some(entry => entry.element() === modal)
@@ -88,6 +95,8 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   let trap: FocusTrap | undefined
   let trapped: HTMLElement | undefined
   let opener: Opener | undefined
+  /** What had the focus in this modal when another one opened on top. */
+  let left: Element | null = null
   let covered = false
   /** Until the timer has run in which focus-trap gives the focus back. */
   let returning = false
@@ -100,6 +109,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     trapped = root
     const { initialFocus, ...others } = focusTrap() || {}
     let asked = false
+    left = null
     trap = createFocusTrap(root, {
       trapStack: getPage().traps,
       /** Outside clicks must still reach clickToClose and an interactive background. */
@@ -108,16 +118,24 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       escapeDeactivates: false,
       /** focus-trap falls back to this when an initialFocus selector matches nothing, and throws without it. */
       fallbackFocus: () => entry.content?.() ?? root,
-      setReturnFocus: previous => returnTarget(entry, opener) || previous,
+      setReturnFocus(previous) {
+        const target = returnTarget(entry, opener) || previous
+        /** Asked for the target of this one, long before it gets the focus. */
+        return others.checkCanReturnFocus ? target : giveBack(target, others)
+      },
       /** Controls inside a web component of the content are tab stops too. */
       tabbableOptions: { getShadowRoot: true },
       ...others,
-      /** Also asked when the modal above has closed: the focus stays where it is in this one then. */
+      /** Also asked when the modal above has closed: the focus stays in this one then, or comes back to where it was. */
       initialFocus() {
         if (covered)
           return false
+        const last = left
+        left = null
         if (asked && contains(root, getActiveElement()))
           return
+        if (last instanceof HTMLElement && contains(root, last))
+          return giveBack(last, others)
         asked = true
         return typeof initialFocus === 'function' ? initialFocus() : initialFocus
       },
@@ -184,10 +202,15 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       if (covered === next)
         return
       covered = next
-      if (covered)
-        trap?.pause()
-      else
-        trap?.unpause()
+      if (!trap)
+        return
+      if (covered) {
+        left = getActiveElement()
+        trap.pause()
+      }
+      else {
+        trap.unpause()
+      }
     },
   }
 }
