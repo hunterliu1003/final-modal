@@ -70,17 +70,38 @@ function returnTarget(entry: StackEntry, opener: Opener | undefined): HTMLElemen
   return candidates.find(el => el instanceof HTMLElement || el instanceof SVGElement) ?? top?.content?.() ?? false
 }
 
+function leadsTo(modal: Element | null | undefined, root: Element) {
+  const { openers } = getPage()
+  for (const passed = new Set<Element>(); modal && !passed.has(modal); modal = openers.get(modal)?.modal) {
+    if (modal === root)
+      return true
+    passed.add(modal)
+  }
+  return false
+}
+
 /** What had the focus gets it back. focus-trap also selects the text of an input, which the next key would replace. */
 function giveBack(element: HTMLElement | SVGElement, { preventScroll }: FocusTrapOptions) {
   if (!(element instanceof HTMLInputElement))
     return element
   element.focus({ preventScroll: !!preventScroll })
-  return false
+  /** One that got disabled does not take it: focus-trap looks for another one then. */
+  return isFocused(element) ? false : element
+}
+
+function isFocused(element: Element) {
+  return (element.getRootNode() as Document | ShadowRoot).activeElement === element
 }
 
 /** The page itself always is. */
 function isActive({ active }: ModalStack, modal: Element | null) {
   return !modal || active.some(entry => entry.element() === modal)
+}
+
+/** A closed shadow root and an iframe hide from the page what has the focus in there. */
+function treeOf(root: HTMLElement) {
+  const tree = root.getRootNode()
+  return (tree instanceof ShadowRoot && tree.mode === 'closed' ? tree : root.ownerDocument) as Document
 }
 
 export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTrapOptions | undefined) {
@@ -120,6 +141,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       },
       /** Controls inside a web component of the content are tab stops too. */
       tabbableOptions: { getShadowRoot: true },
+      document: treeOf(root),
       ...others,
       /** Also asked when the modal above has closed: the focus stays in this one then, or comes back to where it was. */
       initialFocus() {
@@ -151,7 +173,11 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       if (focusTrap() === false)
         return
       /** Opened again while it was closing, the focus can still be inside: it keeps where it opened from before. */
-      opener = findOpener(entry.element()) ?? opener
+      const root = entry.element()
+      const next = findOpener(root)
+      /** Two that stay mounted and open each other in turn: the way back to the page is the one of the first time. */
+      if (next && !(root && leadsTo(next.modal, root)))
+        opener = next
     },
     focus() {
       const root = entry.element()
@@ -159,9 +185,13 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
         return
       rememberFor(root)
       waiting = true
-      requestAnimationFrame(activate)
+      /** After the timer in which a modal that closed in the same moment gives the focus back: focus-trap 8 drops that once the next trap has started. */
+      requestAnimationFrame(() => setTimeout(activate))
     },
     blur() {
+      /** What has the focus before the trap starts gives it back like any other: an input with `autofocus`, or what another modal gave it back to. */
+      if (contains(entry.element(), getActiveElement()))
+        activate()
       /** A trap activated after close() would pause the parent modal's trap and lose focus once this modal's element is removed. */
       waiting = false
       if (!trap)

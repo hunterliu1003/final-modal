@@ -16,6 +16,8 @@ type OwnProps<Props> = Props extends unknown ? Omit<Props, 'open' | 'defaultOpen
 /** Without any props, `{}` would take everything. */
 type SomeOf<Props> = Props extends unknown ? [keyof Props] extends [never] ? Record<string, never> : Partial<Props> : never
 type Rest<Props, Given extends PropertyKey> = Props extends unknown ? Omit<Props, Given> & Partial<Props> : never
+/** One that is given has its value: `undefined` for a required one is none. */
+type Has<Props, Given extends PropertyKey> = Props extends unknown ? Pick<Props, Extract<keyof Props, Given>> : never
 
 /** What to render the modal with. Whether it is open is up to `open()` and `close()`. */
 export type ModalComponentProps<C extends ModalComponent> = OwnProps<ComponentProps<C>>
@@ -32,7 +34,7 @@ interface SharedOptions<C extends ModalComponent> {
 /** `Given` are the names of the props that the options have. */
 export interface CreateModalOptions<C extends ModalComponent = typeof FinalModal, Given extends PropName<C> = PropName<C>> extends SharedOptions<C> {
   /** Those that are the same each time. `open()` takes the others. */
-  props?: { [Name in Given]?: unknown } & SomeOf<ModalComponentProps<C>> | undefined
+  props?: { [Name in Given]?: unknown } & SomeOf<ModalComponentProps<C>> & Has<ModalComponentProps<C>, NoInfer<Given>> | undefined
 }
 
 export interface UseModalOptions<C extends ModalComponent = typeof FinalModal, Given extends PropName<C> = PropName<C>> extends CreateModalOptions<C, Given> {

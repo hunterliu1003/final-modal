@@ -71,8 +71,11 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
   }
 
   function drop() {
-    if (!keepAlive?.())
-      detach()
+    if (keepAlive?.())
+      return
+    /** Still there until its framework renders, it is not to hear of the next open(). */
+    follower = undefined
+    detach()
   }
 
   /** What renders it may still mount, so this can only tell. */
@@ -120,8 +123,8 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
         return
       }
       settleOpen('stopped')
-      /** A close() requested while it was opening finds the modal closed already. */
-      if (closeOnceOpened)
+      /** A close() requested while it was opening finds the modal closed already, or hears it from the one that leaves. */
+      if (closeOnceOpened && status === 'closed')
         settleClose('closed')
       closeOnceOpened = false
       /** Asked to open again while it leaves, it goes on leaving. */
@@ -146,7 +149,7 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
         report.closed()
       return store.subscribe(() => {
         const { open, status } = store.get()
-        if (open || status !== 'closed')
+        if (follower === sync && (open || status !== 'closed'))
           sync()
       })
     },

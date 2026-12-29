@@ -24,10 +24,13 @@ export function isUnder(stack: ModalStack, entry: StackEntry) {
     (above.trapsFocus() || above.covers()) && !contains(above.element(), entry.element() ?? null))
 }
 
-/** Puts a modal that opens on top of the others. */
+/** Puts a modal that opens on top of the others, but below what is open inside of it, which React and Solid open first. */
 export function pushToStack(stack: ModalStack, entry: StackEntry) {
-  moveToLast(stack.opened, entry)
-  moveToLast(stack.active, entry)
+  const inside = stack.opened.filter(other => other !== entry && contains(entry.element(), other.element() ?? null))
+  for (const list of [stack.opened, stack.active]) {
+    moveToLast(list, entry)
+    inside.filter(other => list.includes(other)).forEach(other => moveToLast(list, other))
+  }
   reindex(stack, entry)
   changed(stack)
 }
@@ -75,9 +78,13 @@ export function findDialogBelow(stack: ModalStack, entry: StackEntry): HTMLDialo
   return getPage().dialogs.findLast(dialog => below.includes(dialog) && !contains(entry.element(), dialog))
 }
 
+/** After one entered the top layer. */
+export function reenterAbove(stack: ModalStack, entry: StackEntry) {
+  stack.opened.slice(stack.opened.indexOf(entry) + 1).forEach(other => other.reenter?.())
+}
+
 /** Among the modals whose overlay is `auto`, only the topmost one shows it. */
 export function showTopOverlay(stack: ModalStack) {
-  const entries = stack.active.filter(isOnPage)
-  const top = entries.findLast(entry => entry.overlay() === 'auto')
-  entries.forEach(entry => entry.setOverlayVisible(entry === top || entry.overlay() !== 'auto'))
+  const entries = stack.active.filter(entry => entry.overlay() === 'auto' && isOnPage(entry))
+  entries.forEach((entry, index) => entry.setOverlayVisible(index === entries.length - 1))
 }
