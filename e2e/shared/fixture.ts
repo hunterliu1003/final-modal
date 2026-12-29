@@ -2,9 +2,12 @@ import type { FocusTrap } from 'focus-trap'
 import { lockStateMap } from '@final-modal/scroll-lock'
 import { createFocusTrap } from 'focus-trap'
 
-/** `a`, `b` and `c` are modals, `d` and `e` are dialogs, `h` and `k` are opened from code, `k` stays mounted while closed, `o` outside of any component. */
-export type Name = 'a' | 'b' | 'c' | 'd' | 'e' | 'h' | 'k' | 'o'
-const NAMES: Name[] = ['a', 'b', 'c', 'd', 'e', 'h', 'k', 'o']
+/**
+ * `a`, `b` and `c` are modals, `d` and `e` are dialogs, `h` and `k` are opened from code, `k` stays mounted while closed, `o`
+ * outside of any component, and `l` is a dialog that the app makes itself, the way the docs show it.
+ */
+export type Name = 'a' | 'b' | 'c' | 'd' | 'e' | 'h' | 'k' | 'l' | 'o'
+const NAMES: Name[] = ['a', 'b', 'c', 'd', 'e', 'h', 'k', 'l', 'o']
 
 export type ContentKind = 'default' | 'empty' | 'form' | 'inputs' | 'focus-on-mount' | 'list' | 'text' | 'stops-esc' | 'prevents-esc' | 'stops-mousedown'
 

@@ -416,7 +416,8 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     setOpen,
     sync,
     reportClosed() {
-      if (store.get().open)
+      /** What goes with its page closes its dialog, which is no wish of anybody. */
+      if (present && store.get().open)
         change(false)
     },
     toggle: instance.toggle,
@@ -506,10 +507,15 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
   /** Only the last open or close asked for before the render runs its hook, and none once unmounted. */
   let latest = 0
   let open = false
+  /** What was asked for last, which a hidden page renders only once it is back. */
+  let wanted = false
   let away = false
+  /** Closed by `hide()`, and not shown since. */
+  let hidden = false
 
   function after(next: boolean) {
     return async (done: () => void) => {
+      wanted = next
       const id = ++latest
       await mounted
       await new Promise<void>(resolve => afterRender(resolve))
@@ -518,8 +524,10 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
       open = next
       try {
         /** One that went with its page is closed, and opens once that is back. */
-        if (!away)
+        if (!away && (next || !hidden)) {
+          hidden = false
           await (next ? hooks.open() : hooks.close())
+        }
       }
       finally {
         done()
@@ -537,12 +545,19 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
         return
       away = false
       const id = latest
-      afterRender(() => id === latest && open && hooks.open())
+      afterRender(() => {
+        if (id !== latest || !open || !wanted)
+          return
+        hidden = false
+        hooks.open()
+      })
     },
     /** For a modal that goes together with the part of the page it is in, while its elements are still there: what it opened would cover the page. */
     hide() {
-      if (open && !away)
+      if (open && !away) {
         hooks.close()
+        hidden = true
+      }
       away = true
     },
     release(gone: boolean) {
