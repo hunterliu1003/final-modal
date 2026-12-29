@@ -65,11 +65,16 @@ function OwnDialog(props: ModalLifecycleProps & { children: (close: () => void) 
   )
 }
 
+/** Solid takes the names that CSS has. */
+function styleOf(style: Record<string, string> = {}) {
+  return Object.fromEntries(Object.entries(style).map(([name, value]) => [name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`), value]))
+}
+
 function propsOf(fixture: Fixture, name: Name, props: Accessor<Props>): FinalModalProps {
   const events = fixture.events(name)
   function options() {
     const { attributes, class: _, contentClass, overlayClass, swipeBanner, modal, closedby, defaultOpen, text, ...rest } = props()
-    return { ...rest, ...attributes }
+    return { ...rest, contentStyle: styleOf(rest.contentStyle), overlayStyle: styleOf(rest.overlayStyle), ...attributes }
   }
   return merge(options, {
     id: name,
