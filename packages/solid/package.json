@@ -3,13 +3,13 @@
   "type": "module",
   "version": "0.0.0",
   "private": false,
-  "description": "Accessible, stackable and swipeable modals for Solid",
+  "description": "Modals and dialogs for Solid",
   "author": "Hunter Liu",
   "license": "MIT",
   "homepage": "https://solid.final-modal.org/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hunterliu1003/final-modal.git",
+    "url": "git+https://github.com/hunterliu1003/final-modal.git",
     "directory": "packages/solid"
   },
   "bugs": {

@@ -1,0 +1,117 @@
+import type { Dialog, ModalCloseResult, ModalEntry, ModalId, ModalParent, Modals, ModalStatus, ModalsToggle } from '@final-modal/core'
+import type { JSX } from '@solidjs/web'
+import type { Accessor, Component } from 'solid-js'
+import { createModals } from '@final-modal/core'
+import { isServer } from '@solidjs/web'
+import { createContext, createMemo, getOwner, isHydrating, onSettled, untrack, useContext } from 'solid-js'
+import { createSource, inOwnUpdate } from './rendering'
+
+/** What a modal opened from code renders. */
+export interface Content {
+  component: Component<any>
+  props: object | (() => object)
+  /** Given to `open()`, over the others. */
+  opened: Accessor<object>
+}
+
+export type AppModals = Modals<Content>
+export type AppModalEntry = ModalEntry<Content>
+
+const pageModals: AppModals = createModals({ server: isServer, shared: true })
+
+export const ModalsContext = createContext(pageModals)
+
+/** The modal opened from code that is being rendered: it opens every modal inside that has no `open` and is not in another one. */
+export const EntryContext = createContext<AppModalEntry | null>(null)
+
+/** The modal that the component is declared in, which has to open first. */
+export const ParentContext = createContext<ModalParent | null>(null)
+
+/** Those of the page outside of a component, where there is no context. */
+export function useAppModals() {
+  return getOwner() ? useContext(ModalsContext) : pageModals
+}
+
+export interface UseModalsReturn {
+  /** Open, close or toggle the modal with that `modalId`. Gives `undefined` when there is none. */
+  open: Modals['open']
+  close: Modals['close']
+  toggle: ModalsToggle
+  closeAll: () => Promise<PromiseSettledResult<ModalCloseResult>[]>
+  /** The `modalId` of each open modal, in the order they opened. */
+  opened: Accessor<readonly (ModalId | undefined)[]>
+}
+
+/** The modals of the app, or of the closest `ModalsProvider`. */
+export function useModals(): UseModalsReturn {
+  const modals = useAppModals()
+  const hydrating = isServer || isHydrating()
+  const opened = createSource({
+    get: () => modals.get().opened,
+    subscribe(listener) {
+      if (hydrating)
+        onSettled(listener)
+      return modals.subscribe(listener)
+    },
+    /** Empty on a server: a part of the page can hydrate long after others, once a modal has opened. */
+  }, hydrating ? [] : undefined)
+  const { open, close, toggle, closeAll } = modals
+  return { open, close, toggle, closeAll, opened: () => opened().map(modal => modal.id()) }
+}
+
+type ContextSource = Pick<Dialog, 'get' | 'subscribe' | 'toggle'>
+
+/** What the content of a modal gets from the modal it is in. */
+export interface ModalContextValue {
+  /** Gives nothing to wait for: `onClosed` tells when it has closed. */
+  close: () => void
+  status: Accessor<ModalStatus>
+}
+
+/** Both apart from the update of the modal itself or of the page: what loads there or in the content would hold the others back. */
+export function contextOf({ get, subscribe, toggle }: ContextSource, initial = get().status): ModalContextValue {
+  return {
+    close: () => inOwnUpdate(() => toggle(false)),
+    status: createSource({ get: () => get().status, subscribe }, initial),
+  }
+}
+
+const ModalContext = createContext<ModalContextValue | null>(null)
+
+/** The modal that the component is in. */
+export function useModalContext(): ModalContextValue {
+  const modal = useContext(ModalContext)
+  if (!modal)
+    throw new Error('[Final Modal]: useModalContext() was called in a component that is not inside a modal.')
+  return modal
+}
+
+/** The content of a modal, or a function that gets its `close` and `status`. */
+export type ModalChildren = JSX.Element | ((modal: ModalContextValue) => JSX.Element)
+
+export interface ModalContextProviderProps {
+  modal: ModalContextValue
+  children?: ModalChildren
+}
+
+/** Around the content of a modal of your own, for `useModalContext()`. Without it, a `useModal()` that opens your modal opens those inside it as well. */
+export function ModalContextProvider(props: ModalContextProviderProps): JSX.Element {
+  return (
+    <EntryContext value={null}>
+      <ModalContext value={props.modal}>
+        <Children {...props} />
+      </ModalContext>
+    </EntryContext>
+  )
+}
+
+function Children(props: ModalContextProviderProps) {
+  /** Read apart from the call: props that change together would otherwise create the content again, with the same function. */
+  const children = createMemo(() => props.children)
+  function content() {
+    const given = children()
+    /** Solid itself calls a function without parameters. */
+    return typeof given === 'function' && given.length > 0 ? untrack(() => given(props.modal)) : given as JSX.Element
+  }
+  return <>{content()}</>
+}
