@@ -19,7 +19,7 @@ export const pageModals: AppModals = createModals({ server: isServer, shared: tr
 
 export const ModalsContext = createContext(pageModals)
 
-/** The modal opened from code that is being rendered: the first modal component inside is the one it opens. */
+/** The modal opened from code that is being rendered: it opens every modal inside that has no `open` and is not in another one. */
 export const EntryContext = createContext<AppModalEntry | undefined>(undefined)
 
 export interface UseModalsReturn {
@@ -61,7 +61,8 @@ export function useModalContext(): ModalContextValue {
 /** The content of a modal, or a function that gets its `close` and `status`. */
 export type ModalChildren = ReactNode | ((modal: ModalContextValue) => ReactNode)
 
-export function ModalContent({ modal, children }: { modal: ModalContextValue, children?: ModalChildren }) {
+/** Around the content of a modal of your own, for `useModalContext()`. Without it, a `useModal()` that opens your modal opens those inside it as well. */
+export function ModalContextProvider({ modal, children }: { modal: ModalContextValue, children?: ModalChildren }) {
   return (
     <EntryContext.Provider value={undefined}>
       <ModalContext.Provider value={modal}>

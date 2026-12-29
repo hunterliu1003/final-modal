@@ -1,6 +1,6 @@
 import type { AfterRender, LifecycleConfig, LifecycleHooks, ModalId, ModalInstance, ModalStatus, ModalToggle, StoppableEvent } from '@final-modal/core'
 import type { RefObject } from 'react'
-import type { AppModalEntry } from './modals'
+import type { AppModalEntry, ModalContextValue } from './modals'
 import { createHookTransitions, createLifecycle } from '@final-modal/core'
 import { useContext, useMemo, useState } from 'react'
 import { useAfterRender, useIsomorphicLayoutEffect, useLatest, useMount, useSource } from './hooks'
@@ -81,9 +81,8 @@ export function useRegistered(modal: ModalInstance, entry: AppModalEntry | undef
   }, [modals, modal, entry, sync])
 }
 
-export interface UseModalLifecycleReturn {
-  open: boolean
-  status: ModalStatus
+export interface UseModalLifecycleReturn extends ModalContextValue {
+  isOpen: boolean
   /** Opens or closes it from inside, after `onBeforeOpen` or `onBeforeClose` let it. */
   setOpen: (open: boolean) => void
   /** Tells that it already closed by itself, so `onBeforeClose` is not asked. */
@@ -93,11 +92,28 @@ export interface UseModalLifecycleReturn {
 }
 
 /**
- * Makes a modal of your own work like `FinalModal`: with the same props, and with `useModal()` and `useModals()`.
+ * Gives a modal of your own the props, events and promises of `FinalModal`, so that `useModal()` and `useModals()` open it too.
  * The hooks run once the new state has rendered. A promise they return holds `onOpened` and `onClosed` back until it settles.
  */
 export function useModalLifecycle(props: ModalLifecycleProps, hooks: LifecycleHooks): UseModalLifecycleReturn {
   const entry = useEntry(props)
+ *
+ * Focus, Esc, the scroll of the page and its place among other modals stay up to you: a native `<dialog>` brings most of that.
+ * @example
+ * ```tsx
+ * function Drawer({ children, ...props }: ModalLifecycleProps & { children: ReactNode }) {
+ *   const dialog = useRef<HTMLDialogElement>(null)
+ *   const modal = useModalLifecycle(props, {
+ *     open: () => dialog.current!.showModal(),
+ *     close: () => dialog.current!.close(),
+ *   })
+ *   return (
+ *     <dialog ref={dialog} onClose={modal.reportClosed}>
+ *       <ModalContextProvider modal={modal}>{children}</ModalContextProvider>
+ *     </dialog>
+ *   )
+ * }
+ * ```
   const latest = useLatest({ props, entry, hooks })
   const afterRender = useAfterRender()
   const modals = useContext(ModalsContext)
@@ -139,6 +155,6 @@ export function useModalLifecycle(props: ModalLifecycleProps, hooks: LifecycleHo
 
   return useMemo(() => {
     const { setOpen, reportClosed, toggle } = lifecycle
-    return { open, status, setOpen, reportClosed, toggle }
+    return { isOpen: open, status, close: () => toggle(false), setOpen, reportClosed, toggle }
   }, [lifecycle, open, status])
 }

@@ -7,7 +7,7 @@ import { createContext, forwardRef, useContext, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { classNames, useAfterRender, useHydrating, useIsomorphicLayoutEffect, useLatest, useMergedRef, useSource } from './hooks'
 import { lifecycleConfig, useEntry, useRegistered } from './lifecycle'
-import { ModalContent, ModalsContext } from './modals'
+import { ModalContextProvider, ModalsContext } from './modals'
 
 export interface FinalModalProps extends ModalLifecycleProps, ModalOptions, Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
   children?: ModalChildren
@@ -148,7 +148,7 @@ export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalP
         tabIndex={0}
       >
         <ParentContext.Provider value={modal}>
-          <ModalContent modal={context}>{children}</ModalContent>
+          <ModalContextProvider modal={context}>{children}</ModalContextProvider>
           {(showSwipeBanner || preventNavigationGestures) && (
             <div ref={setters.swipeBanner} className="vfm-swipe-banner-container">
               {(showSwipeBanner && swipeBanner) || (

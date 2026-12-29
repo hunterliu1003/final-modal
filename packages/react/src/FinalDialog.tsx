@@ -6,7 +6,7 @@ import { createDialog } from '@final-modal/core'
 import { forwardRef, useContext, useMemo, useState } from 'react'
 import { useAfterRender, useIsomorphicLayoutEffect, useLatest, useMergedRef, useSource } from './hooks'
 import { lifecycleConfig, useEntry, useRegistered } from './lifecycle'
-import { ModalContent, ModalsContext } from './modals'
+import { ModalContextProvider, ModalsContext } from './modals'
 
 export interface FinalDialogProps extends ModalLifecycleProps, DialogOptions, Omit<ComponentPropsWithoutRef<'dialog'>, 'open' | 'children'> {
   children?: ModalChildren
@@ -78,11 +78,13 @@ export const FinalDialog = /* @__PURE__ */ forwardRef<HTMLDialogElement, FinalDi
     <dialog
       {...attributes}
       ref={setRoot}
+      /** In React these two also come up from a dialog inside this one. */
       onCancel={(event) => {
+        if (event.target !== event.currentTarget)
+          return
         onCancel?.(event)
         dialog.onCancel(event.nativeEvent)
       }}
-      /** In React these two also come up from a dialog inside this one. */
       onClose={(event) => {
         if (event.target !== event.currentTarget)
           return
@@ -90,9 +92,7 @@ export const FinalDialog = /* @__PURE__ */ forwardRef<HTMLDialogElement, FinalDi
         dialog.onClose()
       }}
     >
-        if (event.target !== event.currentTarget)
-          return
-      <ModalContent modal={context}>{children}</ModalContent>
+      <ModalContextProvider modal={context}>{children}</ModalContextProvider>
     </dialog>
   )
 })
