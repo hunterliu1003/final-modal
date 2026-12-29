@@ -5,7 +5,7 @@ import { NgTemplateOutlet } from '@angular/common'
 import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, contentChild, DestroyRef, inject, input, NgZone, output, signal, untracked, viewChild } from '@angular/core'
 import { createModal, createTransitions, getModalView, moveInto } from '@final-modal/core'
 import { FinalModalSwipeBanner } from './content'
-import { injectLifecycle } from './lifecycle'
+import { injectLifecycle, setElementOf } from './lifecycle'
 import { FinalAttributes, ModalElement, toBoolean } from './modal-element'
 import { toState } from './modals'
 import { Slot } from './slot'
@@ -235,8 +235,10 @@ export class FinalModal extends ModalElement {
       write: () => {
         const root = this.root()?.nativeElement
         const place = this.place()
-        if (root && place)
+        if (root && place) {
           moveInto(place, root)
+          setElementOf(this.modal, root)
+        }
       },
     })
     afterRenderEffect(() => {

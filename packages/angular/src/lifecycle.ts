@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core'
 import type { AfterRender, Lifecycle, LifecycleConfig, ModalId, ModalLifecycleHooks, ModalStatus, ModalToggle, StoppableEvent } from '@final-modal/core'
-import { afterEveryRender, afterNextRender, ApplicationRef, computed, DestroyRef, effect, ElementRef, inject, NgZone, untracked } from '@angular/core'
+import { afterEveryRender, afterNextRender, ApplicationRef, computed, DestroyRef, effect, ElementRef, EnvironmentInjector, inject, NgZone, signal, untracked } from '@angular/core'
 import { createHookTransitions, createLifecycle } from '@final-modal/core'
 import { MODALS, toState } from './modals'
 import { Slot } from './slot'
@@ -39,10 +39,23 @@ function injectAfterRender(): AfterRender {
   }
 }
 
-type Mountable = Pick<Lifecycle, 'mount' | 'suspend' | 'unmount' | 'sync'>
+type Tied = Pick<Lifecycle, 'get' | 'mount' | 'suspend' | 'unmount' | 'sync' | 'whenMounted'>
+
+/** By the elements that have their content in them. */
+const modalsByElement = new WeakMap<Node, Tied>()
+
+export function setElementOf(modal: Tied, element: Node) {
+  modalsByElement.set(element, modal)
+}
+
+/** By its place in the page: what is projected into a modal of another component has no injector of that one. */
+function findAround(node: Node): Tied | undefined {
+  const parent = node.nodeName === '#document-fragment' ? (node as ShadowRoot).host : node.parentNode
+  return parent ? modalsByElement.get(parent) ?? findAround(parent) : undefined
+}
 
 /** Ties a modal of core to the component that is being created. */
-export function injectLifecycle<T extends Mountable>(
+export function injectLifecycle<T extends Tied>(
   open: () => boolean | null | undefined,
   members: Omit<ModalLifecycleMembers, 'open'> & { lockScroll?: () => unknown },
   create: (config: Omit<LifecycleConfig, 'transitions'>) => T,
@@ -67,6 +80,16 @@ export function injectLifecycle<T extends Mountable>(
         slot.modal.set(members)
       return slot.modal() === members ? slot.handle : undefined
     }),
+    parent: {
+      sync: () => findAround(host)?.sync(),
+      whenMounted(callback) {
+        const around = findAround(host)
+        if (around)
+          around.whenMounted(callback)
+        else
+          callback()
+      },
+    },
     afterRender: injectAfterRender(),
     events: {
       openChange: open => members.openChange?.emit(open),
@@ -76,6 +99,7 @@ export function injectLifecycle<T extends Mountable>(
       closed: () => members.closed?.emit(),
     },
   })
+  setElementOf(lifecycle, host)
 
   /** What is projected into a closed modal exists outside of the page, and so does what a `RouteReuseStrategy` keeps. */
   function follow() {
@@ -89,16 +113,29 @@ export function injectLifecycle<T extends Mountable>(
       lifecycle.suspend()
   }
 
+  function update() {
+    ready = true
+    lifecycle.sync()
+    follow()
+  }
+
+  const late = signal(0)
   effect(() => {
     open()
     members.modalId?.()
     members.lockScroll?.()
     untracked(() => {
-      ready = true
-      lifecycle.sync()
-      follow()
+      /** The one around it may open in the same change. When that belongs to another component, it only gets its inputs after this. */
+      if (findAround(host)?.get().open === false)
+        late.update(times => times + 1)
+      else
+        update()
     })
   })
+  const updateLate = effect(() => {
+    if (late())
+      untracked(update)
+  }, { injector: inject(EnvironmentInjector) })
   afterEveryRender({
     earlyRead() {
       if (host.isConnected !== present)
@@ -106,6 +143,7 @@ export function injectLifecycle<T extends Mountable>(
     },
   })
   inject(DestroyRef).onDestroy(() => {
+    updateLate.destroy()
     lifecycle.unmount()
     if (slot?.modal() === members)
       slot.modal.set(undefined)
