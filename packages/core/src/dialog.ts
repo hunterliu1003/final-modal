@@ -60,6 +60,8 @@ export function createDialog({ element, options, afterRender, registry, ...confi
   const scroll = createScrollHold(() => undefined)
   let shown: HTMLDialogElement | undefined
   let suspended = false
+  /** Shown and not closed by this one: a `close` event that comes later, when it opens again, is about the last time. */
+  let showing = false
 
   async function show() {
     display()
@@ -73,6 +75,7 @@ export function createDialog({ element, options, afterRender, registry, ...confi
     registry?.opened()
     if (!el.open)
       modal ? el.showModal() : el.show()
+    showing = true
     if (modal)
       dialogsChanged(dialogs => moveToLast(dialogs, el))
     if (options().lockScroll)
@@ -80,6 +83,7 @@ export function createDialog({ element, options, afterRender, registry, ...confi
   }
 
   function conceal(el: HTMLDialogElement) {
+    showing = false
     if (el.open)
       el.close()
     dialogsChanged(dialogs => removeFrom(dialogs, el))
@@ -139,7 +143,7 @@ export function createDialog({ element, options, afterRender, registry, ...confi
     },
     /** Also fired for a close no cancel asked about first, such as a form with `method="dialog"`. A dialog shown again before this event fired stays open. */
     onClose() {
-      if (!suspended && !element()?.open)
+      if (!suspended && showing && !element()?.open)
         lifecycle.reportClosed()
     },
     mount() {
