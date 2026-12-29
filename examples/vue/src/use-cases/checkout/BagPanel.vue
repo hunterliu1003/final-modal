@@ -22,10 +22,10 @@ const emit = defineEmits<{
 const subtotal = computed(() => subtotalOf(lines))
 const leave = useTemplateRef('leave')
 
+/** The line folds before it leaves the bag. Until then nobody checks out, and a double click does not take the next line along. */
 let removing = false
 
 async function remove(product: Product, event: MouseEvent) {
-  /** A double click would take the next line along: it is already under the pointer. */
   if (removing)
     return
   removing = true
@@ -93,7 +93,7 @@ async function remove(product: Product, event: MouseEvent) {
           {{ money(subtotal + shipping) }}
         </dd>
       </dl>
-      <button type="button" class="button button--primary" @click="emit('checkOut')">
+      <button type="button" class="button button--primary" @click="removing || emit('checkOut')">
         Check out
       </button>
     </template>
