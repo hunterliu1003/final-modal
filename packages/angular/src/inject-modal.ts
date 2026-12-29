@@ -1,7 +1,7 @@
 import type { Binding, ComponentRef, EffectRef, Signal, Type } from '@angular/core'
 import type { ModalCloseResult, ModalOpenResult, ModalStatus } from '@final-modal/core'
 import type { ComponentInputs, ComponentOutputs } from './component-types'
-import { ApplicationRef, assertInInjectionContext, computed, createComponent, DestroyRef, effect, EnvironmentInjector, ErrorHandler, inject, Injector, inputBinding, NgZone, outputBinding, reflectComponentType, signal, untracked, ViewContainerRef } from '@angular/core'
+import { afterNextRender, ApplicationRef, assertInInjectionContext, computed, createComponent, DestroyRef, effect, EnvironmentInjector, ErrorHandler, inject, Injector, inputBinding, NgZone, outputBinding, reflectComponentType, signal, untracked, ViewContainerRef } from '@angular/core'
 import { createModalHandle } from '@final-modal/core'
 import { MODALS, toState } from './modals'
 import { Slot } from './slot'
@@ -114,11 +114,9 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
   function render<T>(show: () => T): T {
     /** What the modal creates later stays in the zone of this moment. */
     return zone.run(() => {
-      const before = current
       try {
         const shown = show()
-        if (current !== before)
-          current?.ref.changeDetectorRef.detectChanges()
+        current?.ref.changeDetectorRef.detectChanges()
         return shown
       }
       catch (error) {
@@ -152,14 +150,27 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
   destroyRef.onDestroy(() => keepMounted || destroy())
 
   return {
-    open: async (inputs = {}) => untracked(() => render(() => {
-      opened.set(inputs)
-      /** Angular binds inputs only when it creates a component. */
-      if (current && current.names !== names()) {
-        detach()
-        attach()
+    open: (inputs = {}) => untracked(() => new Promise((resolve, reject) => {
+      render(() => {
+        opened.set(inputs)
+        /** Angular binds inputs only when it creates a component. */
+        if (current && current.names !== names()) {
+          detach()
+          attach()
+        }
+        return handle.open()
+      }).then(resolve, reject)
+      /** Called while its component is created, the modal waits until that is in the page. */
+      if (current && !current.ref.location.nativeElement.isConnected) {
+        afterNextRender(() => {
+          try {
+            render(() => {})
+          }
+          catch (error) {
+            reject(error)
+          }
+        }, { injector })
       }
-      return handle.open()
     })),
     close() {
       start?.destroy()
