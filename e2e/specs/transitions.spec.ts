@@ -101,7 +101,7 @@ test.describe('transitions', () => {
           const frames = (layer.getAnimations()[0]?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? []
           const frame = phase === 'enter' ? frames[0] : frames.at(-1)
           if (frame)
-            outside[phase][name] = frame.opacity ?? frame.transform
+            outside[phase][name] = frame.opacity ?? frame.translate
         }
       }).observe(document, { subtree: true, childList: true, attributeFilter: ['class'] })
       return outside
@@ -113,10 +113,10 @@ test.describe('transitions', () => {
     await page.evaluate(() => fixture.closeAll())
     const expected = {
       'vfm-fade': '0',
-      'vfm-slide-down': 'translateY(700px)',
-      'vfm-slide-up': 'translateY(-700px)',
-      'vfm-slide-right': 'translateX(1000px)',
-      'vfm-slide-left': 'translateX(-1000px)',
+      'vfm-slide-down': '0px 700px',
+      'vfm-slide-up': '0px -700px',
+      'vfm-slide-right': '1000px',
+      'vfm-slide-left': '-1000px',
     }
     expect(await outside.jsonValue()).toEqual({ enter: expected, leave: expected })
     expect(Math.min(...await timesOf(page, 'a', 'b', 'c', 'h', 'k'))).toBeGreaterThan(250)
