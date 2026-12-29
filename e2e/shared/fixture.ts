@@ -1,4 +1,6 @@
+import type { FocusTrap } from 'focus-trap'
 import { lockStateMap } from '@final-modal/scroll-lock'
+import { createFocusTrap } from 'focus-trap'
 
 /** `a`, `b` and `c` are modals, `d` and `e` are dialogs, `h` and `k` are opened from code, `k` stays mounted while closed, `o` outside of any component. */
 export type Name = 'a' | 'b' | 'c' | 'd' | 'e' | 'h' | 'k' | 'o'
@@ -9,6 +11,7 @@ export type ContentKind = 'default' | 'empty' | 'inputs' | 'focus-on-mount' | 'l
 /** What a test sets on a modal, in the names every package but the one for Vue uses. The app of each platform passes them on. */
 export interface Props {
   modalId?: string | number
+  /** A selector, or `closed shadow root` for one that the page has. */
   appendTo?: string | false
   keepMounted?: boolean | 'visibility'
   hideOverlay?: boolean
@@ -148,14 +151,29 @@ const Z_INDEX: Record<string, (context: { index: number }) => number | undefined
   'none': () => undefined,
 }
 
-/** Functions cannot be in the JSON of the config, so it has names for them. */
-function resolveProps({ zIndexFn, contentTransition, overlayTransition, ...props }: Props): Props {
+/** Functions and elements cannot be in the JSON of the config, so it has names for them. */
+function resolveProps({ zIndexFn, contentTransition, overlayTransition, appendTo, ...props }: Props): Props {
   return {
     ...props,
+    ...(appendTo !== undefined && { appendTo: appendTo === 'closed shadow root' ? createClosedRoot() as any : appendTo }),
     ...(zIndexFn && { zIndexFn: Z_INDEX[zIndexFn] }),
     ...(contentTransition && { contentTransition: resolveTransition(contentTransition) }),
     ...(overlayTransition && { overlayTransition: resolveTransition(overlayTransition) }),
   }
+}
+
+function createClosedRoot() {
+  const host = document.createElement('div')
+  document.body.append(host)
+  return host.attachShadow({ mode: 'closed' })
+}
+
+/** One the app has itself, around two buttons at the end of the page. */
+function createOwnTrap(): FocusTrap {
+  const panel = document.createElement('div')
+  panel.innerHTML = '<button id="trap-one">One</button><button id="trap-two">Two</button>'
+  document.body.append(panel)
+  return createFocusTrap(panel, { onDeactivate: () => panel.remove() }).activate()
 }
 
 export const hookCalls: string[] = []
@@ -298,6 +316,7 @@ export function createFixture(config: Config) {
           mount: (name: Name | 'page', value: boolean) => set({ mounted: { ...state.mounted, [name]: value } }),
           hide: (hidden: boolean) => set({ hidden }),
           mountContainer: (index: 0 | 1, value: boolean) => set({ containers: index === 0 ? [value, state.containers[1]] : [state.containers[0], value] }),
+          trapFocus: createOwnTrap,
           lockCount: (selector: string) => lockStateMap.get(document.querySelector<HTMLElement>(selector)!)?.count ?? 0,
         },
       })
