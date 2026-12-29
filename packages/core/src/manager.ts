@@ -74,7 +74,8 @@ export function createModals<Content>({ server = false, shared = false }: Modals
   const containers: object[] = []
   let keys = 0
 
-  const toggle = ((id: ModalId, show?: boolean) => modals.find(modal => modal.id() === id)?.toggle(show)) as ModalsToggle
+  /** Without an id it finds none, not the first modal that has none either. */
+  const toggle = ((id: ModalId, show?: boolean) => modals.find(modal => id !== undefined && modal.id() === id)?.toggle(show)) as ModalsToggle
 
   function without<T>(list: readonly T[], item: T) {
     return list.includes(item) ? list.filter(other => other !== item) : list
@@ -127,6 +128,7 @@ export function createModals<Content>({ server = false, shared = false }: Modals
     toggle,
     open: id => toggle(id, true),
     close: id => toggle(id, false),
-    closeAll: () => Promise.allSettled(store.get().opened.map(modal => modal.toggle(false))),
+    /** A handler that throws rejects its own modal, and the others still close. */
+    closeAll: () => Promise.allSettled(store.get().opened.map(async modal => modal.toggle(false))),
   }
 }
