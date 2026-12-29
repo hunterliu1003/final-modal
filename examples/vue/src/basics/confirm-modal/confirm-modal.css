@@ -37,8 +37,9 @@
   @media (hover: hover) { &:hover { background: color-mix(in srgb, var(--danger) 86%, var(--page)); } }
 }
 
-.confirm-enter-active { transition: opacity .18s, scale .25s var(--ease); }
-.confirm-leave-active { transition: opacity .14s, scale .14s; }
+.confirm-enter-active { transition: opacity .15s, scale .25s var(--ease); }
+/** A little longer than the way in: while one modal takes over from another, the page behind keeps its shade. */
+.confirm-leave-active { transition: opacity .18s, scale .18s; }
 .confirm-enter-from, .confirm-leave-to { opacity: 0; }
 .confirm__content.confirm-enter-from { scale: .94; }
 .confirm__content.confirm-leave-to { scale: .97; }
