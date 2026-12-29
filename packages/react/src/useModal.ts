@@ -86,8 +86,11 @@ export function useModal<C extends ModalComponent = typeof FinalModal>(...[optio
 
   useIsomorphicLayoutEffect(() => {
     const current = content.get()
-    if (current.component !== component || !isSame(current.props, props))
-      content.set({ component, props })
+    const { open, status } = handle.get()
+    /** One written inline is another component each time, which would mount an open modal again with every render. */
+    const next = open || status !== 'closed' ? current.component : component
+    if (current.component !== next || !isSame(current.props, props))
+      content.set({ component: next, props })
   })
   /** An `<Activity>` that hides the page takes the modal along, and brings it back when it was open. */
   const opens = useRef(defaultOpen)
