@@ -28,7 +28,7 @@ const PACKAGES = {
  * Decides where a version is published, and refuses one that would spend a version number by mistake:
  * npm never takes a published version again, even after an unpublish.
  */
-export function planRelease({ name, version, confirm, registry }) {
+export function planRelease({ name, version, confirm, registry, from }) {
   const pkg = packageOf(name)
   if (semver.valid(version) !== version)
     throw new Error(`${version} is not a version such as 5.0.0-beta.7`)
@@ -36,13 +36,18 @@ export function planRelease({ name, version, confirm, registry }) {
     throw new Error(`${name}@${version} is already published`)
 
   const prereleaseIds = semver.prerelease(version)
-  const distTag = prereleaseIds ? prereleaseIds[0] : 'latest'
+  const { latest } = registry.distTags
+  const distTag = prereleaseIds
+    ? prereleaseIds[0]
+    : latest && semver.lt(version, latest) ? `${minorOf(version)}x` : 'latest'
   if (prereleaseIds && (typeof distTag !== 'string' || !/^[a-z]+$/.test(distTag) || distTag === 'latest'))
     throw new Error(`The prerelease id of ${version} must be a word such as beta or rc, other than latest`)
 
   const current = registry.distTags[distTag]
   const reasons = []
-  if (!prereleaseIds && (!current || semver.major(version) > semver.major(current)))
+  if (from && minorOf(version) !== minorOf(from))
+    reasons.push(`this branch is at ${from}`)
+  if (distTag === 'latest' && (!latest || semver.major(version) > semver.major(latest)))
     reasons.push(`it starts major ${semver.major(version)} on latest`)
   if (current && semver.lte(version, current))
     reasons.push(`it moves ${distTag} back from ${current}`)
@@ -56,9 +61,13 @@ export function planRelease({ name, version, confirm, registry }) {
     distTag,
     prerelease: Boolean(prereleaseIds),
     tag: `${pkg.tagPrefix}${version}`,
-    githubLatest: pkg.githubLatest && !prereleaseIds,
+    githubLatest: pkg.githubLatest && distTag === 'latest',
     title: pkg.title(version),
   }
+}
+
+function minorOf(version) {
+  return `${semver.major(version)}.${semver.minor(version)}`
 }
 
 function packageOf(name) {
@@ -111,7 +120,9 @@ function report(plan) {
 }
 
 async function check(name, version) {
-  report(planRelease({ name, version, confirm: process.env.RELEASE_CONFIRM, registry: await fetchRegistry(name) }))
+  /** Not relative to the working directory: release-it runs this from the folder of the package. */
+  const { version: from } = JSON.parse(readFileSync(new URL(`../${packageOf(name).dir}/package.json`, import.meta.url), 'utf8'))
+  report(planRelease({ name, version, confirm: process.env.RELEASE_CONFIRM, registry: await fetchRegistry(name), from }))
 }
 
 /** Run on the tag: the tag, the package.json it points at and the dispatch inputs must all name the same release. */
