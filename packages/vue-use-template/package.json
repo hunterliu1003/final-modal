@@ -8,10 +8,10 @@
   "homepage": "https://vue-use-template.hunterliu.tw",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vue-final/vue-final-modal.git",
+    "url": "git+https://github.com/hunterliu1003/final-modal.git",
     "directory": "packages/vue-use-template"
   },
-  "bugs": "https://github.com/vue-final/vue-final-modal/issues",
+  "bugs": "https://github.com/hunterliu1003/final-modal/issues",
   "keywords": [],
   "sideEffects": false,
   "exports": {

@@ -7,7 +7,7 @@ The most powerful yet most light-weight modal library for Vue 3.
 <p align="center">
   <a href="https://npmcharts.com/compare/vue-final-modal?minimal=true"><img src="https://badgen.net/npm/dm/vue-final-modal" alt="Downloads"></a>
   <a href="https://www.npmjs.com/package/vue-final-modal"><img src="https://img.shields.io/npm/l/vue-final-modal.svg?sanitize=true" alt="License"></a>
-  <a href="https://v5.vue-final-modal.org"><img src="https://img.shields.io/github/deployments/vue-final/vue-final-modal/Production?label=vercel&logo=vercel" alt="Vercel Status"></a>
+  <a href="https://v5.vue-final-modal.org"><img src="https://img.shields.io/github/deployments/hunterliu1003/final-modal/Production?label=vercel&logo=vercel" alt="Vercel Status"></a>
 </p>
 <p align="center">
   <a href="https://www.npmjs.com/package/vue-final-modal"><img src="https://badgen.net/npm/v/vue-final-modal/latest" alt="Version"></a>
@@ -21,8 +21,8 @@ The most powerful yet most light-weight modal library for Vue 3.
 
 ## Playground
 
-- [Stackblitz for Vue 3](https://stackblitz.com/github/vue-final/vue-final-modal/tree/master/examples/vue3)
-- [Stackblitz for Nuxt](https://stackblitz.com/github/vue-final/vue-final-modal/tree/master/examples/nuxt)
+- [Stackblitz for Vue 3](https://stackblitz.com/github/hunterliu1003/final-modal/tree/master/examples/vue3)
+- [Stackblitz for Nuxt](https://stackblitz.com/github/hunterliu1003/final-modal/tree/master/examples/nuxt)
 
 ## Installation
 
@@ -73,10 +73,10 @@ pnpm dev:viteplay
 
 Thank you to all the people who already contributed to `vue-final-modal`!
 
-<a href="https://github.com/vue-final/vue-final-modal/graphs/contributors" aria-label="contributors">
-  <img src="https://contrib.rocks/image?repo=vue-final/vue-final-modal" alt="contributors" />
+<a href="https://github.com/hunterliu1003/final-modal/graphs/contributors" aria-label="contributors">
+  <img src="https://contrib.rocks/image?repo=hunterliu1003/final-modal" alt="contributors" />
 </a>
 
 Made with [contributors-img](https://contrib.rocks).
 
-🚀 If you have any ideas for optimization of `vue-final-modal`, feel free to open [issues](https://github.com/vue-final/vue-final-modal/issues) or [pull requests](https://github.com/vue-final/vue-final-modal/pulls).
+🚀 If you have any ideas for optimization of `vue-final-modal`, feel free to open [issues](https://github.com/hunterliu1003/final-modal/issues) or [pull requests](https://github.com/hunterliu1003/final-modal/pulls).

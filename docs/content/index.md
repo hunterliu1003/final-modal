@@ -35,7 +35,7 @@ The most powerful yet most light-weight modal library for Vue 3.
   ---
   color: neutral
   size: xl
-  to: https://github.com/vue-final/vue-final-modal
+  to: https://github.com/hunterliu1003/final-modal
   variant: link
   ---
   Star on GitHub
@@ -166,6 +166,6 @@ Thank you to all the people who already contributed to `vue-final-modal`!
 
 Made with [contributors-img](https://contrib.rocks).
 
-🚀 If you have any ideas for optimization of `vue-final-modal`, feel free to open [issues](https://github.com/vue-final/vue-final-modal/issues) or [pull requests](https://github.com/vue-final/vue-final-modal/pulls).
+🚀 If you have any ideas for optimization of `vue-final-modal`, feel free to open [issues](https://github.com/hunterliu1003/final-modal/issues) or [pull requests](https://github.com/hunterliu1003/final-modal/pulls).
 :::
 ::
