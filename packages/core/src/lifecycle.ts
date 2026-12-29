@@ -191,6 +191,8 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
       asking = undefined
       if (stop) {
         tell(!next, true)
+        /** A handle takes it back at once, and lets nobody know: asked again before the next `sync()`, it would seem unchanged. */
+        lastOwned = owner()
         events.stopped(next)
         settle('stopped')
       }

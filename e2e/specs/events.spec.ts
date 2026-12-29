@@ -223,6 +223,18 @@ test.describe('events and results', () => {
     }
   })
 
+  test('opened from code: right after a stopped open or close, the next one is not lost', async ({ app, page }) => {
+    await app.goto()
+    for (const name of ['h', 'k'] as const) {
+      for (const [change, result] of [['open', 'opened'], ['close', 'closed']] as const) {
+        expect(await page.evaluate(async ([name, change]) => {
+          fixture.stopNext(name, change)
+          return [await fixture.handle(name)[change](), await fixture.handle(name)[change]()]
+        }, [name, change] as const)).toEqual(['stopped', result])
+      }
+    }
+  })
+
   test('a stop that comes after the listener has returned is too late', async ({ app, page }) => {
     await app.goto()
     const stopLate = (change: 'open' | 'close') => page.evaluate((change) => {
