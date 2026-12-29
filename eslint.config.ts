@@ -28,11 +28,4 @@ export default antfu(
       'test/no-import-node-test': 'off',
     },
   },
-  {
-    files: ['viteplay/**'],
-    rules: {
-      'no-console': 'off',
-      'no-alert': 'off',
-    },
-  },
 )
