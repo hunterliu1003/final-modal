@@ -256,8 +256,12 @@ export function createHookTransitions(hooks: LifecycleHooks, afterRender: AfterR
       await new Promise<void>(resolve => afterRender(resolve))
       if (id !== latest)
         return
-      await hook()
-      done()
+      try {
+        await hook()
+      }
+      finally {
+        done()
+      }
     }
   }
 
