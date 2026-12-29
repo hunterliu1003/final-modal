@@ -55,10 +55,10 @@ const nothing = {}
  */
 export function useModal<C extends ModalComponent = typeof FinalModal>(...[options]: Arguments<C, UseModalOptions<C>>): UseModalReturn<C> {
   const { component = FinalModal, props = {}, keepMounted = false, defaultOpen = false }: LooseOptions = options ?? {}
-  const [opened, setOpened] = createSignal<object>(nothing)
+  const [opened, setOpened] = createSignal<object>(nothing, { name: 'final-modal.props' })
   const handle = useAppModals().createHandle({ component, props, opened }, { keepAlive: keepMounted })
   const { get, subscribe, close, destroy } = handle
-  const status = createSource({ get: () => get().status, subscribe })
+  const status = createSource({ name: 'status', get: () => get().status, subscribe })
 
   if (!getOwner()) {
     if (defaultOpen)

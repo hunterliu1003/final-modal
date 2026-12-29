@@ -14,6 +14,7 @@ export function ModalsContainer(): JSX.Element {
   const modals = useAppModals()
   const self = {}
   const entries = createSource({
+    name: 'entries',
     get() {
       const { container, entries } = modals.get()
       return container === self ? entries : nothing

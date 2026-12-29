@@ -89,7 +89,7 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
 
   const isFromServer = () => isServer || isHydrating()
   /** A server cannot render into a portal. What it rendered moves there once it is hydrated. */
-  const [inPlace, setInPlace] = createSignal(isFromServer())
+  const [inPlace, setInPlace] = createSignal(isFromServer(), { name: 'final-modal.inPlace' })
   const initial = createMemo(() => untrack(() => {
     if (!isFromServer())
       return modal.get()

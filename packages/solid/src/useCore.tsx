@@ -90,8 +90,8 @@ export function useCore<Props extends ModalLifecycleProps>(props: Props, names: 
   }
 
   function connect<State extends LifecycleState>(core: Core<State>, { marker, place = marker, initial = core.get, takeOut }: Connection<State>) {
-    const [current, setCurrent] = createSignal(() => initial())
-    const [due, setDue] = createSignal(0)
+    const [current, setCurrent] = createSignal(() => initial(), { name: 'final-modal.state' })
+    const [due, setDue] = createSignal(0, { name: 'final-modal.afterRender' })
     let done = 0
     /** What it showed when something in it threw, until core has mounted again. Without the content that threw, Solid takes the error for healed: the modal would open and throw once more. */
     const [failed, setFailed] = createSignal<Readonly<State>>()
@@ -213,7 +213,7 @@ export function useCore<Props extends ModalLifecycleProps>(props: Props, names: 
     }
 
     /** Apart from the update of the modal itself or of the page: what loads there or in the content would hold the others back. */
-    const status = createSource({ get: () => core.get().status, subscribe: core.subscribe }, () => initial().status)
+    const status = createSource({ name: 'status', get: () => core.get().status, subscribe: core.subscribe }, () => initial().status)
     const context: ModalContextValue = {
       close: () => inOwnUpdate(() => core.toggle(false)),
       status: () => kept()?.status ?? status(),

@@ -3,6 +3,8 @@ import { isServer } from '@solidjs/web'
 import { createSignal, getOwner, onCleanup, onFlush, runWithOwner } from 'solid-js'
 
 interface Source<T> {
+  /** Solid tells in development which signals waited for something. */
+  name: string
   get: () => T
   subscribe: (listener: () => void) => () => void
 }
@@ -16,8 +18,8 @@ export function inOwnUpdate(run: () => void) {
 }
 
 /** Something of core as a signal, which has the `initial` value until core tells of a change. */
-export function createSource<T>({ get, subscribe }: Source<T>, initial = get): Accessor<T> {
-  const [value, setValue] = createSignal(() => initial())
+export function createSource<T>({ name, get, subscribe }: Source<T>, initial = get): Accessor<T> {
+  const [value, setValue] = createSignal(() => initial(), { name: `final-modal.${name}` })
   /** A server cleans nothing up after a page that throws. */
   if (isServer)
     return value

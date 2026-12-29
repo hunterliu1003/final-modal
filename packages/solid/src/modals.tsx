@@ -45,6 +45,7 @@ export interface UseModalsReturn {
 function createOpened(modals: AppModals) {
   const hydrating = isServer || isHydrating()
   return createSource({
+    name: 'opened',
     get: () => modals.get().opened,
     subscribe(listener) {
       if (hydrating)
