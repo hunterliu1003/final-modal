@@ -49,7 +49,6 @@ function choose(command: Command) {
   path.value.push(command)
   direction.value = 'forward'
   query.value = ''
-  input.value!.focus()
 }
 
 function back() {
@@ -110,7 +109,8 @@ onBeforeUnmount(() => stopAutoHeight())
     >
   </div>
 
-  <div ref="results" class="palette__results">
+  <!-- The mouse does not take the focus from the search field. -->
+  <div ref="results" class="palette__results" @mousedown.prevent>
     <div ref="content">
       <div :id="id" :key="path.length" ref="list" class="palette__list" role="listbox" aria-label="Commands" :data-direction="direction">
         <div v-for="group in found" :key="group.label" role="group" :aria-label="group.label">

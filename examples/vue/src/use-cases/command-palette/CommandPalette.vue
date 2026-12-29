@@ -33,7 +33,7 @@ function setReturnFocus(previous: HTMLElement | SVGElement) {
     overlay-class="palette__overlay"
     content-class="palette__content"
     content-transition="palette"
-    :focus-trap="{ preventScroll: true, setReturnFocus }"
+    :focus-trap="{ initialFocus: 'input', preventScroll: true, setReturnFocus }"
     aria-label="Command palette"
   >
     <CommandList :groups :placeholder @run="run($event); close()" />
