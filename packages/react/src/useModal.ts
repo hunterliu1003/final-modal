@@ -9,23 +9,25 @@ import { ModalsContext, pageModals } from './modals'
 
 export type ModalComponent = JSXElementConstructor<any>
 
+type OwnProps<Props> = Props extends unknown ? Omit<Props, 'open' | 'defaultOpen' | 'keepMounted'> : never
+
 /** What to render the modal with. Whether it is open is up to `open()` and `close()`. */
-export type ModalComponentProps<C extends ModalComponent> = Omit<ComponentProps<C>, 'open' | 'defaultOpen' | 'keepMounted'>
+export type ModalComponentProps<C extends ModalComponent> = OwnProps<ComponentProps<C>>
 
 type NoProps = Record<never, never>
-type PropsOption<Props> = NoProps extends Props ? { props?: Props } : { props: Props }
+type PropsOption<Props> = NoProps extends Props ? { props?: Props | undefined } : { props: Props }
 type Arguments<C extends ModalComponent, Options> = NoProps extends ModalComponentProps<C> ? [options?: Options] : [options: Options]
 
 export type CreateModalOptions<C extends ModalComponent = typeof FinalModal> = PropsOption<ModalComponentProps<C>> & {
-  /** What to render: `FinalModal`, or a component that renders one modal, others only inside that one, or uses `useModalLifecycle()`. */
-  component?: C
+  /** What to render: `FinalModal`, or a component that renders one modal, others only inside that one, or uses `useModalLifecycle()`. Another one is taken only while the modal is closed. */
+  component?: C | undefined
   /** Keep it mounted after it has closed, and after the component that called `useModal()` is gone. Call `destroy()` when it is no longer needed. */
-  keepMounted?: boolean
+  keepMounted?: boolean | undefined
 }
 
 export type UseModalOptions<C extends ModalComponent = typeof FinalModal> = CreateModalOptions<C> & {
   /** Open right away. */
-  defaultOpen?: boolean
+  defaultOpen?: boolean | undefined
 }
 
 export interface CreateModalReturn<C extends ModalComponent = typeof FinalModal> {
