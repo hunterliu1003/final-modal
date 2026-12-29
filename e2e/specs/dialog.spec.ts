@@ -146,6 +146,17 @@ test.describe('a dialog', () => {
     await app.expectLocked(false)
   })
 
+  test('is still modal after it was moved, as with its item in a list that is sorted', async ({ app, page }) => {
+    await app.goto()
+    await page.click('#open-d')
+    await app.expectEvent('d', 'opened')
+    await app.root('d').evaluate(dialog => dialog.parentElement!.append(dialog))
+    await expect(page.locator('#d:modal')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await app.expectEvent('d', 'closed')
+    await app.expectFocus('open-d')
+  })
+
   test('stays open when a file picker in it is cancelled', async ({ app, page, browserName }) => {
     await app.goto()
     await app.open('d')
@@ -294,4 +305,36 @@ test.describe('a dialog over a modal', () => {
       await app.expectEvent('a', 'closed')
     })
   }
+
+  test('declared in the modal it stays on top of it, when that closes and opens again at once', async ({ app, page }) => {
+    await app.goto({ dialogInside: true, a: { contentTransition: 'slow' } })
+    await app.openByClick('a')
+    await app.open('d')
+    await page.evaluate(async () => {
+      fixture.setShow('a', false)
+      await new Promise(resolve => setTimeout(resolve))
+      fixture.setShow('a', true)
+    })
+    await app.expectEvent('a', 'opened')
+    await page.click('#d-close')
+    await app.expectEvent('d', 'closed')
+    await page.click('#a-close')
+    await app.expectEvent('a', 'closed')
+  })
+
+  test('declared in the modal it can still be used, when that moves out of a dialog that closes', async ({ app, page }) => {
+    await app.goto({ dialogInside: true })
+    await app.open('e')
+    await page.click('#e-open-a')
+    await app.expectFocus('content of a')
+    await app.open('d')
+    await page.evaluate(() => fixture.setShow('e', false))
+    await app.expectEvent('e', 'closed')
+    await expect(page.locator('body > #a #d:modal')).toBeVisible()
+    await page.click('#d-input')
+    await page.click('#d-close')
+    await app.expectEvent('d', 'closed')
+    await page.click('#a-close')
+    await app.expectEvent('a', 'closed')
+  })
 })

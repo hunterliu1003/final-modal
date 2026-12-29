@@ -5,6 +5,8 @@ import { attrsOf, useFixture } from './fixture'
 import HandleModal from './HandleModal.vue'
 import NamedDialog from './NamedDialog.vue'
 import NamedModal from './NamedModal.vue'
+import { NodeList } from './NodeList'
+import OwnDialog from './OwnDialog.vue'
 
 const { fixture, state } = useFixture()
 const { place, inside, dialogInside, manager } = fixture.config
@@ -25,6 +27,7 @@ function useHandle(name: 'h' | 'k') {
 }
 
 const handles = { h: useHandle('h'), k: useHandle('k') }
+const own = fixture.events('l')
 const vfm = manager === false ? undefined : useVfm()
 
 onMounted(() => fixture.connect({
@@ -45,4 +48,17 @@ onMounted(() => fixture.connect({
   <NamedModal name="c" />
   <NamedDialog v-if="!dialogInside" name="d" />
   <NamedDialog name="e" />
+  <OwnDialog
+    id="l"
+    :model-value="state.shows.l"
+    @update:model-value="own.change"
+    @before-open="own.beforeOpen"
+    @opened="own.opened"
+    @before-close="own.beforeClose"
+    @closed="own.closed"
+  >
+    <template #default="{ close }">
+      <NodeList :nodes="fixture.content('l')" :close="close" />
+    </template>
+  </OwnDialog>
 </template>

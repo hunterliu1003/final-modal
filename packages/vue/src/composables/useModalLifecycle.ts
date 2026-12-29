@@ -2,8 +2,8 @@ import type { ModalLifecycleHooks, ModalStatus, ModalToggle } from '@final-modal
 import type { ComputedRef, WritableComputedRef } from 'vue'
 import type { ModalComponentEmits } from '~/types'
 import { createHookTransitions, createLifecycle } from '@final-modal/core'
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
-import { afterRender, lifecycleEvents, useCoreState } from './useCore'
+import { computed, onActivated, onMounted, watch } from 'vue'
+import { afterRender, lifecycleEvents, useCoreState, useMount } from './useCore'
 
 export type { ModalLifecycleHooks }
 
@@ -31,9 +31,16 @@ export function useModalLifecycle(props: { modelValue?: boolean }, emit: ModalCo
   })
   const state = useCoreState(lifecycle)
 
-  lifecycle.mount()
+  useMount({
+    mount: () => lifecycle.mount(),
+    suspend() {
+      transitions.hide()
+      lifecycle.suspend()
+    },
+    unmount: lifecycle.unmount,
+  })
   onMounted(transitions.mount)
-  onBeforeUnmount(lifecycle.unmount)
+  onActivated(transitions.mount)
   watch(() => props.modelValue, lifecycle.sync)
 
   return {

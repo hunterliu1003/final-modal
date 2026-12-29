@@ -1,20 +1,30 @@
 import type { ModalOptions, SwipeDirection } from './types'
+import { contains, targetOf } from './dom'
+import { getPage } from './page'
+import { findContaining } from './stack'
 import { clamp, noop } from './utils'
 
-/** Sign of the content offset while the finger moves toward each closing direction. */
-const OFFSET_SIGN: Record<SwipeDirection, number> = { up: 1, down: -1, left: 1, right: -1, none: 0 }
-const LIMIT_DISTANCE = 0.1
-const LIMIT_SPEED = 300
-/** Pixels a quick swipe takes at least: a click with an unsteady hand moves too. */
-const QUICK_DISTANCE = 5
+/** The axis of each direction, and which way on it the content goes out. */
+const WAYS = { up: ['y', -1], down: ['y', 1], left: ['x', -1], right: ['x', 1] } as const
+/** Out by more than this share of its size, the content closes when it is let go. */
+const FAR = 0.1
+/** A swipe that took no more milliseconds closes wherever it ends. */
+const QUICK = 300
+/** A press that moves no more pixels is a click: a hand is not steady. */
+const SLIP = 9
+/** Milliseconds the content takes back to its place. */
+const WAY_BACK = 300
 
 export interface SwipeState {
+  /** Whether a finger or the mouse holds the content. */
   swiping: boolean
-  /** How far the content is moved against the axis, in pixels. */
+  /** How far the content is from its place along the axis it is swiped on, in pixels. */
   swipeOffset: number
+  /** The same as a share of its size, from 0 to 1. */
+  swipeProgress: number
 }
 
-export function createSwipe(config: {
+export function createSwipe({ element, content, options, update, close }: {
   /** The element a swipe starts on: the content, or the banner when only that one swipes. */
   element: () => HTMLElement | undefined
   /** What follows the finger. */
@@ -23,121 +33,212 @@ export function createSwipe(config: {
   update: (state: Partial<SwipeState>) => void
   close: () => void
 }) {
-  const { element, content, options, update, close } = config
   const closing = () => options().swipeToClose ?? 'none'
-  const threshold = () => options().threshold ?? 0
 
-  let start = { x: 0, y: 0 }
-  let end = start
-  let swiping = false
-  let offset = 0
-  let startedAt = 0
-  let allowed = false
-  let selecting = false
-  /** A link, an image or selected text went with the mouse: the browser does not tell when the button is released then. */
-  let dragged = false
-  /** Only a swipe still heading toward the closing direction when released may close. */
-  let headingOut = true
+  let holding = false
+  /** How far the content is out, in pixels. */
+  let distance = 0
+  let sign = 1
+  /** Whether its last move took it further out. */
+  let goesOut = false
+  let frame = 0
   let stop = noop
+  let onTouchmove: (e: TouchEvent) => void = noop
 
-  function move(next: number) {
-    if (next === offset)
+  function place(next: number) {
+    if (next === distance)
       return
-    headingOut = OFFSET_SIGN[closing()] * (next - offset) > 0
-    offset = next
-    update({ swipeOffset: next })
-  }
-
-  function setSwiping(next: boolean) {
-    swiping = next
-    update({ swiping: next })
-  }
-
-  function onStart(e: MouseEvent | TouchEvent) {
-    start = end = position(e)
-    startedAt = Date.now()
-    allowed = canSwipe(e.composedPath(), element(), closing())
-    dragged = false
-    stop()
-    const events = new AbortController()
-    const passive = { passive: true, signal: events.signal }
-    stop = () => events.abort()
-    document.addEventListener('selectionchange', onSelectionChange, passive)
-    /** On window: a mouse that leaves the element keeps moving and is released somewhere else. */
-    window.addEventListener('mousemove', onMove, passive)
-    window.addEventListener('touchmove', onMove, passive)
-    window.addEventListener('mouseup', onEnd, passive)
-    window.addEventListener('touchend', onEnd, passive)
-    window.addEventListener('touchcancel', onEnd, passive)
-    window.addEventListener('dragstart', () => dragged = true, passive)
-  }
-
-  function onSelectionChange() {
-    selecting = hasSelectionIn(content())
-    if (selecting)
-      move(0)
-  }
-
-  function onMove(e: MouseEvent | TouchEvent) {
-    if (dragged && 'buttons' in e && !e.buttons) {
-      allowed = false
-      onEnd()
-      return
-    }
-    end = position(e)
-    if (!swiping && exceedsThreshold())
-      setSwiping(true)
-    if (!swiping || !allowed || selecting || direction() !== closing())
-      return
-    move(OFFSET_SIGN[closing()] * (clamp(length(), 0, size()) - threshold()))
-  }
-
-  function onEnd() {
-    stop()
-    if (!swiping)
-      return
-    const far = length() > LIMIT_DISTANCE * size()
-    const fast = Date.now() - startedAt <= LIMIT_SPEED && length() > QUICK_DISTANCE
-    const closes = !selecting && headingOut && allowed && direction() === closing() && (far || fast)
-    setSwiping(false)
-    if (closes)
-      close()
-    else if (!selecting)
-      move(0)
-    selecting = false
-  }
-
-  function vertical() {
-    return closing() === 'up' || closing() === 'down'
-  }
-
-  function length() {
-    return Math.abs(vertical() ? start.y - end.y : start.x - end.x)
+    goesOut = next > distance
+    distance = next
+    update({ swipeOffset: next && sign * next, swipeProgress: next && next / size() })
   }
 
   function size() {
-    return (vertical() ? content()?.offsetHeight : content()?.offsetWidth) || 0
+    const el = content()
+    return (closing() === 'left' || closing() === 'right' ? el?.offsetWidth : el?.offsetHeight) || 1
   }
 
-  function exceedsThreshold() {
-    return Math.max(Math.abs(start.x - end.x), Math.abs(start.y - end.y)) >= threshold()
+  function hold(next: boolean) {
+    if (next === holding)
+      return
+    holding = next
+    update({ swiping: next })
   }
 
-  function direction(): SwipeDirection {
-    if (!exceedsThreshold())
-      return 'none'
-    const x = start.x - end.x
-    const y = start.y - end.y
-    if (Math.abs(x) > Math.abs(y))
-      return x > 0 ? 'left' : 'right'
-    return y > 0 ? 'up' : 'down'
+  /** Takes the content back to its place from wherever it is, by script: a press can stop it on its way. */
+  function goBack() {
+    if (!distance)
+      return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      place(0)
+      return
+    }
+    const from = distance
+    let start: number | undefined
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(function step(now) {
+      start ??= now
+      const left = 1 - Math.min((now - start) / WAY_BACK, 1)
+      place(from * left ** 3)
+      if (left)
+        frame = requestAnimationFrame(step)
+    })
+  }
+
+  /** The content stays where it is. */
+  function letGo() {
+    stop()
+    if (frame)
+      cancelAnimationFrame(frame)
+    hold(false)
+  }
+
+  function giveUp() {
+    letGo()
+    goBack()
+  }
+
+  function onPress(e: MouseEvent | TouchEvent) {
+    const swiped = element()
+    if (!swiped || e.currentTarget !== swiped)
+      return
+    if (holding)
+      giveUp()
+    stop()
+    const direction = closing()
+    if (direction === 'none' || !isSingle(e) || !canSwipe(e.composedPath(), swiped, direction) || isInAnother(e, swiped))
+      return
+
+    listenToTouches(swiped)
+    const [axis, way] = WAYS[direction]
+    const start = position(e)
+    const startedAt = Date.now()
+    const { threshold = 0 } = options()
+    /** Caught on its way back, the content goes on from there. */
+    const caughtAt = distance
+    let decided: 'x' | 'y' | undefined
+    /** How far the pointer is out, and was at most. */
+    let out = 0
+    let furthest = 0
+    let selecting = false
+    /** A link, an image or selected text went with the mouse: the browser does not tell when the button is released then. */
+    let dragged = false
+
+    sign = way
+    cancelAnimationFrame(frame)
+    if (caughtAt)
+      hold(true)
+
+    function onMove(e: MouseEvent | TouchEvent) {
+      if (dragged && 'buttons' in e && !e.buttons) {
+        giveUp()
+        return
+      }
+      const { x, y } = position(e)
+      const moved = { x: x - start.x, y: y - start.y }
+      const along = Math.abs(moved.x) > Math.abs(moved.y) ? 'x' : 'y'
+      /** Where it goes in the beginning counts: later it may drift, or turn around. */
+      if (Math.abs(moved[along]) > SLIP)
+        decided ??= along
+      if ((decided ?? along) !== axis) {
+        if (decided)
+          giveUp()
+        return
+      }
+
+      out = way * moved[axis]
+      furthest = Math.max(furthest, out)
+      if (out > 0 && out >= threshold)
+        hold(true)
+      if (selecting)
+        return
+      if ('touches' in e && e.cancelable && (holding || out > 0))
+        e.preventDefault()
+      if (holding)
+        place(clamp(caughtAt + out - (caughtAt ? 0 : threshold), 0, size()))
+    }
+
+    function onRelease(e: Event) {
+      const isClick = !holding || furthest <= SLIP
+      const closes = !isClick && goesOut && !selecting && closing() === direction
+        && (caughtAt + out > FAR * size() || Date.now() - startedAt <= QUICK)
+      letGo()
+      if (!isClick && e.type === 'mouseup')
+        swallowClick()
+      if (closes)
+        close()
+      else
+        goBack()
+    }
+
+    const listeners = new AbortController()
+    const passive = { passive: true, signal: listeners.signal }
+    stop = () => {
+      listeners.abort()
+      onTouchmove = noop
+    }
+    onTouchmove = onMove
+    /** On window: a mouse that leaves the element keeps moving and is released somewhere else. */
+    window.addEventListener('mousemove', onMove, passive)
+    window.addEventListener('mouseup', onRelease, passive)
+    window.addEventListener('touchend', onRelease, passive)
+    window.addEventListener('touchcancel', giveUp, passive)
+    /** Another finger, anywhere: this is no swipe any more. Captured, or it would hear of this one. */
+    window.addEventListener('touchstart', giveUp, { ...passive, capture: true })
+    window.addEventListener('dragstart', () => dragged = true, passive)
+    document.addEventListener('selectionchange', () => {
+      selecting = hasSelectionIn(content())
+      if (selecting)
+        place(0)
+    }, passive)
+  }
+
+  const listening = new WeakSet<HTMLElement>()
+
+  /** A browser waits for a listener that is not passive before it scrolls, so only one that needs it gets one. */
+  function listenToTouches(element: HTMLElement) {
+    if (listening.has(element))
+      return
+    listening.add(element)
+    element.addEventListener('touchmove', e => onTouchmove(e), { passive: false })
   }
 
   return {
-    onStart,
-    reset: () => move(0),
-    stop: () => stop(),
+    listen(target: HTMLElement, signal: AbortSignal) {
+      target.addEventListener('mousedown', onPress, { passive: true, signal })
+      target.addEventListener('touchstart', onPress, { passive: true, signal })
+      if (closing() !== 'none' && target === element())
+        listenToTouches(target)
+    },
+    goBack,
+    letGo,
+    reset() {
+      letGo()
+      place(0)
+    },
   }
+}
+
+/** The left button, or one finger: two zoom. */
+function isSingle(e: MouseEvent | TouchEvent) {
+  return 'touches' in e ? e.touches.length === 1 : e.button === 0 && !e.ctrlKey
+}
+
+/** A modal or dialog that is rendered inside the content is not part of it. */
+function isInAnother(e: Event, swiped: Element) {
+  const modal = findContaining(getPage().stack, targetOf(e) as Element)
+  return !!modal && !contains(modal, swiped)
+}
+
+/** The click that ends a swipe with the mouse is not meant for what is under it. */
+function swallowClick() {
+  const click = new AbortController()
+  window.addEventListener('click', (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    getPage().press.element = null
+  }, { capture: true, signal: click.signal })
+  setTimeout(() => click.abort())
 }
 
 function position(e: TouchEvent | MouseEvent) {
@@ -162,7 +263,7 @@ function hasSelectionIn(el: HTMLElement | undefined) {
 /** Swiping may only start where nothing can scroll further in the closing direction, up to the swipe element. */
 function canSwipe(path: EventTarget[], swipeEl: HTMLElement | undefined, direction: SwipeDirection): boolean {
   for (const el of path) {
-    if (el instanceof Element && (['INPUT', 'TEXTAREA'].includes(el.tagName) || !scrolledToEdge(el, direction)))
+    if (el instanceof Element && (isDragged(el) || !scrolledToEdge(el, direction)))
       return false
     if (el === swipeEl)
       return true
@@ -170,13 +271,25 @@ function canSwipe(path: EventTarget[], swipeEl: HTMLElement | undefined, directi
   return false
 }
 
-/** Scroll positions are fractional on a zoomed page, the sizes are not. */
+/** A field whose text a drag selects, or a slider. */
+function isDragged(el: Element) {
+  return el.matches('textarea, input:not([type=button], [type=checkbox], [type=radio], [type=reset], [type=submit])')
+}
+
+/** Scroll positions are fractional on a zoomed page and the sizes are rounded, so a pixel from the edge counts as at it. */
 function scrolledToEdge(el: Element, direction: SwipeDirection) {
+  const { overflowX, overflowY, direction: writing } = getComputedStyle(el)
+  const [axis] = direction === 'none' ? [] : WAYS[direction]
+  if (!['auto', 'scroll'].includes(axis === 'x' ? overflowX : overflowY))
+    return true
+  const { scrollTop, scrollWidth, scrollHeight, clientWidth, clientHeight } = el
+  /** From right to left, scrollLeft is 0 at the right edge and negative from there. */
+  const fromLeft = el.scrollLeft + (writing === 'rtl' ? scrollWidth - clientWidth : 0)
   switch (direction) {
-    case 'up': return el.scrollTop + el.clientHeight > el.scrollHeight - 1
-    case 'left': return el.scrollLeft + el.clientWidth > el.scrollWidth - 1
-    case 'down': return el.scrollTop === 0
-    case 'right': return el.scrollLeft === 0
+    case 'up': return scrollTop + clientHeight >= scrollHeight - 1
+    case 'left': return fromLeft + clientWidth >= scrollWidth - 1
+    case 'down': return scrollTop <= 1
+    case 'right': return fromLeft <= 1
     default: return false
   }
 }
