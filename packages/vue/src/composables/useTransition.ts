@@ -13,8 +13,8 @@ export function layerListeners({ enterStarted, enterEnded, leaveStarted, leaveEn
   }
 }
 
+/** `persisted`: the directive of the layer starts each enter and leave. Without it, mounting the layer starts one more, also while it is hidden. */
 export function mergeTransition(transition: VfmTransition | TransitionProps | undefined, appear: boolean): TransitionProps {
-  if (typeof transition === 'string')
-    return { name: transition, appear }
-  return { appear, ...transition }
+  const props = { appear, persisted: true }
+  return typeof transition === 'string' ? { ...props, name: transition } : { ...props, ...transition }
 }
