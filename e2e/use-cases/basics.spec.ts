@@ -180,6 +180,10 @@ test('modal-nested closes the topmost with Esc, and all of them with one button'
   await expect(modal(page)).toHaveCount(0)
   await expect(page.getByText('You come at 14:00, with a group.')).toBeVisible()
   await expect(button(page, 'Change the time')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await button(page, 'Drop the group rate').click()
+  await button(page, 'Done').click()
+  await expect(page.getByText('You come at 14:00.')).toBeVisible()
 })
 
 test('modal-keep-alive keeps a draft until it is sent', async ({ page }) => {
