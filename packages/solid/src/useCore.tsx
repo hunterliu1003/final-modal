@@ -172,7 +172,12 @@ export function useCore<Props extends ModalLifecycleProps>(props: Props, names: 
       status,
     }
 
-    return { state, context }
+    return {
+      state,
+      context,
+      /** It was moved in the page, which takes the focus and its place in the top layer. */
+      moved: () => inOwnUpdate(() => mounted && !away && core.mount()),
+    }
   }
 
   return { given, config, connect }

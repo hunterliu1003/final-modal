@@ -102,7 +102,7 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
   const placeholder = isServer ? undefined : document.createComment('')
   let element: HTMLElement | undefined
 
-  const { state, context } = connect({
+  const { state, context, moved } = connect({
     ...modal,
     mount() {
       placeholder!.replaceWith(...root.toArray() as Element[])
@@ -141,6 +141,10 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
   createEffect(() => state().visible, (visible) => {
     if (!visible)
       setInPlace(false)
+  })
+  createEffect(place, (next, before) => {
+    if (next && before)
+      moved()
   })
 
   /** A ref does not tell that its element is gone. */
