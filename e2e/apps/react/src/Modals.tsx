@@ -150,7 +150,7 @@ export function PageModals() {
 
   useEffect(() => {
     latest.current = modals
-    fixture.connect({ ...modals, opened: () => [...latest.current.opened], handles: { h, k } })
+    fixture.connect({ ...modals, opened: () => latest.current.opened, handles: { h, k } })
   })
 
   return (

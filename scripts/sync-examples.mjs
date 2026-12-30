@@ -12,10 +12,25 @@ const examples = path.resolve(import.meta.dirname, '../examples')
 const targets = {
   'vue': { public: 'public', src: 'src' },
   'react': { public: 'public', src: 'src' },
+  'react-next': {
+    'public': 'public',
+    'src/art.ts': 'src/art.ts',
+    'src/icons.css': 'src/icons.css',
+    'src/theme.css': 'src/theme.css',
+    'src/use-cases/artwork-page': 'src/artwork-page',
+  },
   'svelte': { public: 'public', src: 'src' },
   'solid': { public: 'public', src: 'src' },
   'angular': { public: 'public', src: 'src' },
   'web': { public: 'public', src: 'src' },
+  'svelte-kit': {
+    'public': 'static',
+    'src/art.ts': 'src/lib/art.ts',
+    'src/fonts.css': 'src/lib/fonts.css',
+    'src/icons.css': 'src/lib/icons.css',
+    'src/theme.css': 'src/lib/theme.css',
+    'src/use-cases/artwork-page': 'src/lib/artwork-page',
+  },
   'vue-nuxt': {
     'public': 'public',
     'src/art.ts': 'app/art.ts',
@@ -23,6 +38,14 @@ const targets = {
     'src/icons.css': 'app/icons.css',
     'src/theme.css': 'app/theme.css',
     'src/use-cases/artwork-page': 'app/artwork-page',
+  },
+  'web-astro': {
+    'public': 'public',
+    'src/art.ts': 'src/art.ts',
+    'src/fonts.css': 'src/fonts.css',
+    'src/icons.css': 'src/icons.css',
+    'src/theme.css': 'src/theme.css',
+    'src/use-cases/artwork-page': 'src/artwork-page',
   },
 }
 
@@ -43,9 +66,9 @@ const OWN = /\.(?:vue|tsx|svelte|svelte\.ts)$|(?:^|\/)(?:main|use[A-Z]\w*)\.ts$/
 /** A component of Angular or a custom element ends like the scripts that are shared. */
 const OWN_SCRIPTS = /\.(?:ts|html)$/
 
-/** With custom elements, a `demo.ts` is the script of its `demo.html`, so what is in the shared one is called `data.ts`. */
+/** There a `demo.ts` is the component of the page, or the script of its `demo.html`, so what is in the shared one is called `data.ts`. */
 function nameIn(example, file) {
-  return example === 'web' ? file.replace(/\/demo\.ts$/, '/data.ts') : file
+  return example === 'web' || example === 'angular' ? file.replace(/\/demo\.ts$/, '/data.ts') : file
 }
 
 function filesIn(source) {

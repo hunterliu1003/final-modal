@@ -34,7 +34,9 @@ export default defineConfig({
   testDir: '.',
   outputDir: `../test-results/use-cases-${port}`,
   fullyParallel: true,
-  timeout: 20_000,
+  /** Without a graphics card, WebKit can take two seconds for a frame of a page full of pictures. */
+  timeout: 40_000,
+  expect: { timeout: 15_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'line',

@@ -1,0 +1,26 @@
+---
+import Layout from '../layouts/Layout.astro'
+import '../artwork-page/demo.css'
+---
+
+<Layout title="Nothing hangs here">
+  <div class="collection">
+    <header class="collection__name">Atrium</header>
+    <main class="nothing">
+      <div class="nothing__place" />
+      <div>
+        <h1>Nothing hangs here</h1>
+        <p>There is no work at this address. Maybe a piece of the link got lost, or the work is on loan.</p>
+        <a href={import.meta.env.BASE_URL} class="button">
+          <i class="icon icon--arrow-left" />
+          Back to the collection
+        </a>
+      </div>
+    </main>
+  </div>
+</Layout>
+
+<script>
+  /** The list opens a work in the same page. Back from one that is gone would change only the address. */
+  addEventListener('popstate', () => location.reload())
+</script>

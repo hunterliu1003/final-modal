@@ -1,0 +1,59 @@
+---
+import type { Artwork } from '../art'
+import { artImage, artwork } from '../art'
+import { neighbors, order } from '../artwork-page/demo'
+import '../artwork-page/work.css'
+
+type Props = Artwork
+
+const { BASE_URL } = import.meta.env
+const { slug, title, artist, date, medium, size, width, height, color, room, note } = Astro.props
+const previous = artwork(neighbors(slug).previous)
+const next = artwork(neighbors(slug).next)
+---
+
+<article class="work" tabindex="-1" style={{ '--color': color, '--ratio': `${width} / ${height}` }}>
+  <p class="work__room">
+    <i class="icon icon--map-pin" />{room}
+  </p>
+  <div class="work__view">
+    <div class="work__wall">
+      <img
+        class="work__picture"
+        src={BASE_URL + artImage(slug, 1400)}
+        style={{ backgroundImage: `url(${BASE_URL + artImage(slug)})` }}
+        width={width}
+        height={height}
+        alt={title}
+        fetchpriority="high"
+      />
+    </div>
+    <div class="work__label">
+      <h2 id="work-title" class="work-title">{title}</h2>
+      <p class="work__artist">{artist}<br /><span class="muted">{date}</span></p>
+      <p class="work__note">{note}</p>
+      <dl class="work__facts">
+        <dt class="muted">Medium</dt>
+        <dd>{medium}</dd>
+        <dt class="muted">Size</dt>
+        <dd>{size}</dd>
+      </dl>
+    </div>
+  </div>
+  <nav class="work__bar" aria-label="Works">
+    <a href={`${BASE_URL}works/${previous.slug}`} rel="prev" class="icon-button" aria-label={`Previous: ${previous.title}`} aria-keyshortcuts="ArrowLeft">
+      <i class="icon icon--arrow-left" />
+    </a>
+    <p class="work__place muted" role="status">
+      <span class="visually-hidden">{title}, </span>{order.indexOf(slug) + 1} of {order.length}
+    </p>
+    <a href={`${BASE_URL}works/${next.slug}`} rel="next" class="icon-button" aria-label={`Next: ${next.title}`} aria-keyshortcuts="ArrowRight">
+      <i class="icon icon--arrow-right" />
+    </a>
+    <button type="button" class="button">
+      <i class="icon icon--link" />
+      <span>Copy link</span>
+    </button>
+    <span class="visually-hidden" role="status" />
+  </nav>
+</article>
