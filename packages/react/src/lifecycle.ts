@@ -51,6 +51,7 @@ export function lifecycleConfig(latest: RefObject<Rendered>, modals: AppModals, 
     modals,
     id: () => props().modalId,
     handle: () => latest.current.entry?.handle,
+    awaitsProps: true,
     parent,
     afterRender,
     events: {

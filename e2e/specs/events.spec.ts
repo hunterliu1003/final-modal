@@ -378,6 +378,18 @@ test.describe('events and results', () => {
     expect(await app.log()).toEqual(['h:beforeOpen', 'h:beforeOpen', 'h:opened', 'h:beforeClose'])
   })
 
+  test('kept mounted, then opened with other props: it has them from its beforeOpen on', async ({ app, page }) => {
+    test.skip(!app.platform.opensWithProps, 'It has them at once, or open() takes none.')
+    await app.goto()
+    await page.evaluate(async () => {
+      const { open, close } = fixture.handle('k')
+      await open()
+      await close()
+      await open('o')
+    })
+    expect(await app.log()).toEqual(['k:beforeOpen', 'k:opened', 'k:beforeClose', 'k:closed', 'o:beforeOpen', 'o:opened'])
+  })
+
   test('kept mounted, then destroyed and opened in one go: beforeOpen is asked once', async ({ app, page }) => {
     await app.goto()
     expect(await page.evaluate(async () => {

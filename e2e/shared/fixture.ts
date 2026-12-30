@@ -109,7 +109,8 @@ export interface State {
 type Result = Promise<string> | undefined
 
 interface Handle {
-  open: () => Promise<string>
+  /** `as` gives it the props of another one, on a platform that `opensWithProps`. */
+  open: (as?: Name) => Promise<string>
   close: () => Promise<string>
   destroy: () => void
   status: () => string
