@@ -1,5 +1,6 @@
 import { rmSync } from 'node:fs'
 import path from 'node:path'
+import { appsOf } from './modules/content/examples'
 import { site } from './site'
 import { SITES } from './sites'
 
@@ -38,10 +39,9 @@ export default defineNuxtConfig({
     fetchTimeout: 20_000,
   },
   nitro: {
-    prerender: {
-      /** Apps of their own, which are built already. */
-      ignore: ['/examples/'],
-    },
+    /** scripts/build-examples.mjs has built them. */
+    publicAssets: appsOf(site).map(name => ({ baseURL: `/examples/${name}`, dir: path.join(import.meta.dirname, '.examples', name) })),
+    prerender: { ignore: ['/examples/'] },
   },
   components: [
     {

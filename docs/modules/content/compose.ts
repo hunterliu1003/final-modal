@@ -2,7 +2,7 @@ import type { Platform } from '../../sites'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { site } from '../../site'
-import { appOf, exampleOf } from './examples'
+import { appOf, exampleOf, ROUTED } from './examples'
 import { namesOf } from './names'
 
 const CONTENT = path.resolve(import.meta.dirname, '../../content')
@@ -52,8 +52,10 @@ function app(name: string, attributes: string) {
 }
 
 function example(name: string, attributes: string) {
-  const { app, entry, isUseCase, files } = exampleOf(site as Platform, name)
-  const frame = `example-frame{app="${app}" name="${name}" entry="${entry}" ${attributes}`
+  if (name === 'artwork-page')
+    return app(ROUTED[site as Platform]!, `title="The example artwork page, running" ${attributes}`)
+  const { entry, isUseCase, files } = exampleOf(site as Platform, name)
+  const frame = `example-frame{app="${site}" name="${name}" entry="${entry}" ${attributes}`
   if (isUseCase)
     return withTree(`${frame} bordered}`, entry, files)
   const code = codeOf(files.map(({ short, ...file }) => ({ ...file, name: short })))

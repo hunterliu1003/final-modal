@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import process from 'node:process'
+import { appsOf } from '../docs/modules/content/examples.ts'
 import { SITES } from '../docs/sites.ts'
 
 /**
- * Builds docs sites and puts each on its own Vercel project, `final-modal-<site>`:
+ * Builds docs sites with the examples in them, and puts each on its own Vercel project, `final-modal-<site>`:
  * `node scripts/deploy-docs.mjs [site…] [options of the Vercel CLI]`, all of them when none is named.
  */
 const cwd = path.join(import.meta.dirname, '../docs')
@@ -18,7 +19,10 @@ function run(command, options, env) {
     process.exit(status ?? 1)
 }
 
-for (const site of named.length > 0 ? named : Object.keys(SITES)) {
+const sites = named.length > 0 ? named : Object.keys(SITES)
+run('node', [path.join(import.meta.dirname, 'build-examples.mjs'), '--docs', ...new Set(sites.flatMap(appsOf))])
+
+for (const site of sites) {
   run('pnpm', ['generate'], { FM_SITE: site, NITRO_PRESET: 'vercel-static' })
   run('vercel', ['link', '--yes', '--project', `final-modal-${site}`, ...vercelOptions])
   run('vercel', ['deploy', '--prebuilt', '--archive=tgz', '--prod', '--yes', ...vercelOptions])

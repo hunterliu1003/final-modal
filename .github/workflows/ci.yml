@@ -63,9 +63,7 @@ jobs:
         run: pnpm --filter e2e exec playwright install --with-deps chromium webkit
 
       - name: Build the example with the packages of this repo
-        run: |
-          node scripts/link-example.mjs astro
-          npm --prefix examples/astro run build -- --base /astro/
+        run: node scripts/build-examples.mjs astro
 
       - name: Two frameworks on one page
         run: pnpm --filter e2e run test:astro
