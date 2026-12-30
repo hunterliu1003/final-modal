@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, settled, test, touch, visit } from './support'
+import { expect, expectAccessible, rest, settled, test, touch, visit } from './support'
 
 const booking = (page: Page) => page.getByRole('dialog', { name: 'Book tickets' })
 const question = (page: Page) => page.getByRole('dialog', { name: 'Keep this booking for later?' })
@@ -210,6 +210,7 @@ test('is a sheet on a phone, and a swipe asks too', { tag: '@phone' }, async ({ 
   const { width, height } = page.viewportSize()!
   async function expectInPlace() {
     await settled(page)
+    await rest(sheet)
     const box = (await sheet.boundingBox())!
     expect([box.x, box.width, Math.round(box.y + box.height)]).toEqual([0, width, height])
     return box
