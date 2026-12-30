@@ -49,12 +49,12 @@ export default function OpeningHours({ children }: { children?: ReactNode }) {
 
 ## Open it from the page
 
-[`createModal()`](/api/hooks/create-modal) is not a hook, so a script of the page can open its modal, and so can an island of any framework. The container goes into the page once, without a component around it:
+[`createModal()`](/api/hooks/create-modal) is not a hook, so a script of the page can open its modal, and so can an island of any framework. The container goes into the page once. Import it from a file of your own: a component that comes straight from a package gets another copy of it from the dev server of Astro, and the modal would not show up.
 
 ::code-group
 ```astro [src/pages/index.astro]
 ---
-import { ModalsContainer } from '@final-modal/react'
+import { ModalsContainer } from '../modals-container'
 ---
 
 <button data-work="Wheat Field with Cypresses">Wheat Field with Cypresses</button>
@@ -68,6 +68,10 @@ import { ModalsContainer } from '@final-modal/react'
   for (const button of document.querySelectorAll<HTMLElement>('[data-work]'))
     button.addEventListener('click', () => workDetails.open({ title: button.dataset.work! }))
 </script>
+```
+
+```ts [src/modals-container.ts]
+export { ModalsContainer } from '@final-modal/react'
 ```
 
 ```ts [src/work-details.ts]

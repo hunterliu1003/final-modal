@@ -42,12 +42,12 @@ import '@final-modal/svelte/style.css'
 
 ## Open it from the page
 
-[`useModal()`](/api/functions/use-modal#outside-of-a-component) works outside of a component, so a script of the page can open its modal, and so can an island of any framework. The container goes into the page once:
+[`useModal()`](/api/functions/use-modal#outside-of-a-component) works outside of a component, so a script of the page can open its modal, and so can an island of any framework. The container goes into the page once. Import it from a file of your own: a component that comes straight from a package gets another copy of it from the dev server of Astro, and the modal would not show up.
 
 ::code-group
 ```astro [src/pages/index.astro]
 ---
-import { ModalsContainer } from '@final-modal/svelte'
+import { ModalsContainer } from '../modals-container'
 ---
 
 <button data-work="Wheat Field with Cypresses">Wheat Field with Cypresses</button>
@@ -61,6 +61,10 @@ import { ModalsContainer } from '@final-modal/svelte'
   for (const button of document.querySelectorAll<HTMLElement>('[data-work]'))
     button.addEventListener('click', () => workDetails.open({ title: button.dataset.work! }))
 </script>
+```
+
+```ts [src/modals-container.ts]
+export { ModalsContainer } from '@final-modal/svelte'
 ```
 
 ```ts [src/work-details.ts]
