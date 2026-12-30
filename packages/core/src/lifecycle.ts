@@ -73,6 +73,8 @@ export interface LifecycleConfig {
   id?: () => ModalId | undefined
   /** What opens it from code, while nobody else holds its open state. */
   handle?: () => ModalHandle | undefined
+  /** What the handle opens it with, `beforeOpen` too, only reaches a mounted modal by a render, as in React. */
+  awaitsProps?: boolean
   /** The modal it is declared in, for a framework that mounts what is inside a component before the component itself. */
   parent?: ModalParent
   transitions: {
@@ -128,7 +130,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
   const handle = () => config.handle?.()
   const owner = () => config.owner() ?? handle()?.get().open
   /** One that another modal took over from may be gone only after that has opened. */
-  const events = reportTo(handle, ({ follower }) => follower() === sync, config.events)
+  const events = reportTo(handle, ({ follower }) => follower() === hear, config.events)
 
   /** Bumped by every open and close, so one toggled again before it finished does not report. */
   let run = 0
@@ -179,7 +181,14 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
       return
     unfollow()
     followed = next
-    unfollow = next?.follow(sync) ?? noop
+    unfollow = next?.follow(hear) ?? noop
+  }
+
+  function hear() {
+    if (config.awaitsProps && !lastOwned && owner())
+      afterRender(sync)
+    else
+      sync()
   }
 
   /** A listener that throws stops it as well, and so does one that takes the modal away. */

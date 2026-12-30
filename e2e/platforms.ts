@@ -15,6 +15,8 @@ export interface Platform {
   sendsClosed?: boolean
   /** Something in the app has to render the modals that are opened from code. */
   needsContainer?: boolean
+  /** `open()` of a modal opened from code takes props, which a mounted one only has after a render. */
+  opensWithProps?: boolean
   /** The page owns the elements of the modals it declares: they are always there, an open one covers the page from where it is written, and a closed one is hidden. */
   inPlace?: boolean
   /** A component has an element of its own, also in the page, so that a modal which stays where it is declared is not a child of what is around it. */
@@ -30,7 +32,7 @@ const firstPort = Number(process.env.E2E_PORT ?? 4310)
 
 export const PLATFORMS: Record<PlatformName, Platform> = {
   vue: { port: firstPort, repeatsOpen: true, hidesTrees: true, sendsClosed: true, needsContainer: true, missingManager: /no active Vfm\. Did you forget to install vfm\?/ },
-  react: { port: firstPort + 1, controlled: true, hidesTrees: true, needsContainer: true },
+  react: { port: firstPort + 1, controlled: true, hidesTrees: true, needsContainer: true, opensWithProps: true },
   svelte: { port: firstPort + 2, sendsClosed: true, needsContainer: true },
   solid: { port: firstPort + 3, controlled: true, hidesTrees: true, needsContainer: true },
   angular: { port: firstPort + 4, repeatsOpen: true, hidesTrees: true, sendsClosed: true, keepsHosts: true, rendersLater: true },
