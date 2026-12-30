@@ -1,4 +1,4 @@
-import { isScrollLocked, lockScroll, unlockScroll } from '@final-modal/scroll-lock'
+import { isScrollLocked, lockScroll, unlockCopy, unlockScroll } from '@final-modal/scroll-lock'
 import { parentOf } from './dom'
 
 /** The scroll locks of one modal. Locks are reference counted: a modal releases exactly the ones it took. */
@@ -21,6 +21,12 @@ export function createScrollHold(root: () => HTMLElement | undefined) {
     },
     release,
   }
+}
+
+/** For a modal in a copy of the page, such as the one that Turbo Drive keeps for the way back: it holds none of the locks there. */
+export function unlockCopies(root: HTMLElement) {
+  for (let parent = parentOf(root); parent; parent = parentOf(parent))
+    unlockCopy(parent)
 }
 
 /** The page scrolls by the overflow of `<body>` only while `<html>` has none of its own. */

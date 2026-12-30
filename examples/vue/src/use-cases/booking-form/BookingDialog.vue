@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Artwork } from '../../art'
-import type { Field, Rate, VisitDay } from './booking'
+import type { Booking, Field, Rate, VisitDay } from './booking'
 import { useModal } from '@final-modal/vue'
 import { computed, reactive, ref, useId } from 'vue'
 import { countTickets, formatDay, formatPeople, formatTickets, formatTotal, isStarted, newBooking, problems } from './booking'
@@ -18,20 +18,20 @@ const { days, rates, work } = defineProps<{
   work: Artwork
 }>()
 
+const emit = defineEmits<{ booked: [booking: Booking] }>()
 const open = defineModel<boolean>()
 /** Whether there is a booking to go on with: otherwise it starts over each time it opens. */
 const kept = defineModel<boolean>('kept', { required: true })
 
 const id = useId()
 const booking = reactive(newBooking(rates))
-const seeYou = computed(() => booking.day === days[0]!.id ? 'today' : `on ${formatDay(booking.day, { weekday: 'long' })}`)
 const step = ref(0)
 const steps = computed(() => [
   { name: 'when', heading: 'When would you like to come?' },
   { name: 'who', heading: 'Who is coming?' },
   { name: 'details', heading: 'Your details' },
   { name: 'review', heading: 'Look it over' },
-  { name: 'booked', heading: `See you ${seeYou.value}` },
+  { name: 'booked', heading: `See you on ${formatDay(booking.day)}` },
 ])
 const REVIEW = 3
 const booked = computed(() => step.value > REVIEW)
@@ -39,7 +39,7 @@ const booked = computed(() => step.value > REVIEW)
 /** The fields of each step. What is wrong with them only shows once the visitor has left them, or wants to go on. */
 const fields: Field[][] = [['day', 'time'], [], ['name', 'email'], []]
 const checked = reactive(new Set<Field>())
-const wrong = computed(() => problems(booking))
+const wrong = computed(() => problems(booking, days))
 const problem = (field: Field) => checked.has(field) ? wrong.value[field] : undefined
 
 /** From the overview, each part leads straight back to it. */
@@ -55,15 +55,20 @@ function next() {
   }
   step.value = target
   reviewed.value ||= target === REVIEW
+  if (booked.value)
+    emit('booked', { ...booking })
 }
 
 function start() {
-  if (kept.value)
-    return
-  Object.assign(booking, newBooking(rates))
-  step.value = 0
-  checked.clear()
-  reviewed.value = false
+  answer = undefined
+  if (!kept.value) {
+    Object.assign(booking, newBooking(rates))
+    checked.clear()
+    reviewed.value = false
+  }
+  /** Also for a booking that was kept until its time was over. */
+  if (wrong.value.time)
+    step.value = 0
 }
 
 /** What the visitor wants to do with an unfinished booking. */
@@ -83,7 +88,6 @@ function ask(event: { stop: () => void }) {
     return
   }
   kept.value = answer === 'keep'
-  answer = undefined
 }
 
 function leave(given: 'keep' | 'discard') {
@@ -120,14 +124,14 @@ function leaveField(field: 'name' | 'email') {
     <template #details>
       <label class="field">
         <span>Name</span>
-        <input v-model="booking.name" autocomplete="name" :aria-invalid="!!problem('name')" :aria-describedby="`${id}-name`" @blur="leaveField('name')">
+        <input v-model="booking.name" autocomplete="name" aria-required="true" :aria-invalid="!!problem('name')" :aria-describedby="`${id}-name`" @blur="leaveField('name')">
       </label>
       <p :id="`${id}-name`" class="hint" aria-live="polite">
         {{ problem('name') ?? 'We print it on the tickets.' }}
       </p>
       <label class="field">
         <span>Email</span>
-        <input v-model="booking.email" type="email" autocomplete="email" :aria-invalid="!!problem('email')" :aria-describedby="`${id}-email`" @blur="leaveField('email')">
+        <input v-model="booking.email" type="email" autocomplete="email" aria-required="true" :aria-invalid="!!problem('email')" :aria-describedby="`${id}-email`" @blur="leaveField('email')">
       </label>
       <p :id="`${id}-email`" class="hint" aria-live="polite">
         {{ problem('email') ?? 'We send the tickets here.' }}

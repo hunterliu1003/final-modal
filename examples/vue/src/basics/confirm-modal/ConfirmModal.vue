@@ -27,7 +27,7 @@ const harmless = useTemplateRef('harmless')
     content-class="confirm__content"
     overlay-transition="confirm"
     content-transition="confirm"
-    :focus-trap="{ initialFocus: () => harmless! }"
+    :focus-trap="{ initialFocus: () => harmless!.focus({ preventScroll: true }) }"
     :aria-labelledby="`${id}-title`"
     :aria-describedby="`${id}-text`"
     @closed="emit('closed')"

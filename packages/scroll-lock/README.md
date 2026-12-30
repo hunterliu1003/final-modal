@@ -112,6 +112,16 @@ iOS ignores `overflow: hidden` on the page, so on iOS a lock cancels `touchmove`
 
 To show the field that is typed in, the keyboard of iOS scrolls the page, and leaves it there when it goes. The lock takes the page back to where it was, unless your app has scrolled it meanwhile.
 
+## Copies of a Page
+
+Turbo Drive keeps a copy of `<body>` for the way back. One made during a lock has the styles of the lock, and would stay locked: `unlockCopy()` gives it back its own. Locking the copy and unlocking it again does the same.
+
+```ts
+import { unlockCopy } from "@final-modal/scroll-lock";
+
+document.addEventListener("turbo:render", () => unlockCopy(document.body));
+```
+
 ## Clear All Locks
 
 Reset all scroll locks across all targets:
@@ -207,6 +217,18 @@ function isScrollLocked(target: ScrollLockTarget): boolean;
 **Returns:**
 
 - `boolean` - `true` if the element is locked, `false` otherwise
+
+### `unlockCopy(target)`
+
+Give the copy of a locked element its own styles back, see [Copies of a Page](#copies-of-a-page). Does nothing with an element that is locked itself, or never was.
+
+```typescript
+function unlockCopy(target?: ScrollLockTarget): void;
+```
+
+**Parameters:**
+
+- `target?: ScrollLockTarget` - The copy (defaults to `document.body`)
 
 ### `clearAllScrollLocks()`
 

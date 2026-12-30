@@ -359,6 +359,13 @@ test.describe('a modal over a dialog', () => {
     }
   })
 
+  test('covers the screen when a transform of the dialog would clip it, with no backdrop but its own overlay', async ({ app }) => {
+    await app.goto({ over: 'd', css: ['transformed'] })
+    await openWithModalOver(app)
+    await expect.poll(() => app.root('a').boundingBox()).toEqual({ x: 0, y: 0, width: 1000, height: 700 })
+    expect(await app.root('a').evaluate(root => getComputedStyle(root, '::backdrop').display)).toBe('none')
+  })
+
   test('is not moved into the dialog with appendTo false, nor into one that leaves the page usable', async ({ app, page }) => {
     await app.goto({ a: { appendTo: false } })
     await app.open('d')

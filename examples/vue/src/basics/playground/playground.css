@@ -45,7 +45,7 @@
   -webkit-user-select: none;
   user-select: none;
 
-  @media (width < 56rem) { max-height: max(100% - 10rem, 24rem); }
+  @media (width < 56rem) { max-height: min(100%, max(100% - 10rem, 24rem)); }
 
   /** Too low for a list that scrolls on its own, so all of it does. */
   @media (height < 26rem) {
@@ -80,13 +80,13 @@
     align-items: center;
     justify-content: space-between;
     gap: 0 1rem;
-    min-height: 2.75rem;
+    min-height: 3rem;
   }
 
   & select {
     width: 9.5rem;
     max-width: 100%;
-    min-height: 2.25rem;
+    min-height: 2.75rem;
     padding: 0 .5rem;
     border: 1px solid var(--line);
     border-radius: .5rem;

@@ -46,9 +46,6 @@
   mask: linear-gradient(transparent, #000 .5rem);
 }
 
-/** Sideways it is the panel that moves, also from what scrolls in it. */
-.panel__content, .panel__body { touch-action: pan-y; }
-
 .panel__footer {
   display: grid;
   gap: .75rem;
@@ -65,8 +62,6 @@
   .panel__footer { padding: .875rem 5vw 1.25rem; }
 }
 
-/** A double click on what opens a panel must not also press what comes in under the pointer. */
-.panel-enter-active { pointer-events: none; }
 /** Closed all at once, the topmost leaves first. */
 .panel-leave-active { transition-timing-function: var(--ease-leave); transition-delay: calc(var(--above) * 45ms); }
 .panel__content:is(.panel-enter-from, .panel-leave-to) { translate: calc(100% + 1rem); }

@@ -5,8 +5,9 @@ import path from 'node:path'
 const root = path.resolve(import.meta.dirname, '..')
 const readManifest = dir => JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'))
 
-const packages = new Map(readdirSync(path.join(root, 'packages')).map((folder) => {
-  const dir = path.join(root, 'packages', folder)
+const folders = readdirSync(path.join(root, 'packages'), { withFileTypes: true }).filter(entry => entry.isDirectory())
+const packages = new Map(folders.map((folder) => {
+  const dir = path.join(root, 'packages', folder.name)
   const { name, dependencies } = readManifest(dir)
   return [name, { dir, dependencies }]
 }))

@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import type { BagLine } from './bag'
 import type { Address, Card, Order, Payment, Shipping } from './checkout'
 import { computed, nextTick, reactive, ref, useId, useTemplateRef } from 'vue'
-import { day, money } from './checkout'
+import { showField } from '../../lib/show-field'
+import { subtotalOf } from './bag'
+import { arrival, money } from './checkout'
 import Panel from './Panel.vue'
 import './checkout.css'
 
-const { subtotal, address, shipping, cards, charge } = defineProps<{
-  /** In cents. */
-  subtotal: number
+const { lines, address, shipping, cards, charge } = defineProps<{
+  lines: readonly BagLine[]
   address: Address
   shipping: Shipping[]
   cards: Card[]
@@ -15,10 +17,7 @@ const { subtotal, address, shipping, cards, charge } = defineProps<{
   charge: (payment: Payment) => Promise<Order>
 }>()
 
-const emit = defineEmits<{
-  paid: [order: Order]
-  closed: []
-}>()
+const emit = defineEmits<{ paid: [order: Order] }>()
 
 const id = useId()
 const payButton = useTemplateRef('payButton')
@@ -27,7 +26,9 @@ const alert = useTemplateRef('alert')
 const sendTo = reactive({ ...address })
 const speed = ref(shipping[0]!)
 const card = ref(cards[0]!)
-const total = computed(() => subtotal + speed.value.price)
+/** As they are when it opens: the bag is empty before this panel has left. */
+const bought = lines
+const total = computed(() => subtotalOf(bought) + speed.value.price)
 
 /** Meanwhile everything in the form is disabled, and a keyboard scrolls it by the form itself. */
 const paying = ref(false)
@@ -41,12 +42,12 @@ async function pay() {
   paying.value = true
   problem.value = ''
   try {
-    emit('paid', await charge({ address: sendTo, shipping: speed.value, card: card.value, total: total.value }))
+    emit('paid', await charge({ lines: bought, address: sendTo, shipping: speed.value, card: card.value, total: total.value }))
   }
   catch (error) {
     problem.value = (error as Error).message
     await nextTick()
-    alert.value!.scrollIntoView({ block: 'nearest' })
+    alert.value?.scrollIntoView({ block: 'nearest' })
   }
   finally {
     paying.value = false
@@ -55,34 +56,40 @@ async function pay() {
 </script>
 
 <template>
-  <Panel title="Payment" :busy="paying" :status="paying ? 'Paying. One moment, please.' : ''" @closed="emit('closed')">
-    <form :id class="payment" :tabindex="paying ? 0 : -1" @submit.prevent="pay">
+  <Panel title="Payment" :busy="paying" :status="paying ? 'Paying. One moment, please.' : ''">
+    <form :id class="payment" :tabindex="paying ? 0 : -1" @submit.prevent="pay" @focusin="showField">
       <fieldset :disabled="paying">
         <legend>Send to</legend>
-        <label class="field payment__wide"><span>Name</span><input v-model="sendTo.name" required autocomplete="name"></label>
-        <label class="field payment__wide"><span>Street</span><input v-model="sendTo.street" required autocomplete="street-address"></label>
-        <label class="field"><span>City</span><input v-model="sendTo.city" required autocomplete="address-level2"></label>
-        <label class="field"><span>Postcode</span><input v-model="sendTo.postcode" required autocomplete="postal-code"></label>
+        <div class="payment__fields">
+          <label class="field payment__wide"><span>Name</span><input v-model.trim="sendTo.name" required autocomplete="name"></label>
+          <label class="field payment__wide"><span>Street</span><input v-model.trim="sendTo.street" required autocomplete="address-line1"></label>
+          <label class="field"><span>City</span><input v-model.trim="sendTo.city" required autocomplete="address-level2"></label>
+          <label class="field"><span>Postcode</span><input v-model.trim="sendTo.postcode" required autocomplete="postal-code"></label>
+        </div>
       </fieldset>
 
       <fieldset :disabled="paying">
         <legend>Shipping</legend>
-        <label v-for="option in shipping" :key="option.name" class="choice">
-          <input v-model="speed" type="radio" :name="`${id}-shipping`" :value="option">
-          <span>{{ option.name }}</span>
-          <span>{{ money(option.price) }}</span>
-          <small>By {{ day(option.arrives, 'short') }}</small>
-        </label>
+        <div class="payment__fields">
+          <label v-for="option in shipping" :key="option.name" class="choice">
+            <input v-model="speed" type="radio" :name="`${id}-shipping`" :value="option">
+            <span>{{ option.name }}</span>
+            <span>{{ money(option.price) }}</span>
+            <small>By {{ arrival(option, 'short') }}</small>
+          </label>
+        </div>
       </fieldset>
 
       <fieldset :disabled="paying">
         <legend>Pay with</legend>
-        <label v-for="option in cards" :key="option.ending" class="choice">
-          <input v-model="card" type="radio" :name="`${id}-card`" :value="option" @change="problem = ''">
-          <img :src="option.image" alt="">
-          <span>Test card {{ option.ending }}</span>
-          <small>{{ option.hint }}</small>
-        </label>
+        <div class="payment__fields">
+          <label v-for="option in cards" :key="option.ending" class="choice">
+            <input v-model="card" type="radio" :name="`${id}-card`" :value="option" @change="problem = ''">
+            <img :src="option.image" alt="">
+            <span>Test card {{ option.ending }}</span>
+            <small>{{ option.hint }}</small>
+          </label>
+        </div>
         <p ref="alert" class="payment__problem" role="alert">
           {{ problem }}
         </p>

@@ -30,7 +30,8 @@ function removeAll() {
   </main>
 
   <VueFinalDialog v-model="showTour" class="tour-dialog" aria-labelledby="tour-title">
-    <h2 id="tour-title">
+    <!-- It takes the focus, or the browser would scroll to the first button. -->
+    <h2 id="tour-title" tabindex="-1" autofocus>
       Your tour
     </h2>
     <ol v-if="stops.length">

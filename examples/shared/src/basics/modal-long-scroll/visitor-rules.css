@@ -1,3 +1,10 @@
+/** High enough for a page that scrolls. */
+.rules__picture {
+  min-height: 100dvh;
+  margin-top: 2rem;
+  object-fit: cover;
+}
+
 .rules {
   display: flex;
   padding: 1rem;
@@ -11,7 +18,7 @@
   width: 28rem;
   max-height: 100%;
   margin: auto;
-  overflow: hidden;
+  overflow: auto;
   border-radius: 1.25rem;
   background: var(--surface);
   box-shadow: var(--shadow);

@@ -44,8 +44,8 @@ function takeGroupRate() {
       </label>
     </fieldset>
     <div class="time__buttons">
-      <button type="button" class="button" @click="showGroupRate = true">
-        Coming as a group?
+      <button type="button" class="button" @click="group ? group = false : showGroupRate = true">
+        {{ group ? 'Drop the group rate' : 'Coming as a group?' }}
       </button>
       <button type="button" class="button button--primary" @click="showTimes = false">
         Done

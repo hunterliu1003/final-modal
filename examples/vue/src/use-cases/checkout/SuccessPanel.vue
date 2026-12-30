@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Order } from './checkout'
 import { useVfm } from '@final-modal/vue'
-import { day, money } from './checkout'
+import { arrival, money } from './checkout'
 import Panel from './Panel.vue'
 import ProductPicture from './ProductPicture.vue'
 import './checkout.css'
@@ -21,7 +21,7 @@ const { closeAll } = useVfm()
       </svg>
       <h3>Thank you, {{ order.address.name.split(' ')[0] }}</h3>
       <p>
-        Order <strong>{{ order.number }}</strong> arrives on {{ day(order.shipping.arrives, 'long') }} at {{ order.address.street }}.
+        Order <strong>{{ order.number }}</strong> arrives on {{ arrival(order.shipping, 'long') }} at {{ order.address.street }}.
       </p>
       <div class="success__wall">
         <ProductPicture v-for="{ product } in order.lines" :key="product.id" :product />

@@ -7,8 +7,9 @@ const title = (page: Page, name: string) => panel(page, name).getByRole('heading
 
 /** Waits until a panel is in its place, and has the focus. */
 async function arrived(page: Page, name: string) {
-  await expect(title(page, name)).toBeInViewport({ ratio: 1, timeout: 10_000 })
+  await expect(title(page, name)).toBeVisible({ timeout: 10_000 })
   await settled(page)
+  await expect(title(page, name)).toBeInViewport({ ratio: 1 })
 }
 
 /** With €90.00 in it. */
@@ -74,15 +75,35 @@ test('has the panel below step back, and Esc closes one after the other', { tag:
   await expect(button(page, 'Bag, 2 items')).toBeFocused()
 })
 
+test('orders what is in the bag, for whom it says', async ({ page }) => {
+  await openPayment(page)
+  await page.getByLabel('Name', { exact: true }).fill('Ada Lind')
+  await page.getByLabel('Street').fill(' ')
+  await button(page, 'Pay €96.00').click()
+  await expect(page.getByLabel('Street')).toBeFocused()
+  await page.getByLabel('Street').fill('1 Canal Street')
+  await button(page, 'Pay €96.00').click()
+
+  await arrived(page, 'Order confirmed')
+  for (const text of ['Thank you, Ada', 'at 1 Canal Street.', /The Great Wave\s*€58\.00/, /William the hippo\s*€32\.00/, /Total\s*€96\.00/])
+    await expect(panel(page, 'Order confirmed')).toContainText(text)
+  await page.keyboard.press('Escape')
+  await expect(panel(page)).toHaveCount(0)
+})
+
 test('stays open while it pays, whatever somebody tries', async ({ page, isMobile }) => {
   await openPayment(page)
-  /** The two seconds of the payment last until the test says so. */
-  await page.evaluate(() => {
+  /** The two seconds of a payment last until the test says so. */
+  const payments = await page.evaluateHandle(() => {
     const { setTimeout } = window
-    window.setTimeout = ((run: () => void, ms: number) => ms === 2000 ? addEventListener('paid', run) : setTimeout(run, ms)) as typeof setTimeout
+    const payments: (() => void)[] = []
+    window.setTimeout = ((run: () => void, ms: number) => ms === 2000 ? payments.push(run) : setTimeout(run, ms)) as typeof setTimeout
+    return payments
   })
   await button(page, 'Pay €96.00').click()
 
+  await expect(button(page, 'Paying')).toBeFocused()
+  await page.keyboard.press('Enter')
   await page.keyboard.press('Escape')
   await panel(page, 'Payment').getByRole('button', { name: 'Close' }).click()
   await page.mouse.click(5, 300)
@@ -91,7 +112,7 @@ test('stays open while it pays, whatever somebody tries', async ({ page, isMobil
   await expectAccessible(page, '[role=dialog]')
   await expect(button(page, 'Paying')).toBeInViewport({ ratio: 0.99 })
 
-  await page.evaluate(() => dispatchEvent(new Event('paid')))
+  expect(await payments.evaluate(payments => payments.map(pay => pay()).length)).toBe(1)
   await arrived(page, 'Order confirmed')
 })
 
@@ -142,17 +163,17 @@ test('gives way to a swipe one panel at a time', { tag: '@phone' }, async ({ pag
 test('takes a double click for one', { tag: '@desktop' }, async ({ page }) => {
   await openBag(page)
   const { x, y, width } = (await button(page, 'Check out').boundingBox())!
-  /** The panel comes in from the right: the second click hits its button there, and its overlay at the other end. */
-  for (const end of [x + 20, x + width - 20]) {
-    await page.mouse.click(end, y + 20)
-    await page.waitForTimeout(120)
-    await page.mouse.down({ clickCount: 2 })
-    await page.mouse.up({ clickCount: 2 })
-    await arrived(page, 'Payment')
-    await expect(button(page, 'Pay €96.00')).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(panel(page, 'Payment')).toHaveCount(0)
-  }
+  /** Where the button that pays will be. */
+  const place = [x + width / 2, y + 5] as const
+  await page.mouse.click(...place)
+  await arrived(page, 'Payment')
+
+  /** The example does nothing for this: the library keeps the second click from what the first one has opened. */
+  await page.mouse.down({ clickCount: 2 })
+  await page.mouse.up({ clickCount: 2 })
+  await expect(button(page, 'Pay €96.00')).toBeVisible({ timeout: 1000 })
+  await page.mouse.click(...place)
+  await expect(button(page, 'Paying')).toBeVisible()
 })
 
 test('is accessible, from the shop to the payment', async ({ page }) => {

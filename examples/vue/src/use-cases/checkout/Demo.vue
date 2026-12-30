@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { BagLine, Product } from './bag'
+import type { Product } from './bag'
 import type { Order } from './checkout'
 import { useModal } from '@final-modal/vue'
-import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
-import { bag, countOf, subtotalOf } from './bag'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { bag, countOf } from './bag'
 import BagPanel from './BagPanel.vue'
 import { items, money } from './checkout'
 import { address, cards, charge, products, shipping } from './demo'
@@ -12,8 +12,8 @@ import ProductPicture from './ProductPicture.vue'
 import SuccessPanel from './SuccessPanel.vue'
 import './demo.css'
 
-const lines = shallowRef<readonly BagLine[]>(bag.get())
-onBeforeUnmount(bag.subscribe(() => lines.value = bag.get()))
+const lines = shallowRef(bag.get())
+onMounted(() => onBeforeUnmount(bag.subscribe(() => lines.value = bag.get())))
 const count = computed(() => countOf(lines.value))
 
 const showBag = ref(false)
@@ -27,31 +27,22 @@ function add(product: Product) {
   timer = setTimeout(() => added.value = undefined, 1600)
 }
 
-/** Opens the payment panel, and gives the order once it is paid, or nothing when the panel was closed before that. */
-function pay() {
-  return new Promise<Order | undefined>((resolve) => {
-    useModal({
-      component: PaymentPanel,
-      attrs: {
-        subtotal: subtotalOf(lines.value),
-        address,
-        shipping,
-        cards,
-        charge: payment => charge(payment, lines.value),
-        onPaid: resolve,
-        onClosed: () => resolve(undefined),
-      },
-    }).open()
-  })
-}
-
-async function checkOut() {
-  const order = await pay()
-  if (!order)
-    return
-  useModal({ component: SuccessPanel, attrs: { order } }).open()
-  bag.clear()
-}
+const order = shallowRef<Order>()
+const success = useModal({ component: SuccessPanel, attrs: () => ({ order: order.value! }) })
+const payment = useModal({
+  component: PaymentPanel,
+  attrs: {
+    lines,
+    address,
+    shipping,
+    cards,
+    charge,
+    onPaid(paid) {
+      order.value = paid
+      success.open()
+    },
+  },
+})
 </script>
 
 <template>
@@ -106,7 +97,7 @@ async function checkOut() {
       :lines
       :shipping="shipping[0]!.price"
       @quantity="bag.setQuantity"
-      @check-out="checkOut"
+      @check-out="payment.open()"
     />
   </div>
 </template>

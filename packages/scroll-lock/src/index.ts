@@ -156,14 +156,35 @@ export const {
   clearAllScrollLocks,
 } = createScrollLockOn(pageRegistry());
 
+/** On an element while it is locked, with the styles that are its own. */
+const MARK = "data-scroll-lock";
+
+/**
+ * Unlocks the copy of a locked element, with which no lock is held. Turbo Drive makes one of `<body>`, for the way back.
+ * Locking the copy and unlocking it again does the same.
+ */
+export function unlockCopy(target?: ScrollLockTarget): void {
+  if (!isBrowser()) return;
+
+  const el = resolveTarget(target);
+  const styles = el?.getAttribute(MARK);
+  if (!el || !styles || lockStateMap.has(el)) return;
+
+  setStyles(el, JSON.parse(styles));
+  el.removeAttribute(MARK);
+}
+
 function applyLock(
   el: HTMLElement | SVGElement,
   options: LockScrollOptions | undefined,
   registry: LockRegistry,
 ): LockState {
   let state = registry.lockStateMap.get(el);
+  /** Isolated instances do not know of each other, and would take what another one has locked for a copy. */
+  const marks = registry.lockStateMap === lockStateMap;
 
   if (!state) {
+    if (marks) unlockCopy(el);
     const held: HeldLock = {
       count: 0,
       originalOverflowX: el.style.overflowX,
@@ -176,7 +197,7 @@ function applyLock(
       state.stopTouchEventListener = listenTouches(el);
       if (isPage(el)) state.stopKeepingPlace = keepPlace();
     }
-    state.stopWatchingStyle = watchStyle(el, state);
+    state.stopWatchingStyle = watchStyle(el, state, marks);
     registry.lockStateMap.set(el, state);
     registry.lockedElementSet.add(el);
   }
@@ -187,6 +208,7 @@ function applyLock(
     // Longhands, because restoring the shorthand would also drop an overflow-x or overflow-y set on its own.
     el.style.overflowX = "hidden";
     el.style.overflowY = "hidden";
+    if (marks) mark(el, state);
   }
 
   state.count += 1;
@@ -204,19 +226,35 @@ function restoreElement(
     state.stopKeepingPlace?.();
   }
   state.stopWatchingStyle?.();
-  el.style.overflowX = state.originalOverflowX ?? "";
-  el.style.overflowY = state.originalOverflowY ?? "";
-  if (state.reservedScrollBarGap) {
-    const { property, original } = state.reservedScrollBarGap;
-    if (original) {
-      el.style.setProperty(property, original);
-    } else {
-      el.style.removeProperty(property);
-    }
-  }
+  setStyles(el, ownStyles(state));
+  if (registry.lockStateMap === lockStateMap) el.removeAttribute(MARK);
 
   registry.lockStateMap.delete(el);
   registry.lockedElementSet.delete(el);
+}
+
+function mark(el: HTMLElement | SVGElement, state: LockState): void {
+  el.setAttribute(MARK, JSON.stringify(ownStyles(state)));
+}
+
+function ownStyles({
+  originalOverflowX = "",
+  originalOverflowY = "",
+  reservedScrollBarGap: gap,
+}: LockState): Record<string, string> {
+  return {
+    "overflow-x": originalOverflowX,
+    "overflow-y": originalOverflowY,
+    ...(gap && { [gap.property]: gap.original }),
+  };
+}
+
+function setStyles(
+  { style }: HTMLElement | SVGElement,
+  styles: Record<string, string>,
+): void {
+  for (const [property, value] of Object.entries(styles))
+    style.setProperty(property, value);
 }
 
 function reserveScrollBarGap(
@@ -281,6 +319,7 @@ function widenedPadding(
 function watchStyle(
   el: HTMLElement | SVGElement,
   state: LockState,
+  marks: boolean,
 ): () => void {
   const observer = new MutationObserver(() => {
     if (el.style.overflowX !== "hidden") {
@@ -299,6 +338,7 @@ function watchStyle(
         gap.value = widenedPadding(el, gap.property, gap.width);
       el.style.setProperty(gap.property, gap.value);
     }
+    if (marks) mark(el, state);
   });
   observer.observe(el, { attributes: true, attributeFilter: ["style"] });
   return () => observer.disconnect();
