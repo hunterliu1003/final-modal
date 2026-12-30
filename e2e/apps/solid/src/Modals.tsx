@@ -74,7 +74,7 @@ function propsOf(fixture: Fixture, name: Name, props: Accessor<Props>): FinalMod
   const events = fixture.events(name)
   function options() {
     const { attributes, class: _, contentClass, overlayClass, swipeBanner, modal, closedby, defaultOpen, text, ...rest } = props()
-    return { ...rest, contentStyle: styleOf(rest.contentStyle), overlayStyle: styleOf(rest.overlayStyle), ...attributes }
+    return { ...rest, style: styleOf(rest.style), contentStyle: styleOf(rest.contentStyle), overlayStyle: styleOf(rest.overlayStyle), ...attributes }
   }
   return merge(options, {
     id: name,
