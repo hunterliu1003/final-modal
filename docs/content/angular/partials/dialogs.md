@@ -27,3 +27,5 @@ export class EditProfile {
   }
 }
 ```
+
+From a panel of `cdkConnectedOverlay`, a modal opens above it wherever you declare it. Only `Esc` would close both: `[cdkConnectedOverlayDisableClose]="open()"` leaves the panel open.
