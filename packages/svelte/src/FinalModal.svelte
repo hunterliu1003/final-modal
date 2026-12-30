@@ -18,13 +18,13 @@
     /** How the overlay enters and leaves. */
     overlayTransition?: ModalTransition | SvelteTransition | undefined
     /** For the box around the children. `class` goes to the root, which fills the screen. */
-    contentClass?: ClassValue | undefined
+    contentClass?: ClassValue | null | undefined
     /** For the box around the children. `style` goes to the root, which fills the screen. */
-    contentStyle?: string | undefined
+    contentStyle?: string | null | undefined
     /** For the backdrop behind the content. */
-    overlayClass?: ClassValue | undefined
+    overlayClass?: ClassValue | null | undefined
     /** For the backdrop behind the content. */
-    overlayStyle?: string | undefined
+    overlayStyle?: string | null | undefined
     /** What to swipe with `showSwipeBanner`, in place of a bar at each side of the screen. */
     swipeBanner?: Snippet | undefined
     /** A click outside the content while `clickToClose` is false. */
