@@ -82,6 +82,33 @@ function isActive({ active }: ModalStack, modal: Element | null) {
   return !modal || active.some(entry => entry.element() === modal)
 }
 
+/** WebKit would scroll the page around an iframe to what is out of sight only because the modal still comes in. */
+function isPartlyOutside(content: Element) {
+  const { top, right, bottom, left } = content.getBoundingClientRect()
+  return top < 0 || left < 0 || bottom > innerHeight || right > innerWidth
+}
+
+/** A larger one is always outside, and may have to scroll to what gets the focus. */
+function isComingIn(content: Element) {
+  const { width, height } = content.getBoundingClientRect()
+  return isPartlyOutside(content) && width <= innerWidth && height <= innerHeight
+}
+
+/** The way browsers and focus-trap do it, except that nothing around the content scrolls. */
+function focusInside(content: Element, element: HTMLElement) {
+  element.focus({ preventScroll: true })
+  if (element instanceof HTMLInputElement)
+    element.select()
+  for (let around = parentOf(element); around && contains(content, around); around = parentOf(around)) {
+    const inner = element.getBoundingClientRect()
+    const outer = around.getBoundingClientRect()
+    if (inner.top < outer.top || inner.bottom > outer.bottom)
+      around.scrollTop += (inner.top + inner.bottom - outer.top - outer.bottom) / 2
+    if (inner.left < outer.left || inner.right > outer.right)
+      around.scrollLeft += (inner.left + inner.right - outer.left - outer.right) / 2
+  }
+}
+
 function focusedIn(root: HTMLElement) {
   const focused = getActiveElement(root)
   return contains(root, focused) ? focused as HTMLElement : undefined
@@ -148,19 +175,20 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
           focusContent(others)
         const target = typeof initialFocus === 'function' ? initialFocus() : initialFocus
         /** focus-trap itself looks for a selector in the whole page, and does not see into a shadow root what has the focus. */
-        return (typeof target === 'string' ? root.querySelector<HTMLElement>(target) ?? target : target) ?? focusedIn(root)
+        const first = (typeof target === 'string' ? root.querySelector<HTMLElement>(target) ?? target : target) ?? focusedIn(root)
+        const content = entry.content?.()
+        if (content && first instanceof HTMLElement && !isFocused(first) && !others.preventScroll && isComingIn(content))
+          focusInside(content, first)
+        return first
       },
     })
     trap.activate()
   }
 
-  /** By default it is the first stop of the Tab key. While it still comes in from outside of the screen, WebKit would scroll the page around an iframe to there. */
+  /** By default it is the first stop of the Tab key. */
   function focusContent({ preventScroll }: FocusTrapOptions) {
     const content = entry.content?.()
-    if (!content)
-      return
-    const { top, right, bottom, left } = content.getBoundingClientRect()
-    content.focus({ preventScroll: !!preventScroll || top < 0 || left < 0 || bottom > innerHeight || right > innerWidth })
+    content?.focus({ preventScroll: !!preventScroll || isPartlyOutside(content) })
   }
 
   /** In a custom element the content is the page's, which can take it away. */
