@@ -8,6 +8,7 @@ node_modules
 .idea/
 *.log
 .nuxt
+.astro
 .output
 .angular
 .svelte-kit

@@ -1,0 +1,11 @@
+---
+/** First: the order of the imports is the order of their styles. */
+import Layout from '../layouts/Layout.astro'
+import Collection from '../components/Collection.astro'
+import WorkModal from '../components/WorkModal.astro'
+---
+
+<Layout title="The collection" description="Paintings, prints, a tapestry and one small blue hippopotamus.">
+  <WorkModal />
+  <Collection />
+</Layout>

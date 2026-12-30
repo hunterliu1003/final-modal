@@ -1,0 +1,193 @@
+---
+import type { Artwork } from '../art'
+import Work from './Work.astro'
+import '@final-modal/web/style.css'
+import '../artwork-page/work-modal.css'
+
+interface Props {
+  work?: Artwork
+}
+
+const { work } = Astro.props
+const { BASE_URL } = import.meta.env
+---
+
+<final-modal
+  open={!!work}
+  class="work-modal"
+  content-transition="work-modal"
+  overlay-transition="work-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="work-title"
+>
+  <div slot="overlay" class="work-modal__overlay" />
+  <div class="work-modal__content">
+    <a href={work ? `${BASE_URL}#${work.slug}` : BASE_URL} class="icon-button work-modal__close" aria-label="Close">
+      <i class="icon icon--x" />
+    </a>
+    {work && <Work {...work} />}
+  </div>
+</final-modal>
+
+<script>
+  import '@final-modal/web/define'
+
+  const list = import.meta.env.BASE_URL
+  const modal = document.querySelector('final-modal')!
+  const content = modal.querySelector('.work-modal__content')!
+  const closeLink = modal.querySelector<HTMLAnchorElement>('.work-modal__close')!
+
+  /** How long the history was when the work was opened. */
+  let entries = history.length
+
+  modal.focusTrap = {
+    preventScroll: true,
+    /** The page works before its script does: the focus of a visitor who is in it already stays where it is. */
+    initialFocus: () => modal.contains(document.activeElement) ? undefined : '.work',
+    /** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
+    setReturnFocus(previous) {
+      const link = document.getElementById(decodeURIComponent(closeLink.hash.slice(1)))?.querySelector('a')
+      if (!link)
+        return previous
+      const { top, bottom } = link.getBoundingClientRect()
+      if (bottom < 0 || top > innerHeight)
+        scrollBy(0, (top + bottom - innerHeight) / 2)
+      return link
+    },
+  }
+
+  /** A browser without the Navigation API loads the page of each work, in which the modal is open already. */
+  window.navigation?.addEventListener('navigate', (event) => {
+    const { url } = event.destination
+    const { pathname } = new URL(url)
+    const toWork = pathname.startsWith(`${list}works/`)
+    if (!event.canIntercept || event.hashChange || event.navigationType === 'reload' || !(toWork || pathname === list))
+      return
+
+    /** The next work takes the place of this one, so that Back leads to the list. */
+    if (toWork && location.pathname !== list && event.navigationType === 'push') {
+      event.preventDefault()
+      location.replace(url)
+      return
+    }
+
+    /** On the way back as well: the list keeps its place, and the modal says where the focus goes. */
+    event.intercept({
+      focusReset: 'manual',
+      scroll: 'manual',
+      async handler() {
+        if (!toWork)
+          return
+        const response = await fetch(url, { signal: event.signal })
+        if (!response.ok)
+          throw new Error(response.statusText)
+        showWork(new DOMParser().parseFromString(await response.text(), 'text/html'))
+      },
+    })
+  })
+
+  /** Without the page of the work, the browser loads the address itself, and shows what is wrong. */
+  window.navigation?.addEventListener('navigateerror', ({ error }) => {
+    if (error.name !== 'AbortError')
+      location.reload()
+  })
+
+  addEventListener('popstate', ({ hasUAVisualTransition }) => {
+    /** After a swipe back, a phone shows the list already: the modal must not leave a second time. */
+    setTransition(hasUAVisualTransition ? undefined : 'work-modal')
+    if (location.pathname === list)
+      showList()
+  })
+  modal.addEventListener('opened', () => setTransition('work-modal'))
+  modal.addEventListener('closed', () => setTransition('work-modal'))
+
+  function setTransition(name: string | undefined) {
+    modal.contentTransition = modal.overlayTransition = name
+  }
+
+  /**
+   * Goes back when the modal was opened from the list, so that Forward opens it again. Otherwise the list takes the place of the work,
+   * also when more has happened since: a frame shares its history with the page around it, and Back would undo what was done there.
+   */
+  modal.addEventListener('openchange', () => {
+    const before = window.navigation?.entries()[navigation.currentEntry!.index - 1]?.url
+    if (before && new URL(before).pathname === list && history.length === entries) {
+      history.back()
+    }
+    else {
+      history.replaceState(null, '', list)
+      showList()
+    }
+  })
+
+  function showList() {
+    modal.open = false
+    setPage('The collection · Atrium')
+  }
+
+  function showWork(page: Document) {
+    const work = page.querySelector<HTMLElement>('.work')!
+    if (modal.open) {
+      turnTo(work)
+    }
+    else {
+      content.replaceChildren(closeLink, work)
+      entries = history.length
+      modal.open = true
+    }
+    closeLink.href = page.querySelector<HTMLAnchorElement>('.work-modal__close')!.href
+    setPage(page.title)
+  }
+
+  /** The links stay, and with them the focus. So does the place of the work, where a screen reader hears which one has come. */
+  function turnTo(next: HTMLElement) {
+    const work = content.querySelector<HTMLElement>('.work')!
+    work.dataset.direction = work.querySelector<HTMLAnchorElement>('[rel=next]')!.href === location.href ? 'next' : 'previous'
+    work.style.cssText = next.style.cssText
+    for (const part of ['.work__room', '.work__view'])
+      work.querySelector(part)!.replaceWith(next.querySelector(part)!)
+    work.querySelector('.work__place')!.replaceChildren(...next.querySelector('.work__place')!.childNodes)
+    for (const { rel, href, ariaLabel } of next.querySelectorAll<HTMLAnchorElement>('[rel]'))
+      Object.assign(work.querySelector(`[rel=${rel}]`)!, { href, ariaLabel })
+    setCopied('')
+    content.scrollTo(0, 0)
+  }
+
+  function setPage(title: string) {
+    document.title = title
+    /** The share button of a phone sends this link, not the address. */
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel=canonical]')!
+    canonical.href = new URL(location.pathname, canonical.href).href
+  }
+
+  closeLink.addEventListener('click', (event) => {
+    event.preventDefault()
+    modal.close()
+  })
+
+  modal.addEventListener('keydown', ({ key, altKey, ctrlKey, metaKey, shiftKey }) => {
+    if (!altKey && !ctrlKey && !metaKey && !shiftKey)
+      content.querySelector<HTMLElement>(`[aria-keyshortcuts="${CSS.escape(key)}"]`)?.click()
+  })
+
+  modal.addEventListener('click', async ({ target }) => {
+    if (!(target as Element).closest('.work__bar .button'))
+      return
+    setCopied('')
+    try {
+      await navigator.clipboard.writeText(location.href)
+      setCopied('Copied')
+    }
+    catch {
+      setCopied('Could not copy')
+    }
+  })
+
+  function setCopied(copied: string) {
+    const [icon, label] = content.querySelector('.work__bar .button')!.children
+    icon.className = `icon icon--${copied === 'Copied' ? 'check' : 'link'}`
+    label.textContent = copied || 'Copy link'
+    content.querySelector('.work__bar > span')!.textContent = copied
+  }
+</script>
