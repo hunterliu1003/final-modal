@@ -81,7 +81,7 @@ import { FinalModal, FinalModalContent } from '@final-modal/angular'
   `,
 })
 export class Sheet {
-  readonly open = model(false)
+  readonly open = model<boolean>()
   readonly label = input.required<string>()
 }
 ```
