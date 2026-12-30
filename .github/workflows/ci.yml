@@ -84,10 +84,7 @@ jobs:
       matrix:
         include:
           - platform: vue
-            build: |
-              node scripts/link-example.mjs vue vue-nuxt
-              npm --prefix examples/vue run build
-              NUXT_APP_BASE_URL=/vue-nuxt/ npm --prefix examples/vue-nuxt run generate
+            apps: vue vue-nuxt
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
@@ -96,7 +93,7 @@ jobs:
         run: pnpm --filter e2e exec playwright install --with-deps chromium webkit
 
       - name: Build the examples with the packages of this repo
-        run: ${{ matrix.build }}
+        run: node scripts/build-examples.mjs ${{ matrix.apps }}
 
       - name: Tests
         run: pnpm --filter e2e run test:use-cases
