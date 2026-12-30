@@ -3,7 +3,7 @@ import type { ModalStack, Opener, StackEntry } from './page'
 import type { FocusTrapOptions } from './types'
 import type { AfterRender } from './utils'
 import { createFocusTrap } from 'focus-trap'
-import { contains, getActiveElement, hasPage, parentOf, treeOf } from './dom'
+import { contains, getActiveElement, hasPage, parentOf, refocus, treeOf } from './dom'
 import { getPage } from './page'
 import { lastPress } from './press'
 import { findContaining } from './stack'
@@ -180,7 +180,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   function regain() {
     const root = entry.element()
     if (trap?.active && !trap.paused && !contains(root, getActiveElement(root)))
-      entry.content?.()?.focus()
+      refocus(entry.content?.())
   }
 
   return {
