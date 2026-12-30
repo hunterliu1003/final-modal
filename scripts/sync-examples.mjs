@@ -16,6 +16,14 @@ const targets = {
   'solid': { public: 'public', src: 'src' },
   'angular': { public: 'public', src: 'src' },
   'web': { public: 'public', src: 'src' },
+  'svelte-kit': {
+    'public': 'static',
+    'src/art.ts': 'src/lib/art.ts',
+    'src/fonts.css': 'src/lib/fonts.css',
+    'src/icons.css': 'src/lib/icons.css',
+    'src/theme.css': 'src/lib/theme.css',
+    'src/use-cases/artwork-page': 'src/lib/artwork-page',
+  },
   'vue-nuxt': {
     'public': 'public',
     'src/art.ts': 'app/art.ts',
