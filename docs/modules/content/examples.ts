@@ -36,6 +36,7 @@ const APPS: Record<string, App> = {
     alias: ['#lib', 'src/lib'],
   },
   'solid-ssr': { roots: ['src/components/WorkModal.tsx', 'src/routes/(collection).tsx', 'src/routes/(collection)/works/[slug].tsx', 'src/routes/(collection)/index.tsx', 'src/routes/[...404].tsx', 'src/App.tsx', 'src/Document.tsx', 'vite.config.ts'] },
+  'angular-ssr': { roots: ['src/work-modal.ts', 'src/collection.ts', 'src/app.routes.ts', 'src/head.ts', 'src/not-found.ts', 'src/app.ts', 'src/app.config.ts', 'src/app.routes.server.ts', 'src/app.config.server.ts', 'src/theme.css'] },
   'web-astro': { roots: ['src/components/WorkModal.astro', 'src/pages/works/[slug].astro', 'src/pages/index.astro', 'src/pages/404.astro', 'astro.config.mjs'] },
 }
 
@@ -45,6 +46,7 @@ export const ROUTED: Partial<Record<Platform, string>> = {
   react: 'react-next',
   svelte: 'svelte-kit',
   solid: 'solid-ssr',
+  angular: 'angular-ssr',
   web: 'web-astro',
 }
 
