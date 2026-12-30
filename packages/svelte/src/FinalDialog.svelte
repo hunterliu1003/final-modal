@@ -76,9 +76,9 @@ the one with an `autofocus` attribute.
 </script>
 
 <dialog
+  {...restyle}
   {...attributes}
   style={untrack(() => style)}
-  {...restyle}
   oncancel={(event) => {
     oncancel?.(event)
     dialog.onCancel(event)

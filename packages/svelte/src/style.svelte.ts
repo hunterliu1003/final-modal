@@ -12,7 +12,10 @@ function replaceStyle({ style }: HTMLElement, before: string, after: string) {
   style.cssText = others.join('') + after
 }
 
-/** For an element that Svelte gives only its first style: a later one it would write as a whole, without the size that `resize: both` gives the element. */
+/**
+ * For an element that Svelte gives only its first style: a later one it would write as a whole, without the size that `resize: both` gives the element.
+ * To spread before what the user gives the element, so that it runs before an attachment in there can write a style.
+ */
 export function followStyle(style: () => string | null | undefined) {
   return {
     [createAttachmentKey()]: (node: HTMLElement) => {

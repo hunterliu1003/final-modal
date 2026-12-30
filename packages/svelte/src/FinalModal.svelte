@@ -222,10 +222,10 @@
     role="dialog"
     aria-modal={background === 'interactive' ? undefined : true}
     {...placement}
+    {...restyle.root}
     {...attributes}
     class={[view.root.class, className]}
     style={untrack(() => styles.root)}
-    {...restyle.root}
     {@attach element('root')}
   >
     {#if !hideOverlay}
