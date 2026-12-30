@@ -150,7 +150,7 @@ function useHandle(name: 'h' | 'k') {
     props: merge(propsOf(fixture, name, props), { onOpenChange: events.changeOnly }),
   })
   createEffect(modal.status, status => void events.status(status), { defer: true })
-  return modal
+  return { ...modal, open: (as?: Name) => modal.open(as && propsOf(fixture, as, () => state().props[as])) }
 }
 
 /** Declares every modal, and creates the ones that are opened from code. */

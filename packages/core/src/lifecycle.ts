@@ -73,7 +73,7 @@ export interface LifecycleConfig {
   id?: () => ModalId | undefined
   /** What opens it from code, while nobody else holds its open state. */
   handle?: () => ModalHandle | undefined
-  /** What the handle opens it with, `beforeOpen` too, only reaches a mounted modal by a render, as in React. */
+  /** What the handle opens it with, for `beforeOpen` too, only reaches a mounted modal by a render. */
   awaitsProps?: boolean
   /** The modal it is declared in, for a framework that mounts what is inside a component before the component itself. */
   parent?: ModalParent

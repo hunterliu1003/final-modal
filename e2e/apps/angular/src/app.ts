@@ -1,4 +1,5 @@
 import type { ViewRef } from '@angular/core'
+import type { Name } from '../../../shared/fixture'
 import { afterNextRender, Component, DestroyRef, Directive, effect, inject, Injectable, input, signal, TemplateRef, untracked, ViewContainerRef } from '@angular/core'
 import { FinalModals, injectModal } from '@final-modal/angular'
 import { NodeList } from './content'
@@ -70,7 +71,7 @@ class PageModals {
         tell(status())
       last = status()
     })
-    return { open: () => open(), close, destroy, status }
+    return { open: (as?: Name) => open(as && { name: as }), close, destroy, status }
   }
 }
 

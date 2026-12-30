@@ -74,6 +74,7 @@ export function useCore<Props extends ModalLifecycleProps>(props: Props, names: 
     modals: useAppModals(),
     id: () => given.modalId,
     handle: () => entry()?.handle,
+    awaitsProps: true,
     parent: useContext(ParentContext) ?? undefined,
     afterRender,
     /** Solid warns about what a listener reads when an effect opens the modal. */

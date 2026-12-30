@@ -85,6 +85,7 @@ export function injectLifecycle<T extends Tied>(
         slot.modal.set(members)
       return slot.modal() === members ? slot.handle : undefined
     }),
+    awaitsProps: true,
     parent: {
       sync: () => findAround(host)?.sync(),
       whenMounted(callback) {
