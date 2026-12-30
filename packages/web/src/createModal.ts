@@ -5,15 +5,20 @@ import type { FinalModalOptions } from './options'
 import { createModalHandle } from '@final-modal/core'
 import { h } from './dom'
 import { define } from './elements'
-import { OPENER } from './ModalElement'
+import { FROM_CODE, OPENER } from './ModalElement'
 import { isServer } from './modals'
+
+/** What a page with Trusted Types has in place of a string, when the app has types for that, such as `@types/trusted-types`. */
+type TrustedHTML = typeof window extends { TrustedHTML: { prototype: infer HTML } } ? HTML : never
 
 export interface CreateModalOptions extends FinalModalOptions {
   /**
    * What is in the modal: HTML, an element, a `<template>`, or a function that gives one of these each time it opens. An
    * element of its own is the box that a transition moves, everything else is put into a `<div>`. HTML has to be trusted.
    */
-  content: string | Element | ((modal: CreateModalReturn) => string | Node)
+  content: string | TrustedHTML | Element | ((modal: CreateModalReturn) => string | TrustedHTML | Node)
+  /** For `modals` to close it from elsewhere. They can open it only with `keepMounted`, once it was opened: before that it is not in the page. */
+  modalId?: FinalModalOptions['modalId']
   /** For the `<final-modal>` element, for example `class` and `aria-labelledby`. */
   attributes?: Record<string, string> | undefined
   /**
@@ -65,7 +70,9 @@ export function createModal({ content, attributes, appendTo, keepMounted, ...opt
       define()
       const place = appendTo ?? document.body
       const removed = () => created === element && handle.destroy()
-      const created = Object.assign(h('final-modal', attributes), { [OPENER]: { handle, place, removed } satisfies Opener })
+      /** Without an id of its own, a morph of the page would turn it into another modal that the new page has. */
+      const id = `final-modal-${Math.random().toString(36).slice(2)}`
+      const created = Object.assign(h('final-modal', { id, ...attributes, [FROM_CODE]: '' }), { [OPENER]: { handle, place, removed } satisfies Opener })
       for (const [name, value] of Object.entries(options)) {
         if (name.startsWith('on'))
           created.addEventListener(name.slice(2).toLowerCase(), value as EventListener)
@@ -97,7 +104,7 @@ export function createModal({ content, attributes, appendTo, keepMounted, ...opt
   return modal
 }
 
-function nodesOf(content: string | Node): Node {
+function nodesOf(content: string | TrustedHTML | Node): Node {
   if (content instanceof Node && !(content instanceof HTMLTemplateElement))
     return content
   const template = content instanceof HTMLTemplateElement ? content : h('template')

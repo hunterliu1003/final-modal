@@ -34,7 +34,7 @@
 
 <script lang="ts">
   import type { ElementView, ModalElements } from '@final-modal/core'
-  import { createModal, createTransitions, getModalView, isClipped, moveInto } from '@final-modal/core'
+  import { createModal, createTransitions, findPlace, getModalView, isClipped, moveInto } from '@final-modal/core'
   import { BROWSER } from 'esm-env'
   import { untrack } from 'svelte'
   import { createAttachmentKey } from 'svelte/attachments'
@@ -190,14 +190,7 @@
 
   function findTarget() {
     /** Before Svelte 5.52, a server asks as well. */
-    if (!BROWSER || !mounted || appendTo === false)
-      return
-    if (typeof appendTo !== 'string')
-      return appendTo ?? document.body
-    const found = document.querySelector(appendTo)
-    if (!found)
-      console.warn(`[Final Modal] Nothing matches appendTo="${appendTo}": the modal is in the body instead.`)
-    return found ?? document.body
+    return BROWSER && mounted && appendTo !== false ? findPlace(appendTo) : undefined
   }
 
   function element(name: keyof ModalElements) {
