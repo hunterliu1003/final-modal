@@ -28,7 +28,8 @@ function onClose(event: Event) {
   </main>
 
   <VueFinalDialog v-model="show" class="hours-dialog" closedby="any" aria-labelledby="hours-title" @close="onClose">
-    <h2 id="hours-title">
+    <!-- It takes the focus, or the browser would scroll to the first button. -->
+    <h2 id="hours-title" tabindex="-1" autofocus>
       Opening hours
     </h2>
     <dl>

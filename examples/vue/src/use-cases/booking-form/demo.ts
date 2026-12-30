@@ -34,7 +34,10 @@ export const directions = [
 /** Stands in for the booking system: the times that are full, one day after another. */
 const full = [[11, 14], [], [15], [12], [10, 16]]
 
-/** The next two weeks, with a time every hour until the last one lets people in. */
+/**
+ * The next two weeks, with a time every hour until the last one lets people in. By the clock of the visitor, so that the demo
+ * has times for today wherever it is opened: a real museum goes by its own.
+ */
 export function visitDays(now: Date): VisitDay[] {
   return Array.from({ length: 14 }, (_, index) => {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + index)

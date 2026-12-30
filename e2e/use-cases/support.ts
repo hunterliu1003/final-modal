@@ -18,6 +18,16 @@ export async function visit(page: Page, slug: string) {
   await page.goto(`?example=${slug}`, { waitUntil: 'networkidle' })
 }
 
+/** Opens an example as the docs show it: in a frame, here near the lower end of the window, in a page that scrolls. */
+export async function visitInFrame(page: Page, path: string) {
+  await page.route('**/around', route => route.fulfill({
+    contentType: 'text/html',
+    body: `<body style="margin: 0"><iframe src="./${path}" style="display: block; width: 100%; height: 27rem; margin: calc(100vh - 28rem) 0 100vh; border: 0"></iframe>`,
+  }))
+  await page.goto('around', { waitUntil: 'networkidle' })
+  return page.frameLocator('iframe')
+}
+
 /** Waits until nothing moves any more, but for what never stops. */
 export async function settled(page: Page) {
   await page.evaluate(async () => {

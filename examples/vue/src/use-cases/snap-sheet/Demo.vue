@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { Artwork } from '../../art'
 import type { SheetPosition } from './sheet'
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { collection, describe, stops } from './demo'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { collection, describe, focusOn, stops } from './demo'
 import FloorPlan from './FloorPlan.vue'
 import SnapSheet from './SnapSheet.vue'
 import WorkDetails from './WorkDetails.vue'
@@ -14,7 +14,9 @@ const opener = useTemplateRef('opener')
 const heading = useTemplateRef('heading')
 
 const open = ref(true)
-const stop = ref(matchMedia('(min-width: 48rem)').matches ? 1 : 0)
+const stop = ref(0)
+/** A server does not know how wide the screen is. */
+onMounted(() => stop.value = matchMedia('(min-width: 48rem)').matches ? 1 : 0)
 /** On a phone the highest stop leaves nothing of the plan to use. */
 const covered = ref(false)
 
@@ -64,18 +66,19 @@ watch([open, room, work], async (_, [, , left]) => {
   await nextTick()
   if (page.value!.contains(document.activeElement))
     return
+  const row = left && !work.value && document.getElementById(`work-${left.slug}`)
   if (!open.value)
-    opener.value!.focus()
-  else if (left && !work.value)
-    document.getElementById(`work-${left.slug}`)?.focus()
+    focusOn(opener.value!)
+  else if (row)
+    focusOn(row)
   else if (document.activeElement === document.body)
-    heading.value!.focus()
+    focusOn(heading.value!)
 })
 </script>
 
 <template>
   <div class="museum">
-    <main ref="page" class="museum__page" :inert="covered" @keydown.esc="open && back()">
+    <main ref="page" class="museum__page" :inert="open && covered" @keydown.esc="open && back()">
       <header class="museum__bar">
         <span class="museum__name">Atrium</span>
         <h1>Ground floor</h1>

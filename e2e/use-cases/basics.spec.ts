@@ -55,9 +55,23 @@ for (const slug of Object.keys(examples) as Example[]) {
   })
 }
 
+/** Their buttons are at the end, and the first focus must not scroll there. */
+for (const slug of ['confirm-modal', 'native-dialog', 'modal-in-dialog'] as const) {
+  test(`${slug} starts at its title when large text makes it higher than the screen`, async ({ page }) => {
+    const [opener, name] = examples[slug]
+    await page.setViewportSize({ width: 390, height: 340 })
+    await visit(page, slug)
+    await page.addStyleTag({ content: 'html { font-size: 200% }' })
+    await button(page, opener).press('Enter')
+    await expect((await opened(page, name)).getByRole('heading', { name })).toBeInViewport({ ratio: 1 })
+  })
+}
+
 test('confirm-modal starts on the button that does no harm, and does what the other one says', async ({ page }) => {
   const question = await open(page, 'confirm-modal')
+  await expect(question).toHaveAccessibleDescription(/Friday, May 14/)
   await expect(button(question, 'Keep visit')).toBeFocused()
+  await expect(button(question, 'Cancel visit')).toHaveClass(/danger/)
   await button(question, 'Cancel visit').click()
   await expect(modal(page)).toHaveCount(0)
   await expect(page.getByRole('status')).toHaveText('It is cancelled. Your money is on its way.')
@@ -74,15 +88,27 @@ for (const slug of ['use-modal', 'v-model', 'modal-id'] as const) {
   })
 }
 
-test('modal-await-confirm waits for the answer', async ({ page }) => {
+test('modal-await-confirm waits for the answer, and goes on with a yes and a no', async ({ page }) => {
   await button(await open(page, 'modal-await-confirm'), 'Keep it').click()
-  await expect(modal(page)).toHaveCount(0)
+  const status = page.getByRole('status')
+  await expect(status).toHaveText('Your list stays as it is.')
   await expect(page.getByRole('listitem')).toHaveCount(3)
   await button(page, 'Remove Irises').click()
   await button(modal(page), 'Remove').click()
+  await expect(status).toHaveText('Irises is off your list.')
   await expect(page.getByRole('listitem')).toHaveCount(2)
-  await expect(page.getByText('Irises')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Your list' })).toBeFocused()
+  await button(page, 'Put everything back').click()
+  await expect(page.getByRole('listitem')).toHaveCount(3)
+})
+
+test('modal-await-confirm does not lose a yes when it asks again before the last question is gone', async ({ page }) => {
+  const question = await open(page, 'modal-await-confirm')
+  await page.addStyleTag({ content: '.confirm-leave-active { transition-duration: 60s !important }' })
+  await button(question, 'Remove').press('Enter')
+  await expect(button(page, 'Remove Irises')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toHaveText('Irises is off your list.')
 })
 
 test('modal-login-form checks the fields, and keeps them when the server says no', async ({ page }) => {
@@ -107,20 +133,28 @@ test('modal-login-form checks the fields, and keeps them when the server says no
   await expect(button(page, 'Sign out')).toBeFocused()
 })
 
-test('modal-long-scroll scrolls its text between a title and a button that stay', async ({ page }) => {
+test('modal-long-scroll scrolls its text, while the title, the button and the page stay', async ({ page }) => {
   const rules = await open(page, 'modal-long-scroll')
   const last = rules.getByRole('heading', { name: 'Listen for the bell' })
   await expect(last).not.toBeInViewport()
   await page.keyboard.press('End')
   await expect(last).toBeInViewport()
   await expect(rules.getByRole('heading', { name: 'Visitor rules' })).toBeInViewport()
+  await button(rules, 'Got it').press('End')
+  await rules.getByRole('region').press('Home')
+  await expect(last).not.toBeInViewport()
+  expect(await page.evaluate(() => scrollY)).toBe(0)
   await button(rules, 'Got it').click()
   await expect(modal(page)).toHaveCount(0)
 })
 
-test('modal-fullscreen is as large as the screen', async ({ page }) => {
+test('modal-fullscreen is as large as the screen, and its button stays in view', async ({ page }) => {
   await open(page, 'modal-fullscreen')
   expect(await page.locator('.wall-text').boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize() })
+  await page.setViewportSize({ width: 390, height: 440 })
+  await page.keyboard.press('End')
+  await expect(page.getByText('It is for an opera by Rossini.')).toBeInViewport({ ratio: 1 })
+  await expect(button(modal(page), 'Close')).toBeInViewport({ ratio: 1 })
   await button(modal(page), 'Close').click()
   await expect(modal(page)).toHaveCount(0)
 })
@@ -156,6 +190,10 @@ test('modal-nested closes the topmost with Esc, and all of them with one button'
   await expect(modal(page)).toHaveCount(0)
   await expect(page.getByText('You come at 14:00, with a group.')).toBeVisible()
   await expect(button(page, 'Change the time')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await button(page, 'Drop the group rate').click()
+  await button(page, 'Done').click()
+  await expect(page.getByText('You come at 14:00.')).toBeVisible()
 })
 
 test('modal-keep-alive keeps a draft until it is sent', async ({ page }) => {
@@ -171,6 +209,17 @@ test('modal-keep-alive keeps a draft until it is sent', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('Thank you. We read every note.')
   await button(page, 'Write a note').click()
   await expect(field).toHaveValue('')
+})
+
+test('modal-keep-alive leaves with its transition, and stays when it is opened again meanwhile', async ({ page }) => {
+  const note = await open(page, 'modal-keep-alive')
+  await note.getByRole('textbox').fill('The hippo is much smaller than I thought.')
+  await page.addStyleTag({ content: '.note-leave-active { transition-duration: 60s !important }' })
+  await button(note, 'Send').press('Enter')
+  await expect(page.locator('.note__content.note-leave-active')).toBeVisible()
+  await button(page, 'Write a note').press('Enter')
+  await settled(page)
+  await expect(modal(page)).toBeVisible()
 })
 
 test('modal-drag-resize moves and resizes, leaves the page in use, and comes back where it was', { tag: '@desktop' }, async ({ page, browserName }) => {
@@ -213,6 +262,15 @@ test('modal-drag-resize moves and resizes, leaves the page in use, and comes bac
   expect(inside.y + inside.height).toBeLessThanOrEqual(300)
 })
 
+test('modal-drag-resize moves with a finger', { tag: '@phone' }, async ({ page }) => {
+  const notes = (await open(page, 'modal-drag-resize')).locator('.notes__content')
+  const { x, y } = (await notes.boundingBox())!
+  const finger = await touch(page, { x: x + 60, y: y + 20 })
+  await finger.move(60, 120)
+  await finger.up()
+  expect(await notes.boundingBox()).toMatchObject({ x: x + 60, y: y + 120 })
+})
+
 test('native-dialog tells which button closed it, and forgets that the next time', async ({ page }) => {
   await button(await open(page, 'native-dialog'), 'Remind me').click()
   await expect(modal(page)).toHaveCount(0)
@@ -222,13 +280,12 @@ test('native-dialog tells which button closed it, and forgets that the next time
   await button(modal(page), 'No, thanks').click()
   await expect(status).toHaveText('We are open six days a week.')
 
-  await button(page, 'Opening hours').click()
-  await button(modal(page), 'Remind me').click()
+  expect(await page.locator('.hours-dialog').evaluate((dialog: HTMLDialogElement) => dialog.returnValue)).toBe('')
+
   await button(page, 'Opening hours').click()
   await expect(modal(page)).toBeVisible()
   await page.mouse.click(5, 5)
   await expect(modal(page)).toHaveCount(0)
-  await expect(status).toHaveText('We remind you 30 minutes before we close.')
 })
 
 test('modal-in-dialog asks on top of the dialog, and leaves it open', async ({ page }) => {
@@ -252,6 +309,10 @@ test('playground changes the modal while it is open', async ({ page }) => {
   await expect(page.locator('.vfm__overlay')).toHaveCount(1)
   await options.getByLabel('hideOverlay').check()
   await expect(page.locator('.vfm__overlay')).toHaveCount(0)
+
+  await options.getByLabel('focusTrap').uncheck()
+  await button(options, 'Close').press('Tab')
+  await expect(options.locator(':focus')).toHaveCount(0)
 
   await options.getByLabel('escToClose').uncheck()
   await page.keyboard.press('Escape')

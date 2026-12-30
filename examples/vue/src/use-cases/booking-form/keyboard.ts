@@ -1,3 +1,5 @@
+import { showField } from '../../lib/show-field'
+
 /**
  * Tells the styles how much the on-screen keyboard covers, as `--keyboard`: browsers lay it over the page rather than
  * make the page smaller.
@@ -16,7 +18,7 @@ export function followKeyboard(signal: AbortSignal) {
   function resize() {
     /** The browser scrolled to the field while there was still more room. */
     if (update())
-      document.activeElement?.scrollIntoView({ block: 'nearest' })
+      showField({ target: document.activeElement })
   }
 
   update()

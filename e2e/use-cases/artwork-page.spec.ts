@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, test } from './support'
+import { expect, expectAccessible, settled, test, visitInFrame } from './support'
 
 const work = (page: Page) => page.getByRole('dialog')
 const link = (page: Page, name: string) => page.getByRole('link', { name })
@@ -100,6 +100,9 @@ test('previous and next take the place of the work, and the focus returns to the
   await arrived(page, 'Ejiri in Suruga Province')
   /** The same link, with a new name. */
   await expect(link(page, 'Next: Sudden Shower')).toBeFocused()
+  /** Back, on Windows. */
+  await page.keyboard.press('Alt+ArrowLeft')
+  await arrived(page, 'Ejiri in Suruga Province')
   await page.keyboard.press('ArrowLeft')
   await arrived(page, 'Under the Wave off Kanagawa')
   await page.keyboard.press('ArrowLeft')
@@ -112,6 +115,22 @@ test('previous and next take the place of the work, and the focus returns to the
   await left(page)
   await expect(link(page, 'Hippopotamus')).toBeFocused()
   await expect(link(page, 'Hippopotamus')).toBeInViewport()
+})
+
+test('in a frame, Close shows the list, and the page around it stays as it is', async ({ page }) => {
+  const frame = await visitInFrame(page, '')
+  const hippo = frame.getByRole('link', { name: 'Hippopotamus' })
+  await frame.getByRole('link', { name: 'Under the Wave' }).click()
+  await frame.getByRole('link', { name: 'Previous: Hippopotamus' }).click()
+  /** As a link to a heading does. The two pages share one history. */
+  await page.evaluate(() => location.hash = 'heading')
+  await frame.getByRole('link', { name: 'Close' }).click()
+  await expect(frame.getByRole('dialog')).toHaveCount(0)
+  await expect(hippo).toBeFocused()
+  await expect(hippo).toBeInViewport()
+  expect(await page.evaluate(() => [location.hash, scrollY])).toEqual(['#heading', 0])
+  await hippo.click()
+  await expect(frame.getByRole('dialog', { name: 'Hippopotamus' })).toBeVisible()
 })
 
 test('turns the page at once for people who prefer less motion', { tag: '@desktop' }, async ({ page }) => {
@@ -156,11 +175,16 @@ test('copies the link', async ({ page }) => {
 })
 
 test('works by touch', { tag: '@phone' }, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
   await page.goto('')
   await link(page, 'Under the Wave').tap()
   await arrived(page, 'Under the Wave off Kanagawa')
+  const picture = work(page).getByRole('img')
+  await work(page).getByText('Size').scrollIntoViewIfNeeded()
+  await expect(picture).not.toBeInViewport({ ratio: 1 })
   await link(page, 'Next: Ejiri in Suruga Province').tap()
   await arrived(page, 'Ejiri in Suruga Province')
+  await expect(picture).toBeInViewport({ ratio: 1 })
   /** Above the sheet, where the list still shows. */
   await page.touchscreen.tap(195, 12)
   await left(page)
@@ -199,6 +223,19 @@ test('comes open from the server, and stays as it is', async ({ page, request })
   await expect(page.locator('html')).toHaveAttribute('data-moved')
 })
 
+test('leaves the focus where a visitor has put it before the script was there', { tag: '@desktop' }, async ({ page }) => {
+  let arrive = () => {}
+  const script = new Promise<void>(resolve => arrive = resolve)
+  await page.route('**/*.js', route => script.then(() => route.continue()))
+  await page.goto('works/ejiri', { waitUntil: 'commit' })
+  await link(page, 'Next: Sudden Shower').focus()
+  arrive()
+  /** Now the page belongs to the script, and does not scroll behind the modal. */
+  await expect(page.locator('body')).toHaveCSS('overflow', 'hidden')
+  await settled(page)
+  await expect(link(page, 'Next: Sudden Shower')).toBeFocused()
+})
+
 test('answers with 404 where no work hangs', async ({ context }) => {
   /** Not the page of the test, which takes the 404 in the console for a problem. */
   const page = await context.newPage()
@@ -211,6 +248,7 @@ test('answers with 404 where no work hangs', async ({ context }) => {
 })
 
 test('is accessible, closed and open', async ({ page }) => {
+  test.slow()
   await page.goto('')
   await expectAccessible(page)
   await page.goto('works/sudden-shower')

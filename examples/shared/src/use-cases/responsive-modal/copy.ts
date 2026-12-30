@@ -5,12 +5,15 @@ export async function copyText(text: string) {
     return true
   }
   catch {
+    /** What `execCommand` returns is false in Safari, even when it has copied. */
+    let copied = false
     const onCopy = (event: ClipboardEvent) => {
       event.clipboardData!.setData('text/plain', text)
       event.preventDefault()
+      copied = true
     }
     document.addEventListener('copy', onCopy)
-    const copied = document.execCommand('copy')
+    document.execCommand('copy')
     document.removeEventListener('copy', onCopy)
     return copied
   }

@@ -1,11 +1,16 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, expectAccessible, press, rest, test, touch, visit } from './support'
 
-const plan = (page: Page) => page.getByRole('group', { name: 'Floor plan' })
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'Works' })
-const handle = (page: Page) => sheet(page).getByRole('slider', { name: 'Height' })
-const heading = (page: Page) => sheet(page).getByRole('heading', { level: 2 })
-const row = (page: Page, title: RegExp) => sheet(page).getByRole('button', { name: title })
+/** The page, or a frame in it. */
+type App = Pick<Page, 'getByRole'>
+const plan = (app: App) => app.getByRole('group', { name: 'Floor plan' })
+const sheet = (app: App) => app.getByRole('dialog', { name: 'Works' })
+const handle = (app: App) => sheet(app).getByRole('slider', { name: 'Height' })
+const heading = (app: App) => sheet(app).getByRole('heading', { level: 2 })
+const row = (app: App, title: RegExp) => sheet(app).getByRole('button', { name: title })
+/** Goes one step back, and closes the sheet when there is none. */
+const back = (app: App, name: string) => sheet(app).getByRole('button', { name })
+const opener = (app: App) => app.getByRole('button', { name: 'Show the works' })
 /** Of a room, which has its works on top of it: where its name is. */
 const nameOf = { position: { x: 20, y: 14 } }
 
@@ -14,6 +19,34 @@ const expectStop = (page: Page, name: string) => expect(handle(page)).toHaveAttr
 
 /** Until the sheet, which a script moves, is where it goes. */
 const arrived = (page: Page) => rest(handle(page))
+
+/** From here on, the time of the page moves by hand: a busy machine would skip what happens in between, and a finger cannot aim at what moves. */
+async function stopClock(page: Page) {
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 60_000)
+}
+
+/** Pulls the sheet up by its list in one gesture that ends in a flick, and stops the time while the list glides on. */
+async function flickList(page: Page) {
+  const work = row(page, /^Cypresses/)
+  await handle(page).press('ArrowUp')
+  await arrived(page)
+  await stopClock(page)
+  const finger = await touch(page, work)
+  await finger.move(0, -400, 3)
+  /** The page measures the speed with its own clock. */
+  for (let i = 0; i < 5; i++) {
+    await page.clock.runFor(16)
+    await finger.move(0, -12)
+  }
+  const released = await top(work)
+  await finger.up({ moving: true })
+  await expectStop(page, 'Full height')
+  await expect.poll(async () => {
+    await page.clock.runFor(16)
+    return top(work)
+  }, { intervals: [16] }).toBeLessThan(released - 100)
+}
 
 test.beforeEach(({ page }) => visit(page, 'snap-sheet'))
 
@@ -96,24 +129,27 @@ test('goes from moving the sheet to scrolling the list and back in one gesture',
 })
 
 test('scrolls on after a flick, and the touch that stops it chooses nothing', { tag: '@phone' }, async ({ page }) => {
-  await handle(page).press('End')
-  await arrived(page)
-  const work = row(page, /^The Chariot of Apollo/)
-  const flick = await touch(page, work)
-  await flick.move(0, -150, 2)
-  const released = await top(work)
-  await flick.up({ moving: true })
-  await expect.poll(() => top(work)).toBeLessThan(released - 100)
-
-  await (await touch(page, row(page, /^The Harvesters/))).up()
+  await flickList(page)
+  const work = row(page, /^The Dance Class/)
   const stopped = await top(work)
-  await page.waitForTimeout(100)
-  expect(await top(work)).toBe(stopped)
+  await (await touch(page, work)).up()
+  await page.clock.runFor(100)
   await expect(heading(page)).toHaveText('On view')
+  expect(await top(work)).toBeCloseTo(stopped, 0)
 
-  await (await touch(page, row(page, /^The Harvesters/))).up()
-  await expect(heading(page)).toHaveText('The Harvesters')
+  await (await touch(page, work)).up()
+  await expect(heading(page)).toHaveText('The Dance Class')
   await expectStop(page, 'Half height')
+})
+
+test('fits the screen again when the phone is turned, also while the list scrolls on', { tag: '@phone' }, async ({ page }) => {
+  await flickList(page)
+  const { width, height } = page.viewportSize()!
+  await page.setViewportSize({ width: height, height: width })
+  await expect.poll(async () => {
+    await page.clock.runFor(1000)
+    return top(handle(page))
+  }).toBeCloseTo(width * 0.1, 0)
 })
 
 test('closes when it is pulled down from the lowest stop, and comes back with a button', { tag: '@phone' }, async ({ page }) => {
@@ -121,14 +157,14 @@ test('closes when it is pulled down from the lowest stop, and comes back with a 
   await finger.move(0, 60)
   await finger.up()
   await expect(sheet(page)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Show the works' })).toBeFocused()
+  await expect(opener(page)).toBeFocused()
 
-  await page.getByRole('button', { name: 'Show the works' }).tap()
+  await opener(page).tap()
   await expectStop(page, 'Half height')
   await expect(heading(page)).toBeFocused()
 })
 
-test('is set with the handle: by its keys, and by a click for the next stop', async ({ page }) => {
+test('is set with the handle, by its keys and by a click, and comes up for the Tab key', async ({ page }) => {
   await handle(page).press('Home')
   await expectStop(page, 'Title only')
   await arrived(page)
@@ -149,6 +185,10 @@ test('is set with the handle: by its keys, and by a click for the next stop', as
   await expectStop(page, 'Title only')
   await arrived(page)
   expect(await top(handle(page))).toBeCloseTo(lowest, 0)
+
+  await back(page, 'Close').focus()
+  await page.keyboard.press('Tab')
+  await expectStop(page, 'Half height')
 })
 
 test('shows the works of a room, and the way to one of them', async ({ page }) => {
@@ -174,7 +214,7 @@ test('shows the works of a room, and the way to one of them', async ({ page }) =
   await expect(room).toHaveAttribute('aria-pressed', 'false')
   await page.keyboard.press('Escape')
   await expect(sheet(page)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Show the works' })).toBeFocused()
+  await expect(opener(page)).toBeFocused()
 
   await room.click(nameOf)
   const spot = plan(page).getByRole('button', { name: /^The Harvesters, / })
@@ -189,9 +229,7 @@ test('shows the works of a room, and the way to one of them', async ({ page }) =
 test('turns around in the middle of a motion, without a jump', async ({ page }) => {
   await handle(page).press('Home')
   await arrived(page)
-  /** From here on, the time of the page moves by hand, or a busy machine would skip what happens in between. */
-  await page.clock.install()
-  await page.clock.pauseAt(Date.now() + 60_000)
+  await stopClock(page)
   const tops = [await top(handle(page))]
   async function run(frames: number) {
     for (let i = 0; i < frames; i++) {
@@ -227,6 +265,31 @@ test('covers the plan at its highest stop, and a tap beside it brings the plan b
   await expectStop(page, 'Half height')
   await expect(page.locator('main')).not.toHaveAttribute('inert')
   await expect(sheet(page)).not.toHaveAttribute('aria-modal')
+  await expect(sheet(page).locator('.sheet__panel')).toHaveCSS('outline-style', 'none')
+})
+
+test('moves the focus with what it shows, not with a drag, at its highest stop, too', { tag: '@phone' }, async ({ page }) => {
+  async function raise() {
+    await arrived(page)
+    const finger = await touch(page, heading(page))
+    await finger.move(0, 60 - finger.at.y, 3)
+    await finger.up()
+    await expectStop(page, 'Full height')
+    await arrived(page)
+  }
+  await raise()
+  await expect(page.locator('main')).toHaveAttribute('inert')
+  await expect(page.locator(':focus')).toHaveCount(0)
+
+  await row(page, /^Cypresses/).tap()
+  await expect(heading(page)).toHaveText('Cypresses')
+  await expect(heading(page)).toBeFocused()
+
+  await raise()
+  await back(page, 'Back to the works').tap()
+  await expect(row(page, /^Cypresses/)).toBeFocused()
+  await back(page, 'Close').tap()
+  await expect(opener(page)).toBeFocused()
 })
 
 test('leaves the plan in use beside it, and follows a mouse and its wheel', { tag: '@desktop' }, async ({ page }) => {
@@ -249,6 +312,24 @@ test('leaves the plan in use beside it, and follows a mouse and its wheel', { ta
   await plan(page).getByRole('button', { name: 'West Wing 3, 1 work' }).click(nameOf)
   await expect(heading(page)).toHaveText('West Wing 3')
   await expectStop(page, 'Half height')
+})
+
+test('scrolls only its own list, not the page around a frame', async ({ page }) => {
+  await page.setContent(`<iframe src="${page.url()}&framed" title="Example" style="width: 100%; height: 720px; margin-block: 100px 2000px; border: 0"></iframe>`)
+  const app = page.frameLocator('iframe')
+  await expect(sheet(app)).toBeVisible()
+  await page.evaluate(() => scrollTo(0, 60))
+
+  /** Only the event: Playwright itself scrolls to what it presses. */
+  await row(app, /^Cypresses/).dispatchEvent('click')
+  await expect(heading(app)).toBeFocused()
+  await back(app, 'Back to the works').dispatchEvent('click')
+  await expect(row(app, /^Cypresses/)).toBeFocused()
+  await back(app, 'Close').dispatchEvent('click')
+  await expect(opener(app)).toBeFocused()
+  await opener(app).dispatchEvent('click')
+  await expect(heading(app)).toBeFocused()
+  expect(await page.evaluate(() => scrollY)).toBe(60)
 })
 
 test('is accessible at every stop, closed, and with a room and a work', async ({ page }) => {

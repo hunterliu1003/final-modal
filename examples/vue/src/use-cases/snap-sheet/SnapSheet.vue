@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SheetPosition, SheetStop } from './sheet'
 import { VueFinalModal } from '@final-modal/vue'
-import { onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { createSheet } from './sheet'
 import './snap-sheet.css'
 
@@ -23,26 +23,30 @@ const header = useTemplateRef('header')
 const list = useTemplateRef('list')
 /** The sheet takes over from the page while it is all the way up, unless there is room beside it. */
 const covers = ref(false)
+/** Keeps the Tab key inside. A drag to the top moves no focus, and the page decides where it goes after closing. */
+const trap = { initialFocus: false, returnFocusOnDeactivate: false } as const
 
 let sheet: ReturnType<typeof createSheet> | undefined
 
+function show(done = () => {}) {
+  sheet ??= createSheet({
+    panel: header.value!.parentElement!,
+    header: header.value!,
+    list: list.value!,
+    stops,
+    move(position) {
+      covers.value = position.cover >= 1
+      emit('move', position)
+    },
+    settle: next => stop.value = next,
+    close: () => open.value = false,
+  })
+  sheet.open(stop.value, done)
+}
+
 const transition = {
   css: false,
-  onEnter(panel: Element, done: () => void) {
-    sheet ??= createSheet({
-      panel: panel as HTMLElement,
-      header: header.value!,
-      list: list.value!,
-      stops,
-      move(position) {
-        covers.value = position.cover >= 1
-        emit('move', position)
-      },
-      settle: next => stop.value = next,
-      close: () => open.value = false,
-    })
-    sheet.open(stop.value, done)
-  },
+  onEnter: (_: Element, done: () => void) => show(done),
   onLeave: (_: Element, done: () => void) => sheet!.close(done),
   onAfterLeave: destroy,
 }
@@ -53,13 +57,15 @@ function destroy() {
 }
 
 watch(stop, next => sheet?.moveTo(next))
+/** One that a server has rendered open does not enter. */
+onMounted(() => header.value && !sheet && show())
 onBeforeUnmount(destroy)
 
 const steps: Record<string, number> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, Home: -Infinity, End: Infinity }
 
 function onKeydown(event: KeyboardEvent) {
   const step = steps[event.key]
-  if (!step)
+  if (!step || event.altKey || event.ctrlKey || event.metaKey)
     return
   event.preventDefault()
   stop.value = Math.min(Math.max(stop.value + step, 0), stops.length - 1)
@@ -79,7 +85,7 @@ function onFocusin({ target }: FocusEvent) {
     :content-transition="transition"
     :background="covers ? 'non-interactive' : 'interactive'"
     :click-to-close="false"
-    :focus-trap="covers ? undefined : false"
+    :focus-trap="covers && trap"
     :lock-scroll="false"
     hide-overlay
     @click-outside="stop--"

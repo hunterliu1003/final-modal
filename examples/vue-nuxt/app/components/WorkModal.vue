@@ -21,26 +21,46 @@ onMounted(() => window.addEventListener('popstate', onPopstate))
 onUnmounted(() => window.removeEventListener('popstate', onPopstate))
 watch(currentRoute, () => transition.css = true, { flush: 'post' })
 
-/** Goes back when the modal was opened from the list, so that Forward opens it again. Otherwise the list takes the place of the work. */
+/** How long the history was when the work was opened. */
+let entries = 0
+watchPostEffect(() => entries = open.value ? history.length : 0)
+
+/**
+ * Goes back when the modal was opened from the list, so that Forward opens it again. Otherwise the list takes the place of the work,
+ * also when more has happened since: a frame shares its history with the page around it, and Back would undo what was done there.
+ */
 function showList() {
   const { back } = router.options.history.state
-  if (back && router.resolve(String(back)).path === '/')
+  if (back && router.resolve(String(back)).path === '/' && history.length === entries)
     router.back()
   else
     router.replace('/')
 }
 
-/** The list keeps its place, unless it does not show the work: after paging, or when the visit started with the modal. */
-function setReturnFocus() {
-  const link = document.querySelector<HTMLElement>(`#${shown.value.params.slug} a`)!
+/** Should Back have led elsewhere after all: while the route stays open, no other work could open the modal again. */
+function onClosed() {
+  if (open.value)
+    router.replace('/')
+}
+
+/** The page works before its script does: the focus of a visitor who is in it already stays where it is. */
+function initialFocus() {
+  return document.activeElement?.closest('.work-modal') ? undefined : '.work'
+}
+
+/** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
+function setReturnFocus(previous: HTMLElement | SVGElement) {
+  const link = document.getElementById(String(shown.value.params.slug))?.querySelector('a')
+  if (!link)
+    return previous
   const { top, bottom } = link.getBoundingClientRect()
   if (bottom < 0 || top > innerHeight)
-    link.scrollIntoView({ block: 'center' })
+    window.scrollBy(0, (top + bottom - innerHeight) / 2)
   return link
 }
 
 function follow(rel: 'prev' | 'next') {
-  document.querySelector<HTMLElement>(`a[rel=${rel}]`)?.click()
+  document.querySelector<HTMLElement>(`.work-modal a[rel=${rel}]`)?.click()
 }
 </script>
 
@@ -53,8 +73,9 @@ function follow(rel: 'prev' | 'next') {
     content-class="work-modal__content"
     :content-transition="transition"
     :overlay-transition="transition"
-    :focus-trap="{ initialFocus: '.work', preventScroll: true, setReturnFocus }"
+    :focus-trap="{ initialFocus, preventScroll: true, setReturnFocus }"
     aria-labelledby="work-title"
+    @closed="onClosed"
     @keydown.left.exact="follow('prev')"
     @keydown.right.exact="follow('next')"
   >

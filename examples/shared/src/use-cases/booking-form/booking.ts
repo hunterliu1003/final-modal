@@ -47,11 +47,17 @@ export function isStarted(booking: Booking, rates: Rate[]) {
   return JSON.stringify(booking) !== JSON.stringify(newBooking(rates))
 }
 
+/** None for a day that is over, as for one on which the museum is closed. */
+export function timesOn(day: string, days: VisitDay[]) {
+  return days.find(({ id }) => id === day)?.times ?? []
+}
+
 /** What is still missing, by field. */
-export function problems({ day, time, name, email }: Booking): Partial<Record<Field, string>> {
+export function problems({ day, time, name, email }: Booking, days: VisitDay[]): Partial<Record<Field, string>> {
+  const times = timesOn(day, days)
   return {
-    ...!day && { day: 'Pick a day.' },
-    ...!time && { time: 'Pick a time.' },
+    ...!times.length && { day: 'Pick a day.' },
+    ...!times.some(({ id, full }) => id === time && !full) && { time: 'Pick a time.' },
     ...!name.trim() && { name: 'Enter your name.' },
     ...!/^[^\s@]+@[^\s@.]+\.[^\s@]+$/.test(email.trim()) && { email: 'Enter an email address like ada@example.com.' },
   }
@@ -82,7 +88,7 @@ export function formatTotal(tickets: Tickets, rates: Rate[]) {
 
 export function formatPrice(price: number) {
   return price
-    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(price)
+    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR', trailingZeroDisplay: 'stripIfInteger' }).format(price)
     : 'Free'
 }
 

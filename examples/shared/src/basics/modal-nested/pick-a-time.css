@@ -57,8 +57,9 @@
   @media (width < 30rem) { & .button { flex: auto; } }
 }
 
-.time-enter-active { transition: opacity .18s, scale .25s var(--ease); }
-.time-leave-active { transition: opacity .14s, scale .14s; }
+.time-enter-active { transition: opacity .15s, scale .25s var(--ease); }
+/** A little longer than the way in: while one modal takes over from another, the page behind keeps its shade. */
+.time-leave-active { transition: opacity .18s, scale .18s; }
 .time-enter-from, .time-leave-to { opacity: 0; }
 .time__content.time-enter-from { scale: .94; }
 .time__content.time-leave-to { scale: .97; }

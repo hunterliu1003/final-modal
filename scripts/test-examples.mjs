@@ -21,5 +21,7 @@ for (const example of process.argv.slice(2)) {
 
   const run = (...args) => execFileSync('npm', args, { cwd: target, stdio: 'inherit' })
   run('install', '--no-audit', '--no-fund', ...packFor(source, path.join(work, `${example}-packages`)))
+  /** Nuxt builds without it. */
+  run('run', 'typecheck', '--if-present')
   run('run', 'build')
 }

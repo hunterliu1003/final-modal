@@ -14,6 +14,7 @@ const emit = defineEmits<{ run: [command: Command] }>()
 const id = useId()
 const input = useTemplateRef('input')
 const results = useTemplateRef('results')
+const content = useTemplateRef('content')
 const list = useTemplateRef('list')
 
 /** The commands whose children are shown, from the outermost to the innermost. */
@@ -24,11 +25,20 @@ const found = computed(() => search(path.value.at(-1)?.children ?? groups, query
 const commands = computed(() => found.value.flatMap(group => group.commands))
 
 const active = ref(0)
-watch(commands, () => active.value = 0)
+watch(commands, () => {
+  active.value = 0
+  list.value!.scrollTop = 0
+})
 
 function move(step: number) {
   active.value = (active.value + step + commands.value.length) % commands.value.length
   document.getElementById(`${id}-${active.value}`)?.scrollIntoView({ block: 'nearest' })
+}
+
+function onMousemove({ movementX, movementY }: MouseEvent, command: Command) {
+  /** In WebKit it also comes, without any movement, for what the list scrolls under the mouse. */
+  if (movementX || movementY)
+    active.value = commands.value.indexOf(command)
 }
 
 function choose(command: Command) {
@@ -39,7 +49,6 @@ function choose(command: Command) {
   path.value.push(command)
   direction.value = 'forward'
   query.value = ''
-  input.value!.focus()
 }
 
 function back() {
@@ -50,13 +59,16 @@ function back() {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  /** While an input method composes, its keys are not for the list. */
-  if (event.isComposing)
+  /** The keys of an input method: in Safari, the one that ends the word comes after the composition, and only its code tells. */
+  if (event.isComposing || event.keyCode === 229)
     return
   if (event.key === 'ArrowDown' && commands.value.length)
     move(1)
   else if (event.key === 'ArrowUp' && commands.value.length)
     move(-1)
+  /** A key held down for a little too long is not for what it has just opened. */
+  else if (event.repeat)
+    return
   else if (event.key === 'Enter' && commands.value.length)
     choose(commands.value[active.value]!)
   else if (path.value.length && (event.key === 'Escape' || (event.key === 'Backspace' && !query.value)))
@@ -71,7 +83,7 @@ function onKeydown(event: KeyboardEvent) {
 let stopAutoHeight: () => void
 onMounted(() => {
   input.value!.focus()
-  stopAutoHeight = autoHeight(results.value!, list.value!)
+  stopAutoHeight = autoHeight(results.value!, content.value!)
 })
 onBeforeUnmount(() => stopAutoHeight())
 </script>
@@ -100,10 +112,11 @@ onBeforeUnmount(() => stopAutoHeight())
     >
   </div>
 
-  <div :id="id" ref="results" class="palette__results" role="listbox" aria-label="Commands">
-    <div ref="list">
-      <div :key="path.length" class="palette__list" :data-direction="direction">
-        <div v-for="group in found" :key="group.label" role="group" :aria-label="group.label">
+  <!-- The mouse does not take the focus from the search field. -->
+  <div ref="results" class="palette__results" @mousedown.prevent>
+    <div ref="content">
+      <div :id="id" :key="path.length" ref="list" class="palette__list" role="listbox" aria-label="Commands" :data-direction="direction">
+        <div v-for="(group, index) in found" :key="index" role="group" :aria-label="group.label">
           <div class="palette__label" aria-hidden="true">
             {{ group.label }}
           </div>
@@ -114,7 +127,7 @@ onBeforeUnmount(() => stopAutoHeight())
             class="palette__command"
             role="option"
             :aria-selected="commands[active] === command"
-            @mousemove="active = commands.indexOf(command)"
+            @mousemove="onMousemove($event, command)"
             @click="choose(command)"
           >
             <img v-if="command.image" :src="command.image" alt="">
@@ -136,5 +149,5 @@ onBeforeUnmount(() => stopAutoHeight())
     <span><kbd class="kbd">↵</kbd> to run</span>
     <span><kbd class="kbd">esc</kbd> {{ path.length ? 'to go back' : 'to close' }}</span>
   </div>
-  <span class="visually-hidden" role="status">{{ commands.length }} results</span>
+  <span class="visually-hidden" role="status">{{ commands.length === 1 ? '1 result' : `${commands.length} results` }}</span>
 </template>
