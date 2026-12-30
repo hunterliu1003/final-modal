@@ -14,6 +14,7 @@ const targets = {
   'vue-nuxt': {
     'public': 'public',
     'src/art.ts': 'app/art.ts',
+    'src/fonts.css': 'app/fonts.css',
     'src/icons.css': 'app/icons.css',
     'src/theme.css': 'app/theme.css',
     'src/use-cases/artwork-page': 'app/artwork-page',
