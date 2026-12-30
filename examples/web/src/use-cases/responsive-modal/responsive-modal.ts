@@ -17,5 +17,8 @@ export function makeResponsiveModal(modal: FinalModalElement) {
   modal.focusTrap = { initialFocus: () => body.focus({ preventScroll: true }) }
 
   /** The text stays in the page, and would be where somebody has scrolled it the last time. */
-  modal.addEventListener('beforeopen', () => requestAnimationFrame(() => body.scrollTop = 0))
+  modal.addEventListener('beforeopen', () => {
+    if (modal.status === 'closed')
+      requestAnimationFrame(() => body.scrollTop = 0)
+  })
 }
