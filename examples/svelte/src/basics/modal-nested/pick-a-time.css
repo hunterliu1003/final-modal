@@ -1,0 +1,65 @@
+.time {
+  display: flex;
+  padding: 1rem;
+}
+
+.time__overlay { background: var(--scrim); }
+
+.time__content {
+  width: 30rem;
+  max-height: 100%;
+  margin: auto;
+  padding: 1.5rem;
+  overflow: auto;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+
+  & h2 { font-size: 1.25rem; }
+  & p { margin-top: .5rem; color: var(--muted); }
+}
+
+.time__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.25rem, 1fr));
+  gap: .5rem;
+  margin-block: 1.25rem 1.5rem;
+
+  & label {
+    position: relative;
+    display: grid;
+    place-content: center;
+    min-height: 2.75rem;
+    border-radius: 999px;
+    background: var(--hover);
+    cursor: pointer;
+
+    /** Also where the system picks the colors: otherwise no time would look chosen. */
+    &:has(:checked) { background: var(--ink); color: var(--page); forced-color-adjust: none; }
+    &:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  }
+
+  & input {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: inherit;
+  }
+}
+
+.time__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem;
+
+  @media (width < 30rem) { & .button { flex: auto; } }
+}
+
+.time-enter-active { transition: opacity .15s, scale .25s var(--ease); }
+/** A little longer than the way in: while one modal takes over from another, the page behind keeps its shade. */
+.time-leave-active { transition: opacity .18s, scale .18s; }
+.time-enter-from, .time-leave-to { opacity: 0; }
+.time__content.time-enter-from { scale: .94; }
+.time__content.time-leave-to { scale: .97; }

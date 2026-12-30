@@ -1,0 +1,70 @@
+.panel {
+  display: flex;
+  justify-content: flex-end;
+  padding: .75rem;
+}
+
+/** It fades with the finger that swipes the panel away. */
+.panel__overlay { background: var(--scrim); opacity: calc(1 - var(--vfm-swipe-progress, 0)); }
+
+/** Each further panel dims what is below it by a little more. */
+.panel ~ .panel > .panel__overlay { background: color-mix(in srgb, var(--scrim) 25%, transparent); }
+
+/** It steps back below other panels. */
+.panel__content {
+  display: flex;
+  flex-direction: column;
+  width: min(27rem, 100%);
+  overflow: auto;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transform-origin: left;
+  translate: calc(var(--above) * -1.625rem);
+  scale: calc(1 - var(--above) * .05);
+  transition: translate .35s var(--ease), scale .35s var(--ease);
+}
+
+.panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .875rem .875rem .5rem 1.75rem;
+
+  & h2 { font-size: 1.25rem; }
+}
+
+.panel__body {
+  flex: 1 0 8rem;
+  padding: .5rem 1.75rem 1.5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  scroll-padding-block: 1rem;
+  container-type: inline-size;
+  mask: linear-gradient(transparent, #000 .5rem);
+}
+
+.panel__footer {
+  display: grid;
+  gap: .75rem;
+  padding: 1.125rem 1.75rem 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+/** In parts of the screen, so that larger text gets the space. */
+@media (max-width: 30rem) {
+  .panel { padding: 2vw 2vw 2vw 7vw; }
+  .panel__content { translate: calc(var(--above) * -2.5vw); }
+  .panel__header { padding: .875rem 3.5vw .5rem 5vw; }
+  .panel__body { padding-inline: 5vw; }
+  .panel__footer { padding: .875rem 5vw 1.25rem; }
+}
+
+/** Closed all at once, the topmost leaves first. */
+.panel-leave-active { transition-timing-function: var(--ease-leave); transition-delay: calc(var(--above) * 45ms); }
+.panel__content:is(.panel-enter-from, .panel-leave-to) { translate: calc(100% + 1rem); }
+
+.panel-overlay-enter-active, .panel-overlay-leave-active { transition: opacity .3s; }
+.panel-overlay-enter-from, .panel-overlay-leave-to { opacity: 0; }

@@ -1,0 +1,33 @@
+<main class="stage">
+  <h1>Come and see us</h1>
+  <p role="status">We are open six days a week.</p>
+  <button type="button" class="button" command="--open" commandfor="hours">Opening hours</button>
+</main>
+
+<final-dialog id="hours">
+  <dialog class="hours-dialog" closedby="any" aria-labelledby="hours-title">
+    <!-- It takes the focus, or the browser would scroll to the first button. -->
+    <h2 id="hours-title" tabindex="-1" autofocus>Opening hours</h2>
+    <dl>
+      <div>
+        <dt>Tuesday to Sunday</dt>
+        <dd>10:00 to 18:00</dd>
+      </div>
+      <div>
+        <dt>Friday</dt>
+        <dd>until 21:00</dd>
+      </div>
+      <div>
+        <dt>Monday</dt>
+        <dd>closed</dd>
+      </div>
+    </dl>
+    <form method="dialog">
+      <p>Shall we remind you before we close?</p>
+      <div class="hours-dialog__buttons">
+        <button class="button" value="no">No, thanks</button>
+        <button class="button button--primary" value="yes">Remind me</button>
+      </div>
+    </form>
+  </dialog>
+</final-dialog>

@@ -1,0 +1,34 @@
+.note {
+  display: flex;
+  padding: 1rem;
+}
+
+.note__overlay { background: var(--scrim); }
+
+.note__content {
+  width: 26rem;
+  max-height: 100%;
+  margin: auto;
+  padding: 1.5rem;
+  overflow: auto;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+
+  & form { display: grid; gap: 1rem; }
+  & h2 { font-size: 1.25rem; }
+  & textarea { min-height: 7rem; resize: none; }
+}
+
+.note__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: .5rem;
+}
+
+.note-enter-active { transition: opacity .18s, scale .25s var(--ease); }
+.note-leave-active { transition: opacity .14s, scale .14s; }
+.note-enter-from, .note-leave-to { opacity: 0; }
+.note__content.note-enter-from { scale: .94; }
+.note__content.note-leave-to { scale: .97; }

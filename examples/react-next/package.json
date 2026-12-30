@@ -1,0 +1,26 @@
+{
+  "name": "final-modal-react-next",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build",
+    "build:static": "next build && for page in dist/works/*.html; do mv $page ${page%.html}/index.html; done",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@final-modal/react": "^1.0.0-beta.1",
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource-variable/newsreader": "^6.0.2",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

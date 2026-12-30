@@ -3,7 +3,14 @@ import process from 'node:process'
 import { defineConfig, devices } from '@playwright/test'
 
 /** The same tests run against the example app of every platform. The artwork page has an address, so it is in an app of its own, with a router. */
-const routed = { vue: 'vue-nuxt' }
+const routed = {
+  vue: 'vue-nuxt',
+  react: 'react-next',
+  svelte: 'svelte-kit',
+  solid: 'solid-ssr',
+  angular: 'angular-ssr',
+  web: 'web-astro',
+}
 const ROUTED = 'artwork-page.spec.ts'
 const platforms = (process.env.PLATFORM?.split(',') ?? Object.keys(routed)) as (keyof typeof routed)[]
 /** The address of a single app that is served elsewhere, without a slash at its end. */
@@ -27,7 +34,9 @@ export default defineConfig({
   testDir: '.',
   outputDir: `../test-results/use-cases-${port}`,
   fullyParallel: true,
-  timeout: 20_000,
+  /** Without a graphics card, WebKit can take two seconds for a frame of a page full of pictures. */
+  timeout: 40_000,
+  expect: { timeout: 15_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'line',

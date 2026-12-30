@@ -42,6 +42,7 @@ export interface Dialog extends ModalParent {
   onCancel: (event: Event) => void
   /** For the native `close` event. `tell` calls the listeners of the user, unless the dialog only closed because the part of the page it is in was hidden or moved. */
   onClose: (tell: () => void) => void
+  join: () => void
   /** Also after it was moved in the page. */
   mount: () => void
   /** Like the one of a modal. */
@@ -149,7 +150,8 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       dialogsChanged(dialogs => moveToLast(dialogs, el))
     if (options().lockScroll)
       scroll.hold(true)
-    if (isModal())
+    /** The DOM of a unit test has no top layer to fall out of: there it would be shown again with every change of the page. */
+    if (el.matches(':modal'))
       moves ??= watchMoves(el, moved)
     return goesUp
   }
@@ -228,10 +230,15 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       /** The one of a file input inside the dialog bubbles up to it. */
       if (event.defaultPrevented || event.target !== element)
         return
-      if (!isStray())
-        lifecycle.setOpen(false)
-      if (lifecycle.get().open)
-        event.preventDefault()
+      try {
+        if (!isStray())
+          lifecycle.setOpen(false)
+      }
+      /** A listener that throws stops it as well. */
+      finally {
+        if (lifecycle.get().open)
+          event.preventDefault()
+      }
     },
     /** Also fired for a close no cancel asked about first, such as a form with `method="dialog"`. A dialog shown again before this event fired stays open. */
     onClose(tell) {
@@ -243,6 +250,7 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       if (showing && !element?.open)
         lifecycle.reportClosed()
     },
+    join: lifecycle.join,
     mount() {
       lifecycle.mount()
       lifecycle.whenMounted(() => {

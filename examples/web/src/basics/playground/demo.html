@@ -1,0 +1,118 @@
+<main class="stage playground">
+  <div class="playground__text">
+    <h1>Try the options</h1>
+    <p>They are in the modal itself, so you see at once what each of them does.</p>
+    <button type="button" class="button" command="--toggle" commandfor="options">Open the modal</button>
+  </div>
+  <img src="art/wheat-field-with-cypresses-1400.webp" alt="">
+  <img src="art/great-wave-1400.webp" alt="">
+  <img src="art/harvesters-1400.webp" alt="">
+</main>
+
+<final-modal
+  id="options"
+  class="options"
+  overlay-transition="vfm-fade"
+  content-transition="vfm-fade"
+  aria-labelledby="options-title"
+>
+  <!-- Enter in a check box sends a form, and this method keeps it here. -->
+  <form method="dialog" class="options__content">
+    <h2 id="options-title">Options</h2>
+    <div class="options__list">
+      <label>
+        clickToClose
+        <input type="checkbox" name="no-click-to-close" class="checkbox icon--check" checked>
+      </label>
+      <label>
+        escToClose
+        <input type="checkbox" name="no-esc-to-close" class="checkbox icon--check" checked>
+      </label>
+      <label>
+        lockScroll
+        <input type="checkbox" name="no-lock-scroll" class="checkbox icon--check" checked>
+      </label>
+      <label>
+        focusTrap
+        <input type="checkbox" name="no-focus-trap" class="checkbox icon--check" checked>
+      </label>
+      <label>
+        hideOverlay
+        <input type="checkbox" name="hide-overlay" class="checkbox icon--check">
+      </label>
+      <label>
+        showSwipeBanner
+        <input type="checkbox" name="show-swipe-banner" class="checkbox icon--check">
+      </label>
+      <label>
+        background
+        <select name="background">
+          <option>non-interactive</option>
+          <option>interactive</option>
+        </select>
+      </label>
+      <label>
+        overlayBehavior
+        <select name="overlay-behavior">
+          <option>auto</option>
+          <option>persist</option>
+        </select>
+      </label>
+      <label>
+        overlayTransition
+        <select name="overlay-transition">
+          <option>vfm-fade</option>
+          <option>vfm-slide-up</option>
+          <option>vfm-slide-right</option>
+          <option>vfm-slide-down</option>
+          <option>vfm-slide-left</option>
+        </select>
+      </label>
+      <label>
+        contentTransition
+        <select name="content-transition">
+          <option>vfm-fade</option>
+          <option>vfm-slide-up</option>
+          <option>vfm-slide-right</option>
+          <option>vfm-slide-down</option>
+          <option>vfm-slide-left</option>
+        </select>
+      </label>
+      <label>
+        swipeToClose
+        <select name="swipe-to-close">
+          <option>none</option>
+          <option>up</option>
+          <option>right</option>
+          <option>down</option>
+          <option>left</option>
+        </select>
+      </label>
+      <label>
+        threshold
+        <select name="threshold">
+          <option>0</option>
+          <option>20</option>
+          <option>50</option>
+          <option>100</option>
+        </select>
+      </label>
+    </div>
+    <div class="options__buttons">
+      <button type="button" class="button">Reset</button>
+      <button type="button" class="button">Open another</button>
+      <button type="button" class="button button--primary" command="--close" commandfor="options">Close</button>
+    </div>
+    <div slot="swipe-banner" class="options__banner" hidden>Swipe from here</div>
+  </form>
+</final-modal>
+
+<template>
+  <div class="options__content options__content--small">
+    <h2 id="another-title">Another modal</h2>
+    <p>The one below keeps its overlay when overlayBehavior is persist.</p>
+    <div class="options__buttons">
+      <button type="button" class="button button--primary" command="--close" commandfor="another">Close</button>
+    </div>
+  </div>
+</template>

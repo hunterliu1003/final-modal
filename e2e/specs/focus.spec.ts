@@ -76,6 +76,16 @@ test.describe('focus while a modal is open', () => {
     }
   })
 
+  test('with autofocus, the content is no stop of the Tab key either', async ({ app, page }) => {
+    test.skip(!app.platform.inPlace, 'Only the content of a custom element tells it by an attribute.')
+    await app.goto({ content: { a: 'focus-on-mount' } })
+    await app.open('a')
+    for (const where of ['a-input', 'a-close', 'a-input']) {
+      await app.expectFocus(where)
+      await page.keyboard.press('Tab')
+    }
+  })
+
   test('the content gets the focus when initialFocus matches nothing', async ({ app }) => {
     await app.goto({ a: { focusTrap: { initialFocus: '#nope' } } })
     await app.open('a')
@@ -355,6 +365,26 @@ test.describe('focus after a modal has closed', () => {
     expect(await app.focused()).toBe('open-a')
   })
 
+  test('who gets the focus back is decided when the modal closes', async ({ app }) => {
+    await app.goto({ a: { focusTrap: { setReturnFocus: '#page-input' } } })
+    await app.openByClick('a')
+    await app.setProps('a', { focusTrap: { setReturnFocus: '#page-button' } })
+    await closeWithEsc(app, 'a')
+    expect(await app.focused()).toBe('page-button')
+  })
+
+  test('the functions in the options are those of the last render', async ({ app, page }) => {
+    const report = (text: string) => page.evaluate((text) => {
+      fixture.setProps('a', { focusTrap: { onDeactivate: () => document.title = text } })
+    }, text)
+    await app.goto()
+    await report('first')
+    await app.openByClick('a')
+    await report('last')
+    await closeWithEsc(app, 'a')
+    expect(await page.title()).toBe('last')
+  })
+
   test('a trap that started later than the modal does not take the focus from where the app puts it', async ({ app, page }) => {
     await app.goto({ a: { focusTrap: false, contentTransition: 'slow' } })
     await page.click('#open-a')
@@ -478,6 +508,7 @@ test.describe('focus of modals on top of each other', () => {
   })
 
   test('openers are right when the next modals open before the focus has moved in', async ({ app, page }) => {
+    test.skip(!!app.platform.rendersLater, 'The next clicks can come before there is a modal to click on.')
     await app.goto()
     const { x, y, width, height } = (await page.locator('#open-a').boundingBox())!
     /** Where `a` and `b` both have the button for the next one. */

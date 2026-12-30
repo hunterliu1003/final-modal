@@ -22,7 +22,7 @@
             ],
             "assets": [
               {
-                "glob": "style.css*",
+                "glob": "style.css",
                 "input": "node_modules/@final-modal/core/src",
                 "output": "."
               }
