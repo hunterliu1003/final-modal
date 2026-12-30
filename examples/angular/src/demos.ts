@@ -11,4 +11,5 @@ export const demos: Record<string, (() => Promise<{ Demo: Type<unknown> }>) | un
   'modal-long-scroll': () => import('./basics/modal-long-scroll/demo'),
   'modal-fullscreen': () => import('./basics/modal-fullscreen/demo'),
   'modal-bottom': () => import('./basics/modal-bottom/demo'),
+  'modal-nested': () => import('./basics/modal-nested/demo'),
 }
