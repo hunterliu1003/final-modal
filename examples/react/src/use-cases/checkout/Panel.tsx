@@ -25,7 +25,8 @@ export function Panel({ title, status, busy, onClose, footer, children, ...props
   const [above, setAbove] = useState(0)
   const staying = useModals().opened.filter(({ status }) => status !== 'closing')
   const index = staying.findIndex(({ modalId }) => modalId === id)
-  if (index >= 0 && staying.length - 1 - index !== above)
+  /** When all of them close, one with an `open` of its own leaves a moment after the others, and would first step forward. */
+  if (props.open !== false && index >= 0 && staying.length - 1 - index !== above)
     setAbove(staying.length - 1 - index)
 
   /** To close it while it was busy. Each has the status read again. */
