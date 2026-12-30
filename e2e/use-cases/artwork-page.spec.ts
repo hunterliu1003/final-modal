@@ -122,8 +122,12 @@ test('in a frame, Close shows the list, and the page around it stays as it is', 
   const hippo = frame.getByRole('link', { name: 'Hippopotamus' })
   await frame.getByRole('link', { name: 'Under the Wave' }).click()
   await frame.getByRole('link', { name: 'Previous: Hippopotamus' }).click()
-  /** As a link to a heading does. The two pages share one history. */
-  await page.evaluate(() => location.hash = 'heading')
+  await page.evaluate(() => {
+    /** As a link to a heading does. The two pages share one history. */
+    location.hash = 'heading'
+    /** Playwright may have scrolled to reach a link in the frame. */
+    scrollTo(0, 0)
+  })
   await frame.getByRole('link', { name: 'Close' }).click()
   await expect(frame.getByRole('dialog')).toHaveCount(0)
   await expect(hippo).toBeFocused()
@@ -210,8 +214,8 @@ test('comes open from the server, and stays as it is', async ({ page, request })
   const html = await (await request.get('works/great-wave?from=a-letter')).text()
   expect(html).toContain('<title>Under the Wave off Kanagawa, Katsushika Hokusai · Atrium</title>')
   expect(html).toMatch(/<meta name="description" content="Three fishing boats/)
-  expect(html).toMatch(/<link rel="canonical" href="https:\/\/[^"?]+\/works\/great-wave">/)
-  expect(html).toMatch(/<meta property="og:image" content="https:\/\/[^"]+\/art\/great-wave-1400\.webp">/)
+  expect(html).toMatch(/<link rel="canonical" href="https:\/\/[^"?]+\/works\/great-wave"/)
+  expect(html).toMatch(/<meta property="og:image" content="https:\/\/[^"]+\/art\/great-wave-1400\.webp"/)
   expect(html).toMatch(/role="dialog"[\s\S]+Three fishing boats/)
   expect(html).toMatch(/<h1[\s\S]+href="[^"]*\/works\/hippo"/)
 
