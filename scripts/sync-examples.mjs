@@ -12,6 +12,13 @@ const examples = path.resolve(import.meta.dirname, '../examples')
 const targets = {
   'vue': { public: 'public', src: 'src' },
   'react': { public: 'public', src: 'src' },
+  'react-next': {
+    'public': 'public',
+    'src/art.ts': 'src/art.ts',
+    'src/icons.css': 'src/icons.css',
+    'src/theme.css': 'src/theme.css',
+    'src/use-cases/artwork-page': 'src/artwork-page',
+  },
   'svelte': { public: 'public', src: 'src' },
   'solid': { public: 'public', src: 'src' },
   'angular': { public: 'public', src: 'src' },
