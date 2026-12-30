@@ -24,6 +24,14 @@ const targets = {
     'src/theme.css': 'app/theme.css',
     'src/use-cases/artwork-page': 'app/artwork-page',
   },
+  'web-astro': {
+    'public': 'public',
+    'src/art.ts': 'src/art.ts',
+    'src/fonts.css': 'src/fonts.css',
+    'src/icons.css': 'src/icons.css',
+    'src/theme.css': 'src/theme.css',
+    'src/use-cases/artwork-page': 'src/artwork-page',
+  },
 }
 
 /** Not for an example without a router: its works have addresses. */

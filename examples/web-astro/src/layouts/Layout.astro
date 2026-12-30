@@ -1,0 +1,33 @@
+---
+import '@fontsource-variable/newsreader/standard.css'
+import '../fonts.css'
+import '../theme.css'
+import '../icons.css'
+
+interface Props {
+  title: string
+  description?: string
+}
+
+const { title, description } = Astro.props
+/** Without the query, which campaigns add, and without the slash at the end, which some hosts add. */
+const canonical = new URL(Astro.url.pathname, Astro.site).href.replace(/\/$/, '')
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title} · Atrium</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={canonical} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="Atrium" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

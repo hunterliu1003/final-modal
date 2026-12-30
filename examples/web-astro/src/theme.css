@@ -1,0 +1,229 @@
+/** The colors, type and controls that the examples share. The components only use the custom properties. */
+:root {
+  color-scheme: light dark;
+
+  --page: light-dark(#f3f0e9, #12110f);
+  --surface: light-dark(#fffefb, #1c1a17);
+  --raised: light-dark(#fff, #272420);
+  --ink: light-dark(#1e1a15, #f3eee5);
+  --muted: light-dark(#665f55, #a9a194);
+  --line: light-dark(rgb(30 26 21 / .13), rgb(243 238 229 / .14));
+  --hover: light-dark(rgb(30 26 21 / .06), rgb(243 238 229 / .08));
+  --accent: light-dark(#a33a1b, #ff9a70);
+  --on-accent: light-dark(#fff, #1f0d05);
+  --positive: light-dark(#2b6a45, #83d6a4);
+  --danger: light-dark(#a3231f, #ff938a);
+  --scrim: light-dark(rgb(30 24 17 / .42), rgb(0 0 0 / .62));
+
+  --shadow: 0 0 0 1px var(--line), 0 2px 6px rgb(0 0 0 / .08), 0 24px 60px -12px rgb(0 0 0 / .35);
+  --ease: cubic-bezier(.2, .9, .25, 1);
+  /** For what leaves the screen: from the start, about as fast as the finger that sent it away. */
+  --ease-leave: cubic-bezier(.3, .2, .7, .8);
+
+  --sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --serif: 'Newsreader Variable', Georgia, serif;
+
+  -webkit-tap-highlight-color: var(--hover);
+}
+
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+*, ::before, ::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
+h1, h2, h3 { font-weight: 550; line-height: 1.2; text-wrap: balance; }
+ul, ol { list-style: none; }
+fieldset { min-width: 0; border: 0; }
+dialog { border: 0; }
+img { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { padding: 0; border: 0; background: none; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+a { color: inherit; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/** The high contrast mode of a system shows no backgrounds and no shadows. */
+@media (forced-colors: active) {
+  .button, .vfm__content, dialog { border: 1px solid; }
+}
+
+/** How a museum label prints the title of a work. */
+.work-title { font-family: var(--serif); font-style: italic; }
+
+.muted { color: var(--muted); }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  padding: .5rem 1.125rem;
+  border-radius: 999px;
+  background: var(--hover);
+  font-weight: 550;
+  text-align: center;
+  text-decoration: none;
+  transition: background .15s, scale .15s var(--ease), opacity .15s;
+
+  @media (hover: hover) { &:hover { background: var(--line); } }
+  &:active { scale: .97; }
+  &:disabled { opacity: .5; }
+}
+
+.button--primary {
+  background: var(--ink);
+  color: var(--page);
+
+  @media (hover: hover) { &:hover { background: color-mix(in srgb, var(--ink) 86%, var(--page)); } }
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  transition: background .15s;
+
+  @media (hover: hover) { &:hover { background: var(--hover); } }
+}
+
+.field {
+  display: grid;
+  gap: .375rem;
+
+  & > span { font-size: .875rem; font-weight: 550; }
+
+  & input, & select, & textarea {
+    width: 100%;
+    min-height: 2.875rem;
+    padding: .5rem .875rem;
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    background: var(--raised);
+    /** iOS zooms into a field with smaller text. */
+    font-size: 1rem;
+
+    /** In a form with `novalidate`, the browser has no say in what is wrong. */
+    &[aria-invalid='true'], form:not([novalidate]) &:user-invalid { border-color: var(--danger); }
+  }
+}
+
+/** Below a field: what it is for, or what is wrong with it. */
+.hint {
+  color: var(--muted);
+  font-size: .9375rem;
+
+  :has(> [aria-invalid='true']) + &, [aria-invalid='true'] > & { color: var(--danger); }
+}
+
+/** Together with an icon for its mark. */
+.checkbox {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  appearance: none;
+  border: 1.5px solid var(--muted);
+  border-radius: .5rem;
+  cursor: inherit;
+  transition: background .15s, border-color .15s;
+
+  &::before {
+    content: '';
+    width: 1rem;
+    height: 1rem;
+    background: var(--on-accent);
+    mask: var(--icon) center / contain no-repeat;
+    scale: 0;
+    transition: scale .25s var(--ease);
+  }
+
+  &:checked { border-color: var(--accent); background: var(--accent); }
+  &:checked::before { scale: 1; }
+
+  @media (forced-colors: active) {
+    appearance: auto;
+
+    &::before { content: none; }
+  }
+}
+
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 .375rem;
+  border: 1px solid var(--line);
+  border-radius: .375rem;
+  color: var(--muted);
+  font: 500 .75rem/1 var(--sans);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/** The calm middle of the page, where a small example has its button. */
+.stage {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .25rem;
+  min-height: 100dvh;
+  padding: 1.5rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+
+  & h1 { font-size: 1.375rem; }
+  & p { margin-bottom: 1rem; color: var(--muted); text-wrap: balance; }
+}
+
+/** The list of the examples. */
+.index {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: clamp(2rem, 8vh, 6rem) 1.25rem;
+
+  & h1 { margin-bottom: 2rem; font-size: 2rem; }
+  & li + li { border-top: 1px solid var(--line); }
+
+  & a {
+    display: grid;
+    gap: .125rem;
+    margin: 0 -1rem;
+    padding: 1rem;
+    border-radius: .75rem;
+    text-decoration: none;
+
+    @media (hover: hover) { &:hover { background: var(--hover); } }
+  }
+}
