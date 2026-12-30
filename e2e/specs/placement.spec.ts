@@ -236,6 +236,12 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await app.expectLog(['a:beforeOpen', 'back', 'a:opened'])
     await app.expectLocked()
     await app.expectFocus('content of a')
+
+    await page.evaluate(() => fixture.hide(true))
+    await app.expectLocked(false)
+    await page.evaluate(() => fixture.hide(false))
+    await app.expectFocus('content of a')
+    expect(await app.log()).toEqual(['a:beforeOpen', 'back', 'a:opened'])
   })
 
   test('a modal that its owner opens or closes meanwhile is open or closed once it is back', async ({ app, page }) => {

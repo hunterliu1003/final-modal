@@ -394,6 +394,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     transitions.resume?.()
     if (finish)
       afterRender(finish)
+    finish = undefined
   }
 
   function unmount() {
