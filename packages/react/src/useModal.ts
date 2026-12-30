@@ -1,5 +1,5 @@
 import type { ModalCloseResult, ModalOpenResult, ModalStatus, Store } from '@final-modal/core'
-import type { ComponentProps, JSXElementConstructor } from 'react'
+import type { ComponentProps, ComponentType } from 'react'
 import type { AppModals, Content } from './modals'
 import { createStore } from '@final-modal/core'
 import { useContext, useMemo, useRef, useState } from 'react'
@@ -7,7 +7,7 @@ import { FinalModal } from './FinalModal'
 import { useIsomorphicLayoutEffect, useSource, useStay } from './hooks'
 import { ModalsContext, pageModals } from './modals'
 
-export type ModalComponent = JSXElementConstructor<any>
+export type ModalComponent = ComponentType<any>
 
 type NoProps = Record<never, never>
 

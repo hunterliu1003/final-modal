@@ -38,7 +38,7 @@ A package can only be released after the ones it depends on:
 
 npm shows a new version after a scan of some minutes. A run that comes too early stops because npm does not have the dependency: start it again later.
 
-An app that updates its dependencies gets a new core on its own, but the packages for the frameworks ship a copy of its `style.css`, and `@final-modal/vue` and `vue-final-modal` a build for CDNs with everything in it. So release 3 and 4 after the core too.
+Release what depends on it as well. The packages for the frameworks ship a copy of the core's `style.css`, and `@final-modal/vue` and `vue-final-modal` a build for CDNs with everything in it. During the betas an app gets a new core in no other way: npm takes the version on `latest` when the range allows it, and that is the very first one until a stable version is out.
 
 ## A new package
 

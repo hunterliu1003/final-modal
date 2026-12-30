@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte'
   import { FinalModal } from '@final-modal/svelte'
   import { onMount, tick } from 'svelte'
+  import { on } from 'svelte/events'
   import { MediaQuery } from 'svelte/reactivity'
   import { autoHeight } from '../../lib/auto-height'
   import { showField } from '../../lib/show-field'
@@ -75,7 +76,7 @@
   {#snippet children({ close })}
     <form
       novalidate
-      onclickcapture={dropSecondPress}
+      {@attach form => on(form, 'click', dropSecondPress, { capture: true })}
       onsubmit={(event) => {
         event.preventDefault()
         ended ? close() : goOn(event.currentTarget)

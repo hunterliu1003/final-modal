@@ -20,6 +20,8 @@ export interface FinalModalProps extends ModalLifecycleProps, ViewOptions, Omit<
   contentTransition?: ModalTransition | undefined
   /** How the overlay enters and leaves. */
   overlayTransition?: ModalTransition | undefined
+  /** For the root. Only an object, also in Preact, where elements take a string as well. */
+  style?: CSSProperties | undefined
   /** For the box around the children. `className` goes to the root, which fills the screen. */
   contentClassName?: string | undefined
   /** For the box around the children. `style` goes to the root, which fills the screen. */
@@ -123,7 +125,8 @@ export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalP
       aria-modal={background === 'interactive' ? undefined : true}
       {...attributes}
       ref={setRoot}
-      className={classNames(view.root.class, className)}
+      /** Preact also takes `class`, and drops it beside a `className`. */
+      className={classNames(view.root.class, className, (attributes as { class?: string }).class)}
       style={{ ...style, ...view.root.style }}
     >
       {!hideOverlay && (

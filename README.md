@@ -80,6 +80,9 @@ FM_SITE=react pnpm dev:docs
 
 # Run the behavior tests of a framework
 PLATFORM=vue pnpm --filter e2e run test
+
+# Run them on the oldest version that its package supports, or on Preact (vue-3.3, react-18, preact-10, preact-11 or svelte-5.33)
+PLATFORM=vue-3.3 pnpm --filter e2e run test
 ```
 
 [RELEASING.md](./RELEASING.md) says how a version gets to npm.

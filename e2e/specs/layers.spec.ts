@@ -124,6 +124,13 @@ test.describe('the root and its layers', () => {
     await expect(app.overlay('a')).toHaveAttribute('aria-hidden', 'true')
   })
 
+  test('a class that is written the way the elements around it have theirs is added as well', async ({ app }) => {
+    test.skip(!app.platform.takesClass, 'There is only one way.')
+    await app.goto({ a: { attributes: { class: 'mine' } } })
+    await app.open('a')
+    await expect(app.root('a')).toContainClass('vfm center mine')
+  })
+
   test('the content keeps the size that `resize: both` gave it when its style changes, and when it closes', async ({ app }) => {
     test.skip(!!app.platform.inPlace, 'The page owns the content, and its style.')
     const contentStyle = { resize: 'both', overflow: 'hidden' }
