@@ -21,7 +21,8 @@ export function followStyle(style: () => string | null | undefined) {
     [createAttachmentKey()]: (node: HTMLElement) => {
       let before = node.getAttribute('style') ?? ''
       /** A Content Security Policy can forbid the styles in the HTML of a server, but not those that a script sets. */
-      node.style.cssText = before
+      if (before)
+        node.style.cssText = before
       $effect.pre(() => {
         const after = style() ?? ''
         replaceStyle(node, before, after)
