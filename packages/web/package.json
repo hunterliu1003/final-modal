@@ -1,7 +1,7 @@
 {
   "name": "@final-modal/web",
   "type": "module",
-  "version": "0.0.0",
+  "version": "1.0.0-beta.0",
   "private": false,
   "description": "Accessible, stackable and swipeable modals as custom elements, for any framework or none",
   "author": "Hunter Liu",
