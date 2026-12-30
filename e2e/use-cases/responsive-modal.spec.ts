@@ -153,6 +153,18 @@ test('saves to a list and to a new one, and remembers it', async ({ page }) => {
   await expect(modal(page).getByRole('checkbox', { name: 'Flowers 1 work' })).toBeChecked()
 })
 
+test('comes in without scrolling the page around a frame', { tag: '@phone' }, async ({ page }) => {
+  await page.setContent(`<iframe src="${page.url()}&framed" title="Example" style="width: 100%; height: 600px; margin-block: 100px 2000px; border: 0"></iframe>`)
+  const app = page.frameLocator('iframe')
+  await expect(button(app, 'Share')).toBeVisible()
+  await page.evaluate(() => scrollTo(0, 60))
+
+  /** Only the event: Playwright itself scrolls to what it presses. */
+  await button(app, 'Share').dispatchEvent('click')
+  await expect(app.locator('.responsive-modal__body')).toBeFocused()
+  expect(await page.evaluate(() => scrollY)).toBe(60)
+})
+
 test('is accessible, closed and with each content', async ({ page }) => {
   test.slow()
   await expectAccessible(page)

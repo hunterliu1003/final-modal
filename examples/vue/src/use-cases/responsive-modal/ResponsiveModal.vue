@@ -34,7 +34,7 @@ onMounted(() => {
     overlay-transition="responsive-modal-overlay"
     :content-transition="wide ? 'responsive-modal-dialog' : 'responsive-modal-sheet'"
     :swipe-to-close="wide ? 'none' : 'down'"
-    :focus-trap="{ initialFocus: () => body! }"
+    :focus-trap="{ initialFocus: () => body!.focus({ preventScroll: true }) }"
     :aria-labelledby="id"
     :aria-describedby="description && `${id}-description`"
   >
