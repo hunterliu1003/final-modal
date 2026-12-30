@@ -1,5 +1,5 @@
 import type { ModalStack, StackEntry } from './page'
-import { contains } from './dom'
+import { closest, contains } from './dom'
 
 /** Nothing gets above the top layer but what enters it later, so a modal that opens over one in there has to follow. */
 export function isAboveTopLayer(stack: ModalStack, entry: StackEntry): boolean {
@@ -7,7 +7,9 @@ export function isAboveTopLayer(stack: ModalStack, entry: StackEntry): boolean {
   if (!root)
     return false
   const below = stack.opened[stack.opened.indexOf(entry) - 1]?.element()
-  return !!below && below.matches(':popover-open, :modal') && !contains(below, root)
+  /** Such as a panel that stays open, with the button in it. */
+  const popover = entry.opener && closest(entry.opener.element, ':popover-open')
+  return [below?.matches(':popover-open, :modal') && below, popover].some(layer => !!layer && !contains(layer, root))
 }
 
 /** Whether an ancestor, such as one with a transform or a filter, keeps a fixed element from covering the page. */
