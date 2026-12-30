@@ -77,6 +77,7 @@ export interface Modal extends ModalParent {
   /** For a framework that runs the transitions itself. */
   report: Record<ModalLayer, LayerReport>
   setOverlayVisible: (visible: boolean) => void
+  join: () => void
   /**
    * Opens it if it starts open, was opened before, or was asked to open meanwhile. After `suspend()` it goes on where it
    * was, without any event. `rendered` when an open modal is on screen already, which must not enter again: rendered by a server.
@@ -592,6 +593,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     report,
     setOverlayVisible,
     stack,
+    join: lifecycle.join,
     mount(rendered = false) {
       if (rendered && !lifecycle.get().open)
         store.set({ appear: false })

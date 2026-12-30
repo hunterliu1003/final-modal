@@ -42,6 +42,7 @@ export interface Dialog extends ModalParent {
   onCancel: (event: Event) => void
   /** For the native `close` event. `tell` calls the listeners of the user, unless the dialog only closed because the part of the page it is in was hidden or moved. */
   onClose: (tell: () => void) => void
+  join: () => void
   /** Also after it was moved in the page. */
   mount: () => void
   /** Like the one of a modal. */
@@ -249,6 +250,7 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       if (showing && !element?.open)
         lifecycle.reportClosed()
     },
+    join: lifecycle.join,
     mount() {
       lifecycle.mount()
       lifecycle.whenMounted(() => {

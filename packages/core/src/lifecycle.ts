@@ -96,6 +96,8 @@ export interface Lifecycle {
   reportClosed: () => void
   /** Resolves once the modal has opened or closed. Called while the modal is heading there, it settles with that change. */
   toggle: ModalToggle
+  /** Known by its id from now on, for a framework that tells the component around it earlier than this one that they are in the page. */
+  join: () => void
   /** Opens it if it starts open, was opened before, or was asked to open meanwhile. After `suspend()` it goes on where it was, without any event. */
   mount: () => void
   /** Calls back once it is mounted, right away when it is. */
@@ -160,8 +162,8 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
   let lastId = config.id?.()
 
   function join() {
-    forget = modals?.add?.(instance) ?? noop
-    follow(handle())
+    if (forget === noop)
+      forget = modals?.add?.(instance) ?? noop
   }
 
   function part() {
@@ -363,8 +365,10 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
   function mountNow() {
     const before = phase
     present = true
-    if (before !== 'mounted')
+    if (before !== 'mounted') {
       join()
+      follow(handle())
+    }
     if (before === 'suspended') {
       /** What was asked to open meanwhile goes above what was open before. */
       const current = mounts
@@ -405,6 +409,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     mounts++
     present = false
     if (phase === 'unmounted') {
+      part()
       /** It may have been asked to open before it was mounted. */
       settle('destroyed')
       return
@@ -431,6 +436,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
         change(false)
     },
     toggle: instance.toggle,
+    join,
     mount() {
       const current = ++mounts
       if (parent)

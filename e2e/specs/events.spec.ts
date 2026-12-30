@@ -86,6 +86,15 @@ test.describe('events and results', () => {
     expect(await app.log()).toEqual([...once, ...once])
   })
 
+  test('by id: opened by the component that declares it, as soon as that has mounted', async ({ app }) => {
+    for (const path of ['/', '/ssr'] as const) {
+      await app.goto({ openFirst: 'a' }, path)
+      await app.expectEvent('a', 'opened')
+      await expect(app.content('a')).toBeVisible()
+      expect((await app.log()).filter(event => event === 'a:beforeOpen')).toHaveLength(1)
+    }
+  })
+
   test('opened from code: statuses, and known to the manager while open', async ({ app, page }) => {
     await app.goto()
     expect(await page.evaluate(async () => [await fixture.handle('h').open(), fixture.opened()])).toEqual(['opened', ['h']])

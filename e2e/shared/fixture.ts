@@ -57,6 +57,8 @@ export interface Config extends Partial<Record<Name, Props>> {
   content?: Partial<Record<Name, ContentKind>>
   /** Open from the first render, also on the server. */
   open?: Name[]
+  /** Opened by its id as soon as the component that declares it has mounted. */
+  openFirst?: Name
   /** The one is declared in the content of the other rather than beside it. */
   inside?: 'b-in-a' | 'e-in-d'
   /** `d` is declared in the content of `a`. */
@@ -306,6 +308,8 @@ export function createFixture(config: Config) {
     /** Call once the app runs in a browser. */
     connect(to: Platform) {
       platform = to
+      if (config.openFirst)
+        void to.open(config.openFirst)
       Object.assign(window, {
         fixture: {
           log,

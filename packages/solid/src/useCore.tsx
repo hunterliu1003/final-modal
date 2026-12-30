@@ -12,6 +12,7 @@ interface Core<State extends LifecycleState> {
   subscribe: (listener: () => void) => () => void
   toggle: ModalToggle
   sync: () => void
+  join: () => void
   mount: () => void
   suspend: () => void
   unmount: () => void
@@ -157,6 +158,8 @@ export function useCore<Props extends ModalLifecycleProps>(props: Props, names: 
         names.forEach((name, i) => {
           given[name] = values[i]!
         })
+        /** An `onSettled` of the app can open it by its id before the update below. */
+        core.join()
         inOwnUpdate(() => {
           if (gone)
             return
