@@ -40,6 +40,14 @@ npm shows a new version after a scan of some minutes. A run that comes too early
 
 Release what depends on it as well. The packages for the frameworks ship a copy of the core's `style.css`, and `@final-modal/vue` and `vue-final-modal` a build for CDNs with everything in it. During the betas an app gets a new core in no other way: npm takes the version on `latest` when the range allows it, and that is the very first one until a stable version is out.
 
+## The examples
+
+StackBlitz installs what the `package-lock.json` of an example says. Bring those of the released packages up to date on a branch, once npm shows the new versions:
+
+```sh
+node scripts/lock-examples.mjs vue vue-nuxt
+```
+
 ## A new package
 
 npm lets a workflow publish only a package that exists. The first version goes out by hand, from the folder of the package, and then npm has to trust the workflow:

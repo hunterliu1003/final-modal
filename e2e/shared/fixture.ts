@@ -59,8 +59,8 @@ export interface Config extends Partial<Record<Name, Props>> {
   open?: Name[]
   /** Opened by its id as soon as the component that declares it has mounted. */
   openFirst?: Name
-  /** The one is declared in the content of the other rather than beside it. */
-  inside?: 'b-in-a' | 'e-in-d'
+  /** The one is declared in the content of the other rather than beside it, or created by its component. An overlay is one of the CDK of Angular. */
+  inside?: 'b-in-a' | 'e-in-d' | 'h-in-k' | 'h-in-overlay'
   /** `d` is declared in the content of `a`. */
   dialogInside?: boolean
   /** The dialog that `a` opens over, where a modal stays in place and has to be declared in there. */
