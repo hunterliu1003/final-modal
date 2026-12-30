@@ -104,6 +104,22 @@ jobs:
           name: use-cases-${{ matrix.platform }}
           path: e2e/test-results
 
+  # Every site of the docs is made of the same pages and parts of its own
+  docs:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [hub, vue, react, svelte, solid, angular, web]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+
+      - name: Generate the site
+        run: pnpm --filter docs run generate
+        env:
+          FM_SITE: ${{ matrix.site }}
+
   # Every story opens in Chromium, without an error and with its modal
   storybook:
     runs-on: ubuntu-latest
