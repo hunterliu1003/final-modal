@@ -355,6 +355,14 @@ test.describe('focus after a modal has closed', () => {
     expect(await app.focused()).toBe('open-a')
   })
 
+  test('who gets the focus back is decided when the modal closes', async ({ app }) => {
+    await app.goto({ a: { focusTrap: { setReturnFocus: '#page-input' } } })
+    await app.openByClick('a')
+    await app.setProps('a', { focusTrap: { setReturnFocus: '#page-button' } })
+    await closeWithEsc(app, 'a')
+    expect(await app.focused()).toBe('page-button')
+  })
+
   test('a trap that started later than the modal does not take the focus from where the app puts it', async ({ app, page }) => {
     await app.goto({ a: { focusTrap: false, contentTransition: 'slow' } })
     await page.click('#open-a')
