@@ -22,7 +22,11 @@ Renders the modals that `useModal()` opens: put one at the root of the app. Of s
   function fail(entry: AppModalEntry, error: unknown) {
     queueMicrotask(() => {
       entry.handle.destroy()
-      report(error)
+      /** SvelteKit 3 gives what its `handleError()` has made of an error that it has reported: as an uncaught one, that would be a second report without a message. */
+      if (error instanceof Error)
+        report(error)
+      else
+        console.error(error)
     })
   }
 </script>
