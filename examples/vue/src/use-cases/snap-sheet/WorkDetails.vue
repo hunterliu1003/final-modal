@@ -8,8 +8,8 @@ const { work } = defineProps<{ work: Artwork }>()
 
 const { through } = rooms.find(({ name }) => name === work.room)!
 
-/** However far the list was scrolled. */
 const details = useTemplateRef('details')
+/** However far the list was scrolled. */
 onMounted(() => details.value!.parentElement!.scrollTop = 0)
 </script>
 
