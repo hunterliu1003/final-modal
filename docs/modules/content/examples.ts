@@ -4,8 +4,8 @@ import path from 'node:path'
 
 const EXAMPLES = path.resolve(import.meta.dirname, '../../../examples')
 const EXTENSIONS = ['', '.ts', '.tsx', '.js', '/index.ts']
-/** With custom elements there is a `demo.ts` as well, the script of the `demo.html`. */
-const ENTRIES = ['Demo.vue', 'Demo.tsx', 'Demo.svelte', 'demo.html', 'demo.ts']
+/** The file that an example starts with. */
+const ENTRIES: Record<Platform, string> = { vue: 'Demo.vue', react: 'Demo.tsx', svelte: 'Demo.svelte', solid: 'Demo.tsx', angular: 'demo.ts', web: 'demo.html' }
 
 /** Imports of what is in the app, and the files that an Angular component names. SvelteKit generates `$types`. */
 const IMPORT = /(?:from|import|import\(|templateUrl:|styleUrl:)\s*['"]((?:\.{1,2}|~|@|#lib)\/(?!\$types)[^'"?]+)(?:\?raw)?['"]/g
@@ -89,20 +89,25 @@ function read(app: string, file: string) {
   return { name: path.relative(app, file), language: path.extname(file).slice(1), code: readFileSync(file, 'utf8').trimEnd() }
 }
 
+function entryOf(platform: Platform, name: string) {
+  return ['basics', 'use-cases'].map(folder => path.join(EXAMPLES, platform, 'src', folder, name, ENTRIES[platform])).find(existsSync)
+}
+
+export function hasExample(platform: Platform, name: string) {
+  return name === 'artwork-page' ? platform in ROUTED : !!entryOf(platform, name)
+}
+
 export function exampleOf(platform: Platform, name: string) {
   const app = path.join(EXAMPLES, platform)
-  const folder = ['basics', 'use-cases'].find(folder => existsSync(path.join(app, 'src', folder, name)))
-  if (!folder)
-    throw new Error(`examples/${platform} has no example named ${name}`)
-  const root = path.join(app, 'src', folder, name)
-  const entry = ENTRIES.map(file => path.join(root, file)).find(existsSync)
+  const entry = entryOf(platform, name)
   if (!entry)
-    throw new Error(`examples/${platform}/src/${folder}/${name} has none of ${ENTRIES.join(', ')}`)
+    throw new Error(`examples/${platform} has no ${ENTRIES[platform]} of ${name}`)
+  const root = path.dirname(entry)
   /** The colors and the buttons of all examples, which the entry of the app loads. */
   const theme = path.join(app, 'src/theme.css')
   return {
     entry: path.relative(app, entry),
-    isUseCase: folder === 'use-cases',
+    isUseCase: path.basename(path.dirname(root)) === 'use-cases',
     files: [...filesFrom(entry), theme].map(file => ({
       ...read(app, file),
       short: file === theme ? 'theme.css' : path.relative(root, file),
