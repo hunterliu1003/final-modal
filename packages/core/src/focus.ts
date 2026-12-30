@@ -137,7 +137,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     /** From inside a closed shadow root the trap does not hear that the focus goes elsewhere. */
     if (tree instanceof ShadowRoot)
       document.addEventListener('focusin', regain)
-    const { initialFocus, setReturnFocus, ...others } = focusTrap() || {}
+    const { initialFocus, setReturnFocus: _, ...others } = focusTrap() || {}
     let asked = false
     left = null
     trap = createFocusTrap(root, {
@@ -150,6 +150,8 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       setReturnFocus(previous) {
         /** The focus was inside already when the content had focused itself, or the trap started later than the modal. */
         const target = returnTarget(entry) || (!contains(root, previous) && previous)
+        /** Read only now: the function that React gave when the trap started still sees the values of that render. */
+        const { setReturnFocus } = focusTrap() || {}
         if (setReturnFocus !== undefined)
           return typeof setReturnFocus === 'function' ? setReturnFocus(target || previous) : setReturnFocus
         /** Asked for the target of this one, long before it gets the focus. */
