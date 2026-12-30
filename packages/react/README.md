@@ -1,6 +1,6 @@
 # @final-modal/react
 
-Modals and dialogs for React 18 and 19: focus trap, scroll lock, stacking, transitions, swipe to close, and modals you open from code. You write the markup and the styles.
+Modals and dialogs for React 18 and 19, and for Preact through `preact/compat`: focus trap, scroll lock, stacking, transitions, swipe to close, and modals you open from code. You write the markup and the styles.
 
 [Documentation](https://react.final-modal.org) · [Use cases](https://react.final-modal.org/use-cases) · [Changelog](https://github.com/hunterliu1003/final-modal/blob/master/packages/react/CHANGELOG.md)
 
