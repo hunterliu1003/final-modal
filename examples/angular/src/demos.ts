@@ -19,4 +19,5 @@ export const demos: Record<string, () => Promise<{ Demo: Type<unknown> }>> = {
   'playground': () => import('./basics/playground/demo'),
   'image-viewer': () => import('./use-cases/image-viewer/demo'),
   'booking-form': () => import('./use-cases/booking-form/demo'),
+  'floating-windows': () => import('./use-cases/floating-windows/demo'),
 }
