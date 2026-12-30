@@ -2,6 +2,7 @@
 .picture {
   display: grid;
   place-items: center;
+  align-content: center;
   aspect-ratio: 8 / 7;
   container-type: inline-size;
 

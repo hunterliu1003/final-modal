@@ -258,6 +258,7 @@ test('covers the plan at its highest stop, and a tap beside it brings the plan b
   await expect(page.locator('main')).toHaveAttribute('inert')
   await expect(sheet(page)).toHaveAttribute('aria-modal', 'true')
   await arrived(page)
+  await expect(page.locator('h1')).not.toBeInViewport()
   await row(page, /^Hippopotamus/).focus()
   await page.keyboard.press('Tab')
   await expect(sheet(page).locator(':focus')).toHaveCount(1)
