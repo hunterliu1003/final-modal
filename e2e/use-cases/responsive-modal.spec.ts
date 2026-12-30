@@ -3,11 +3,12 @@ import { expect, expectAccessible, press, settled, test, touch, visit } from './
 
 const button = (app: Page | FrameLocator, name: string) => app.getByRole('button', { name, exact: true })
 const modal = (page: Page, name?: string) => page.getByRole('dialog', { name })
-const top = async (page: Page) => Math.round((await page.locator('.responsive-modal__content').boundingBox())!.y)
+const content = (page: Page) => modal(page).locator('.responsive-modal__content')
+const top = async (page: Page) => Math.round((await content(page).boundingBox())!.y)
 
 /** A sheet touches the bottom edge and both sides, a dialog has the same room at opposite sides. */
 async function form(page: Page) {
-  const box = (await page.locator('.responsive-modal__content').boundingBox())!
+  const box = (await content(page).boundingBox())!
   const viewport = page.viewportSize()!
   const above = Math.round(box.y)
   const below = Math.round(viewport.height - box.y - box.height)
@@ -161,7 +162,7 @@ test('comes in without scrolling the page around a frame', { tag: '@phone' }, as
 
   /** Only the event: Playwright itself scrolls to what it presses. */
   await button(app, 'Share').dispatchEvent('click')
-  await expect(app.locator('.responsive-modal__body')).toBeFocused()
+  await expect(app.getByRole('dialog').locator('.responsive-modal__body')).toBeFocused()
   expect(await page.evaluate(() => scrollY)).toBe(60)
 })
 
