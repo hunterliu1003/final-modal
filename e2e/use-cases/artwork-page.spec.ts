@@ -243,7 +243,13 @@ test('answers with 404 where no work hangs', async ({ context }) => {
   expect(response?.status()).toBe(404)
   await expect(page.getByRole('heading', { name: 'Nothing hangs here' })).toBeVisible()
   await expectAccessible(page)
+  const nothing = page.url()
   await link(page, 'Back to the collection').click()
+  await expect(page.getByRole('heading', { name: 'The collection' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Nothing hangs here' })).toBeVisible()
+  expect(page.url()).toBe(nothing)
+  await page.goForward()
   await expect(page.getByRole('heading', { name: 'The collection' })).toBeVisible()
 })
 
