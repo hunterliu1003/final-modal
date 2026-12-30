@@ -10,6 +10,8 @@ export class Slot {
   keepMounted = false
   /** The one that took the handle: a modal in its content is not the one to open. */
   readonly modal = signal<object | undefined>(undefined)
+  /** One that takes the place of another is opened from code as well, although an `open` of its component has a value by then. */
+  taken = false
   /** Whether it stays in the page once it has closed. */
   keeps(modal: object) {
     return this.modal() === modal && this.keepMounted

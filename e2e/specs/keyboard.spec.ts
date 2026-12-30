@@ -96,7 +96,7 @@ test.describe('Esc', () => {
     await app.expectLog(CLOSED_BY_USER)
   })
 
-  for (const how of ['prevents the default', 'only closes the popup', 'has it in a shadow root', 'leaves the key to the browser']) {
+  for (const how of ['prevents the default', 'only closes the popup', 'does not call it a popup', 'has it in a shadow root', 'leaves the key to the browser']) {
     test(`Esc closes a popup in the content first, when its library ${how}`, async ({ app, page }) => {
       await app.goto()
       await app.openByClick('a')
@@ -104,7 +104,9 @@ test.describe('Esc', () => {
       await page.evaluate((how) => {
         const select = document.createElement('button')
         select.id = 'select'
-        select.ariaHasPopup = 'listbox'
+        /** As in Bootstrap. */
+        if (how !== 'does not call it a popup')
+          select.ariaHasPopup = 'listbox'
         select.ariaExpanded = 'true'
         const element = document.createElement('div')
         document.querySelector('#a .vfm__content')!.append(element)
@@ -138,6 +140,18 @@ test.describe('Esc', () => {
       const button = document.querySelector<HTMLElement>('#a-close')!
       button.ariaHasPopup = 'menu'
       button.ariaExpanded = 'true'
+    })
+    await app.clearLog()
+    await page.press('#a-close', 'Escape')
+    await app.expectLog(CLOSED_BY_USER)
+  })
+
+  test('an open section in the content does not keep an Esc from closing the modal, prevented or not', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('#a-close')!.ariaExpanded = 'true'
+      window.addEventListener('keydown', event => event.preventDefault(), { once: true })
     })
     await app.clearLog()
     await page.press('#a-close', 'Escape')
