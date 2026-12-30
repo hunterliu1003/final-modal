@@ -158,12 +158,12 @@ test.describe('Esc', () => {
     await page.evaluate(() => new Promise<void>((resolve) => {
       /** As soon as it has rendered: the focus only moves in a frame later. Keys wait while a page is busy. */
       new MutationObserver((_, observer) => {
-        if (!document.getElementById('b'))
+        if (!document.getElementById('b')?.checkVisibility())
           return
         observer.disconnect()
         document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
         resolve()
-      }).observe(document.body, { childList: true })
+      }).observe(document.body, { subtree: true, childList: true, attributes: true })
       fixture.open('b')
     }))
     await app.expectEvent('b', 'closed')

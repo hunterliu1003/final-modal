@@ -112,7 +112,7 @@ test.describe('focus while a modal is open', () => {
     await app.expectFocus('open-a')
   })
 
-  test('content that comes in from outside does not scroll the page around its frame', async ({ app, page }) => {
+  test('content that comes in from outside does not scroll the page around its frame', async ({ page }) => {
     const config = { a: { contentTransition: 'vfm-slide-down', contentStyle: { position: 'absolute', inset: 'auto 0 0', height: '300px' } } }
     await page.route('**/around', route => route.fulfill({
       contentType: 'text/html',
@@ -146,6 +146,19 @@ test.describe('focus while a modal is open', () => {
     expect(await app.focused()).toBe('a-input')
     await page.keyboard.press('Escape')
     await app.expectFocus('open-a')
+  })
+
+  test('the page cannot take the focus out of a closed shadow root', async ({ app, page }) => {
+    await app.goto({ b: { appendTo: 'closed shadow root' } })
+    await app.openByClick('a')
+    await app.open('b')
+    /** All that the page can see of it. */
+    await app.expectFocus('div')
+    await page.focus('#page-input')
+    await app.expectFocus('div')
+    await page.keyboard.press('Escape')
+    await app.expectEvent('b', 'closed')
+    await app.expectFocus('content of a')
   })
 })
 
@@ -234,6 +247,17 @@ test.describe('focus after a modal has closed', () => {
     }
     await page.keyboard.press('Escape')
     await app.expectEvent('a', 'closed')
+    await app.expectFocus('open-a')
+  })
+
+  test('a modal that opens as soon as another one has closed gives it back to what opened that one', async ({ app, page }) => {
+    await app.goto({ a: { keepMounted: true } })
+    await app.openByClick('a')
+    await page.evaluate(() => fixture.onEvent('a', 'closed', { open: 'b', once: true }))
+    await page.click('#a-close')
+    await app.expectFocus('content of b')
+    await page.keyboard.press('Escape')
+    await app.expectEvent('b', 'closed')
     await app.expectFocus('open-a')
   })
 
@@ -326,7 +350,7 @@ test.describe('focus after a modal has closed', () => {
   })
 
   test('a trap that started later than the modal does not take the focus from where the app puts it', async ({ app, page }) => {
-    await app.goto({ a: { focusTrap: false } })
+    await app.goto({ a: { focusTrap: false, contentTransition: 'slow' } })
     await page.click('#open-a')
     await app.expectEvent('a', 'opened')
     await page.focus('#a-input')
@@ -336,13 +360,11 @@ test.describe('focus after a modal has closed', () => {
     await app.expectFocus('content of a')
     await page.evaluate(() => {
       document.getElementById('open-a')!.remove()
-      const root = document.getElementById('a')!
+      /** Its classes change next when it leaves. */
       new MutationObserver((_, observer) => {
-        if (!root.matches('.vfm--prevent-none'))
-          return
         observer.disconnect()
         document.getElementById('page-input')!.focus()
-      }).observe(root, { attributes: true })
+      }).observe(document.querySelector('#a .vfm__content')!, { attributes: true })
     })
     await closeWithEsc(app, 'a')
     expect(await app.focused()).toBe('page-input')
@@ -430,7 +452,10 @@ test.describe('focus of modals on top of each other', () => {
   test('closing the lowest one first leaves the focus in the top one, and later it skips the closed one', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'slow' } })
     await app.openByClick('a', 'b', 'c')
-    const zIndexes = () => page.evaluate(() => ['a', 'b', 'c'].map(name => document.getElementById(name)?.style.zIndex))
+    const zIndexes = () => page.evaluate(() => ['a', 'b', 'c'].map((name) => {
+      const root = document.getElementById(name)
+      return root?.checkVisibility() ? getComputedStyle(root).zIndex : undefined
+    }))
     const lockCount = () => page.evaluate(() => fixture.lockCount('body'))
     await page.evaluate(() => void fixture.close('a'))
     expect(await zIndexes()).toEqual(['1000', '1002', '1004'])

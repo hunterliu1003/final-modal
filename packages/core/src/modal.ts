@@ -3,7 +3,7 @@ import type { StackEntry } from './page'
 import type { SwipeState } from './swipe'
 import type { LayerState, TransitionHost, TransitionRunner } from './transition'
 import type { ModalOptions, ModalToggle } from './types'
-import { closest, contains } from './dom'
+import { closest, contains, targetOf } from './dom'
 import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
@@ -12,7 +12,7 @@ import { createScrollHold } from './scroll'
 import { changed, findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
 import { createSwipe } from './swipe'
-import { enterTopLayer, isAboveTopLayer, leaveTopLayer, watchMoves } from './topLayer'
+import { enterTopLayer, isAboveTopLayer, isClipped, leaveTopLayer, watchMoves } from './topLayer'
 import { noop } from './utils'
 
 export interface ModalState extends LifecycleState, SwipeState {
@@ -233,7 +233,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     const { root } = elements
     if (!root?.showPopover || !root.isConnected || suspended || !lifecycle.get().open)
       return false
-    if (root !== raised && !topLayer?.(root) && !isAboveTopLayer(stack, entry))
+    if (root !== raised && !topLayer?.(root) && !isAboveTopLayer(stack, entry) && !isCaught(root))
       return false
     if (root !== raised) {
       raised = root
@@ -241,6 +241,11 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       moves = watchMoves(root, raise)
     }
     return enterTopLayer(root)
+  }
+
+  /** By a transform of the dialog it was moved into. */
+  function isCaught(root: HTMLElement) {
+    return root.parentElement === store.get().coveringDialog && isClipped(root)
   }
 
   function raise() {
@@ -417,8 +422,11 @@ export function createModal({ options, events, transitions, topLayer, ...config 
 
   /** The browser closes them with Esc, one after another, and a dialog only then. */
   function hasPopover() {
-    return Array.from(elements.root?.querySelectorAll<HTMLElement>('[popover]') ?? [])
+    const { root } = elements
+    return Array.from(root?.querySelectorAll<HTMLElement>('[popover]') ?? [])
       .some(element => element.popover !== 'manual' && element.matches(':popover-open'))
+      /** The list of a select with `appearance: base-select` is one, too. */
+      || (!!globalThis.CSS?.supports?.('selector(:open)') && !!root?.querySelector('select:open'))
   }
 
   /** Inside a dialog, Esc also asks the dialog to close, even when the content keeps the key from getting here. */
@@ -458,17 +466,28 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   }
 
   let pressed: EventTarget | null = null
+  let scrollTop: number | undefined
+
+  /** Where the root scrolls its content, and has a scrollbar that takes room. */
+  function isOnScrollbar({ offsetX, offsetY }: MouseEvent) {
+    const { clientWidth = 0, clientHeight = 0 } = elements.root ?? {}
+    return offsetX < 0 || offsetX >= clientWidth || offsetY >= clientHeight
+  }
 
   function onMousedown(e: MouseEvent) {
-    pressed = e.button === 0 && !isStray() ? e.target : null
+    pressed = e.button === 0 && !isStray() ? targetOf(e) : null
+    if (pressed === elements.root && isOnScrollbar(e))
+      pressed = null
+    scrollTop = elements.root?.scrollTop
     /** It would take the focus out of the modal, and Esc with it. */
-    if (e.target === elements.root)
+    if (targetOf(e) === elements.root)
       e.preventDefault()
   }
 
   /** A click that started on the content and ended on the root must not count as outside. */
   function onMouseup(e: MouseEvent) {
-    const outside = pressed === elements.root && e.target === elements.root
+    /** The scrollbar of macOS lies over the content, and only shows by what it does. */
+    const outside = pressed === elements.root && targetOf(e) === elements.root && scrollTop === elements.root?.scrollTop
     pressed = null
     if (!outside)
       return

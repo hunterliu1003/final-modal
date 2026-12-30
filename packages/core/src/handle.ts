@@ -71,8 +71,11 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
   }
 
   function drop() {
-    if (keepAlive?.())
-      return
+    if (!keepAlive?.())
+      leave()
+  }
+
+  function leave() {
     /** Still there until its framework renders, it is not to hear of the next open(). */
     follower = undefined
     detach()
@@ -233,7 +236,7 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
       settleClose('destroyed')
       closeOnceOpened = false
       store.set({ open: false, status: 'closed' })
-      detach()
+      leave()
     },
 
     report,
