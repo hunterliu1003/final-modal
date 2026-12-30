@@ -1,4 +1,4 @@
-<script lang='ts'>
+<script lang="ts">
   import type { AppModalEntry } from './modals.js'
   import { untrack } from 'svelte'
   import { setEntry } from './modals.js'

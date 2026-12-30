@@ -1,4 +1,4 @@
-<script module lang='ts'>
+<script module lang="ts">
   import type { ModalTransition, ViewOptions } from '@final-modal/core'
   import type { Snippet } from 'svelte'
   import type { ClassValue, HTMLAttributes } from 'svelte/elements'
@@ -32,7 +32,7 @@
   }
 </script>
 
-<script lang='ts'>
+<script lang="ts">
   import type { ElementView, ModalElements } from '@final-modal/core'
   import { createModal, createTransitions, getModalView, isClipped, moveInto } from '@final-modal/core'
   import { BROWSER } from 'esm-env'
@@ -209,7 +209,7 @@
 
 {#if mounted}
   <div
-    role='dialog'
+    role="dialog"
     aria-modal={background === 'interactive' ? undefined : true}
     {...placement}
     {...attributes}
@@ -221,7 +221,7 @@
       <div
         class={[view.overlay.class, overlayClass]}
         style={styleOf(overlayStyle, view.overlay)}
-        aria-hidden='true'
+        aria-hidden="true"
         {@attach element('overlay')}
       ></div>
     {/if}
@@ -234,12 +234,12 @@
     >
       {@render children?.(context)}
       {#if showSwipeBanner || preventNavigationGestures}
-        <div class='vfm-swipe-banner-container' {@attach element('swipeBanner')}>
+        <div class="vfm-swipe-banner-container" {@attach element('swipeBanner')}>
           {#if showSwipeBanner && swipeBanner}
             {@render swipeBanner()}
           {:else}
-            <div class='vfm-swipe-banner-back'></div>
-            <div class='vfm-swipe-banner-forward'></div>
+            <div class="vfm-swipe-banner-back"></div>
+            <div class="vfm-swipe-banner-forward"></div>
           {/if}
         </div>
       {/if}

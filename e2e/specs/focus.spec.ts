@@ -250,6 +250,17 @@ test.describe('focus after a modal has closed', () => {
     await app.expectFocus('open-a')
   })
 
+  test('a modal that opens as soon as another one has closed gives it back to what opened that one', async ({ app, page }) => {
+    await app.goto({ a: { keepMounted: true } })
+    await app.openByClick('a')
+    await page.evaluate(() => fixture.onEvent('a', 'closed', { open: 'b', once: true }))
+    await page.click('#a-close')
+    await app.expectFocus('content of b')
+    await page.keyboard.press('Escape')
+    await app.expectEvent('b', 'closed')
+    await app.expectFocus('open-a')
+  })
+
   test('modals that replace each other in the page, as the steps of a wizard can, give it back to what opened the first one', async ({ app, page }) => {
     await app.goto()
     await page.evaluate(() => fixture.mount('b', false))

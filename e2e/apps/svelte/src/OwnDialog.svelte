@@ -1,4 +1,4 @@
-<script lang='ts'>
+<script lang="ts">
   import type { ModalChildren, ModalLifecycleProps } from '@final-modal/svelte'
   import { useModalLifecycle } from '@final-modal/svelte'
 
@@ -13,7 +13,7 @@
 
 <dialog
   bind:this={dialog}
-  id='l'
+  id="l"
   oncancel={(event) => {
     event.preventDefault()
     modal.setOpen(false)

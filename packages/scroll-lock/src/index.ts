@@ -39,6 +39,7 @@ export interface LockState {
   originalOverflowY?: string;
   reservedScrollBarGap?: ReservedScrollBarGap;
   stopTouchEventListener?: () => void;
+  stopKeepingPlace?: () => void;
   stopWatchingStyle?: () => void;
 }
 
@@ -155,14 +156,35 @@ export const {
   clearAllScrollLocks,
 } = createScrollLockOn(pageRegistry());
 
+/** On an element while it is locked, with the styles that are its own. */
+const MARK = "data-scroll-lock";
+
+/**
+ * Unlocks the copy of a locked element, with which no lock is held. Turbo Drive makes one of `<body>`, for the way back.
+ * Locking the copy and unlocking it again does the same.
+ */
+export function unlockCopy(target?: ScrollLockTarget): void {
+  if (!isBrowser()) return;
+
+  const el = resolveTarget(target);
+  const styles = el?.getAttribute(MARK);
+  if (!el || !styles || lockStateMap.has(el)) return;
+
+  setStyles(el, JSON.parse(styles));
+  el.removeAttribute(MARK);
+}
+
 function applyLock(
   el: HTMLElement | SVGElement,
   options: LockScrollOptions | undefined,
   registry: LockRegistry,
 ): LockState {
   let state = registry.lockStateMap.get(el);
+  /** Isolated instances do not know of each other, and would take what another one has locked for a copy. */
+  const marks = registry.lockStateMap === lockStateMap;
 
   if (!state) {
+    if (marks) unlockCopy(el);
     const held: HeldLock = {
       count: 0,
       originalOverflowX: el.style.overflowX,
@@ -173,8 +195,9 @@ function applyLock(
 
     if (isIOS) {
       state.stopTouchEventListener = listenTouches(el);
+      if (isPage(el)) state.stopKeepingPlace = keepPlace();
     }
-    state.stopWatchingStyle = watchStyle(el, state);
+    state.stopWatchingStyle = watchStyle(el, state, marks);
     registry.lockStateMap.set(el, state);
     registry.lockedElementSet.add(el);
   }
@@ -185,6 +208,7 @@ function applyLock(
     // Longhands, because restoring the shorthand would also drop an overflow-x or overflow-y set on its own.
     el.style.overflowX = "hidden";
     el.style.overflowY = "hidden";
+    if (marks) mark(el, state);
   }
 
   state.count += 1;
@@ -199,21 +223,38 @@ function restoreElement(
 ): void {
   if (isIOS) {
     state.stopTouchEventListener?.();
+    state.stopKeepingPlace?.();
   }
   state.stopWatchingStyle?.();
-  el.style.overflowX = state.originalOverflowX ?? "";
-  el.style.overflowY = state.originalOverflowY ?? "";
-  if (state.reservedScrollBarGap) {
-    const { property, original } = state.reservedScrollBarGap;
-    if (original) {
-      el.style.setProperty(property, original);
-    } else {
-      el.style.removeProperty(property);
-    }
-  }
+  setStyles(el, ownStyles(state));
+  if (registry.lockStateMap === lockStateMap) el.removeAttribute(MARK);
 
   registry.lockStateMap.delete(el);
   registry.lockedElementSet.delete(el);
+}
+
+function mark(el: HTMLElement | SVGElement, state: LockState): void {
+  el.setAttribute(MARK, JSON.stringify(ownStyles(state)));
+}
+
+function ownStyles({
+  originalOverflowX = "",
+  originalOverflowY = "",
+  reservedScrollBarGap: gap,
+}: LockState): Record<string, string> {
+  return {
+    "overflow-x": originalOverflowX,
+    "overflow-y": originalOverflowY,
+    ...(gap && { [gap.property]: gap.original }),
+  };
+}
+
+function setStyles(
+  { style }: HTMLElement | SVGElement,
+  styles: Record<string, string>,
+): void {
+  for (const [property, value] of Object.entries(styles))
+    style.setProperty(property, value);
 }
 
 function reserveScrollBarGap(
@@ -223,7 +264,7 @@ function reserveScrollBarGap(
   const gap = scrollBarGap(el);
   if (gap <= 0) return;
 
-  const page = el === document.body || el === document.documentElement;
+  const page = isPage(el);
   /** The page's scrollbar belongs to the viewport, whose gutter is set on the root element. */
   const gutter = globalThis.window
     .getComputedStyle(page ? document.documentElement : el)
@@ -278,6 +319,7 @@ function widenedPadding(
 function watchStyle(
   el: HTMLElement | SVGElement,
   state: LockState,
+  marks: boolean,
 ): () => void {
   const observer = new MutationObserver(() => {
     if (el.style.overflowX !== "hidden") {
@@ -296,6 +338,7 @@ function watchStyle(
         gap.value = widenedPadding(el, gap.property, gap.width);
       el.style.setProperty(gap.property, gap.value);
     }
+    if (marks) mark(el, state);
   });
   observer.observe(el, { attributes: true, attributeFilter: ["style"] });
   return () => observer.disconnect();
@@ -308,7 +351,7 @@ function supportsStableGutter(): boolean {
 }
 
 function scrollBarGap(el: HTMLElement | SVGElement): number {
-  if (el === document.body || el === document.documentElement) {
+  if (isPage(el)) {
     /** Chromium on macOS takes clientWidth from the last layout when the page styles its scrollbar: offsetWidth makes it compute a new one. */
     void document.documentElement.offsetWidth;
     return globalThis.window.innerWidth - document.documentElement.clientWidth;
@@ -335,6 +378,10 @@ function resolveTarget(
   if (target instanceof HTMLElement || target instanceof SVGElement)
     return target;
   return undefined;
+}
+
+function isPage(el: Element): boolean {
+  return el === document.body || el === document.documentElement;
 }
 
 function isBrowser(): boolean {
@@ -383,6 +430,58 @@ function listenTouches(el: HTMLElement | SVGElement): () => void {
   return () => {
     el.removeEventListener("touchstart", onTouchStart);
     el.removeEventListener("touchmove", onTouchMove);
+  };
+}
+
+/**
+ * To show the field that is typed in, the keyboard of iOS scrolls the page, and leaves it there
+ * when it goes. This takes the page back, unless something else has scrolled it meanwhile.
+ */
+function keepPlace(): () => void {
+  const { window } = globalThis;
+  const { visualViewport: viewport } = window;
+  if (!viewport) return () => {};
+
+  let released = false;
+  /** Where the page was before the keyboard came. */
+  let place: number | undefined;
+  let last = window.scrollY;
+  /** How far the keyboard has moved what one sees of the page. In iOS 17 a part of a pixel can be left once it has gone. */
+  const shiftNow = () => Math.floor(viewport.offsetTop);
+  let shift = shiftNow();
+
+  const onMove = () => {
+    const { scrollY } = window;
+    const before = shift;
+    shift = shiftNow();
+    if (scrollY !== last)
+      place = shift && shift !== before ? (place ?? last) : undefined;
+    last = scrollY;
+
+    if (place !== undefined && !shift) {
+      last = place;
+      place = undefined;
+      window.scrollTo({ top: last, behavior: "instant" });
+    }
+    if (released && place === undefined) stop();
+  };
+
+  viewport.addEventListener("resize", onMove);
+  viewport.addEventListener("scroll", onMove);
+  window.addEventListener("scroll", onMove, { passive: true });
+
+  const stop = () => {
+    viewport.removeEventListener("resize", onMove);
+    viewport.removeEventListener("scroll", onMove);
+    window.removeEventListener("scroll", onMove);
+    window.removeEventListener("touchstart", stop);
+  };
+
+  return () => {
+    /** The keyboard often goes after the lock. From the next touch on, the page is the user's. */
+    released = true;
+    if (place === undefined) stop();
+    else window.addEventListener("touchstart", stop, { passive: true });
   };
 }
 
