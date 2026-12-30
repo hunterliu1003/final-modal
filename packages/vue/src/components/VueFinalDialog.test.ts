@@ -326,6 +326,17 @@ describe('vueFinalDialog with v-model', () => {
     expect(dialog()?.open).toBe(false)
   })
 
+  it('is open with the render, so that a field in it can get the focus after nextTick()', async () => {
+    const { show, events } = mountDialog()
+    await expect.poll(() => events).toEqual(['opened'])
+    show.value = false
+    await nextTick()
+    expect(dialog()?.open).toBe(false)
+    show.value = true
+    await nextTick()
+    expect(dialog()?.open).toBe(true)
+  })
+
   it('writes back modelValue when Esc closes the dialog', async () => {
     const { show, events } = mountDialog()
     await expect.poll(() => events).toEqual(['opened'])

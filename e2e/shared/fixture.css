@@ -119,8 +119,12 @@ body {
   scrollbar-gutter: stable;
 }
 .transformed main,
-.transformed dialog {
+.transformed dialog,
+.transformed-page body {
   transform: translateX(0);
+}
+.zoomed {
+  zoom: 1.5;
 }
 .dialog-transition dialog {
   opacity: 0;

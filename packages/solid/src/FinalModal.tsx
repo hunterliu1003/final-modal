@@ -136,7 +136,7 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
   const mounted = createMemo(() => view().mounted && (state().visible || !inPlace()))
   /** Once each time it is mounted: something else that matches later would take the modal along. */
   const target = createMemo(() => mounted() && !inPlace() && props.appendTo !== false ? findPlace(props.appendTo) : undefined)
-  const place = createMemo(() => target() && (state().coveringDialog ?? target()))
+  const place = createMemo(() => target() && (state().coveringElement ?? target()))
 
   createEffect(() => state().visible, (visible) => {
     if (!visible)

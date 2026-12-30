@@ -9,7 +9,7 @@ import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
 import { isStray } from './press'
 import { createScrollHold } from './scroll'
-import { changed, findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
+import { changed, findCovering, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
 import { createSwipe } from './swipe'
 import { enterTopLayer, isAboveTopLayer, isClipped, leaveTopLayer, watchMoves } from './topLayer'
@@ -29,8 +29,8 @@ export interface ModalState extends LifecycleState, SwipeState {
   index: number
   /** False for the first render of a modal that is on screen already, which must not play its enter transition again. */
   appear: boolean
-  /** A modal dialog makes everything outside it inert, so a modal opened over one has to be rendered inside it. */
-  coveringDialog: HTMLDialogElement | undefined
+  /** A modal dialog, or a part of the page in full screen, makes everything outside it inert: a modal opened over one has to be rendered inside it. */
+  coveringElement: HTMLElement | undefined
 }
 
 export type ModalLayer = 'content' | 'overlay'
@@ -102,7 +102,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     overlayVisible: true,
     index: 0,
     appear: true,
-    coveringDialog: undefined as HTMLDialogElement | undefined,
+    coveringElement: undefined as HTMLElement | undefined,
     swiping: false,
     swipeOffset: 0,
     swipeProgress: 0,
@@ -120,7 +120,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     awaitsFocus: () => !focus.hasStarted(),
     setIndex: index => store.set({ index }),
     setOverlayVisible,
-    dialogsChanged,
+    dialogsChanged: followCovering,
     reenter() {
       if (raised)
         leaveTopLayer(raised)
@@ -159,7 +159,9 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   let suspended = false
   /** Reports the open or close whose transition is running as done. */
   let done: () => void = noop
-  let keys: AbortController | undefined
+  let listening: AbortController | undefined
+  /** What was in full screen when it opened, for as long as it is. A video that goes there later covers the modal like the rest of the page. */
+  let full: Element | null = null
   /** The root while it is in the top layer. */
   let raised: HTMLElement | undefined
   let moves: MutationObserver | undefined
@@ -180,10 +182,11 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       if (elements.root)
         elements.root.inert = false
       focus.rememberOpener()
-      listenToKeys()
+      listen()
+      full = document.fullscreenElement
     }
     pushToStack(stack, entry)
-    store.set({ overlayVisible: true, coveringDialog: findDialogBelow(stack, entry) })
+    store.set({ overlayVisible: true, coveringElement: findCovering(stack, entry, full) })
     advance()
   }
 
@@ -244,9 +247,10 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     return enterTopLayer(root)
   }
 
-  /** By a transform of the dialog it was moved into. */
+  /** By a transform of what it was moved into, or of the page itself. */
   function isCaught(root: HTMLElement) {
-    return root.parentElement === store.get().coveringDialog && isClipped(root)
+    const { parentElement } = root
+    return (parentElement === root.ownerDocument.body || parentElement === store.get().coveringElement) && isClipped(root)
   }
 
   function raise() {
@@ -264,7 +268,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     /** The keys pressed in the document of an iframe do not leave it. */
     const { defaultView } = elements.root?.ownerDocument ?? document
     if (defaultView && defaultView !== window)
-      listenToKeys(defaultView)
+      listen(defaultView)
     holdScroll()
     focus.setCovered(isCovered())
     focus.focus()
@@ -295,10 +299,10 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     suspended = false
     if (!lifecycle.get().open)
       return
-    listenToKeys()
+    listen()
     pushToStack(stack, entry)
     /** Dialogs may have opened and closed meanwhile. */
-    store.set({ coveringDialog: findDialogBelow(stack, entry) })
+    store.set({ coveringElement: findCover() })
     afterRender(() => {
       raise()
       showTopOverlay(stack)
@@ -314,6 +318,9 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       runner?.jump('content', false)
       runner?.jump('overlay', false)
     }
+    else {
+      focus.keep()
+    }
     /** First, as in `leave()`: focus-trap 8 no longer gives the focus back once the trap below has resumed after this one ended. */
     leaveStack(stack, entry)
     focus.blur()
@@ -325,8 +332,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   function letGo() {
     swipe.reset()
     removeFromStack(stack, entry)
-    keys?.abort()
-    keys = undefined
+    listening?.abort()
+    listening = undefined
     scroll.release()
     moves?.disconnect()
     moves = undefined
@@ -364,11 +371,17 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     return isUnder(stack, entry) || (!!dialog && !!elements.root && !contains(dialog, elements.root))
   }
 
-  function dialogsChanged() {
-    const coveringDialog = findDialogBelow(stack, entry)
+  function findCover() {
+    if (full !== document.fullscreenElement)
+      full = null
+    return findCovering(stack, entry, full)
+  }
+
+  function followCovering() {
+    const coveringElement = findCover()
     /** The dialog it is rendered in closed and hides it, or the one it opened together with is shown now and covers it. */
-    if (lifecycle.get().open && coveringDialog !== store.get().coveringDialog) {
-      store.set({ coveringDialog })
+    if (lifecycle.get().open && coveringElement !== store.get().coveringElement) {
+      store.set({ coveringElement })
       afterRender(() => {
         raise()
         focus.setCovered(isCovered())
@@ -401,9 +414,10 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   }
 
   /** On window: React, Solid and Svelte call a handler of the content later than a listener on the modal, and it has to come first to keep Esc for itself. */
-  function listenToKeys(target: Window = window) {
-    keys ??= new AbortController()
-    const { signal } = keys
+  function listen(target: Window = window) {
+    listening ??= new AbortController()
+    const { signal } = listening
+    target.document.addEventListener('fullscreenchange', followCovering, { signal })
     target.addEventListener('keydown', (e) => {
       onKeydownCapture(e)
       /** Behind what a popup in the modal has put on window since it opened. */
@@ -478,16 +492,23 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   let pressed: EventTarget | null = null
   let scrollTop: number | undefined
 
-  /** Where the root scrolls its content, and has a scrollbar that takes room. */
-  function isOnScrollbar({ offsetX, offsetY }: MouseEvent) {
-    const { clientWidth = 0, clientHeight = 0 } = elements.root ?? {}
-    /** The DOM of a unit test has no sizes. */
-    return clientWidth > 0 && (offsetX < 0 || offsetX >= clientWidth || offsetY >= clientHeight)
+  /** Where the root scrolls its content, and has a scrollbar that takes room: between its content and its border. */
+  function isOnScrollbar({ clientX, clientY }: MouseEvent, root: HTMLElement) {
+    const { left, top, width, height } = root.getBoundingClientRect()
+    const { borderLeftWidth, borderRightWidth, borderBottomWidth } = getComputedStyle(root)
+    const { offsetWidth, offsetHeight, clientLeft, clientTop, clientWidth, clientHeight } = root
+    /** Unlike these sizes, the event and the rectangle have the `zoom` of the page in them. */
+    const x = (clientX - left) * offsetWidth / width
+    const y = (clientY - top) * offsetHeight / height
+    const isBetween = (at: number, start: number, end: number) => at >= start && at < end
+    return isBetween(x, clientLeft + clientWidth, offsetWidth - Number.parseFloat(borderRightWidth))
+      || isBetween(x, Number.parseFloat(borderLeftWidth), clientLeft)
+      || isBetween(y, clientTop + clientHeight, offsetHeight - Number.parseFloat(borderBottomWidth))
   }
 
   function onMousedown(e: MouseEvent) {
     pressed = e.button === 0 && !isStray() ? targetOf(e) : null
-    if (pressed === elements.root && isOnScrollbar(e))
+    if (pressed && pressed === elements.root && isOnScrollbar(e, elements.root))
       pressed = null
     scrollTop = elements.root?.scrollTop
     /** It would take the focus out of the modal, and Esc with it. */

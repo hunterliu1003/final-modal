@@ -33,6 +33,11 @@ export function closest(element: Element, selector: string): Element | null {
   return from ?? null
 }
 
+/** Old browsers and jsdom only tell whether it is on the page. */
+export function isShown(element: Element): boolean {
+  return element.isConnected && element.checkVisibility?.({ visibilityProperty: true }) !== false
+}
+
 /** Like `contains()`, also for an element in a shadow root inside `parent`, or in a slot there. */
 export function contains(parent: Element | undefined, element: Element | null): boolean {
   let child = element ?? undefined
