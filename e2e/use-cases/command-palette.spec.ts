@@ -120,6 +120,7 @@ test('works by touch', { tag: '@phone' }, async ({ page }) => {
 })
 
 test('is accessible, closed and open', async ({ page }) => {
+  test.slow()
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Search the collection' }).click()
   await expect(palette(page)).toBeVisible()

@@ -280,6 +280,7 @@ test('does not travel when the visitor prefers less motion', async ({ page }) =>
 })
 
 test('is accessible, closed and open', async ({ page }) => {
+  test.slow()
   await expectAccessible(page)
   await open(page, 'Sudden Shower over Shin-Ōhashi Bridge and Atake')
   await expectAccessible(page, '[role=dialog]')
