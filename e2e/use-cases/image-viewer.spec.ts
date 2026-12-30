@@ -61,8 +61,13 @@ test('goes through the works with the keyboard, and gives the focus to the one s
   await thumbnail(page, 'The Chariot of Apollo').press('Enter')
   await expect(viewer(page, 'The Chariot of Apollo')).toBeVisible()
   await expect(picture(page)).toHaveAccessibleName(/^Four pale horses/)
+  /** The large picture, over the small one. */
+  await expect(page.locator('figure:not([inert]) img').nth(1)).toHaveCSS('opacity', '1')
+  const wall = page.locator('.viewer__backdrop')
+  const color = await wall.evaluate(element => getComputedStyle(element).backgroundColor)
   await page.keyboard.press('ArrowRight')
   await expect(viewer(page, 'Sudden Shower over Shin-Ōhashi Bridge and Atake')).toBeVisible()
+  await expect(wall).not.toHaveCSS('background-color', color)
   await expect(status).toHaveText('Sudden Shower over Shin-Ōhashi Bridge and Atake, 3 of 14')
 
   /** The label has the focus, and goes away with it. */
@@ -92,6 +97,15 @@ test('a picture grows out of its thumbnail and shrinks back into it, also from h
   await page.keyboard.press('Escape')
   await expect(place).toBeFocused()
   expect(await box(picture(page))).toEqual(halfway)
+
+  await flyTo(60)
+  const further = await box(picture(page))
+  expect(further).not.toEqual(halfway)
+  await page.keyboard.press('Enter')
+  await expect(place).not.toBeFocused()
+  expect(await box(picture(page))).toEqual(further)
+  await page.keyboard.press('Escape')
+  await expect(place).toBeFocused()
 
   await flyTo(350)
   expect(await box(picture(page))).toEqual(await box(place))
@@ -135,21 +149,21 @@ test('follows a finger sideways, and goes down with it into the place of the wor
   const flyTo = await holdFlights(page)
   const down = await touch(page, { x: 200, y: 300 })
   await down.move(10, 200)
+  await expect(place).toBeInViewport({ ratio: 1 })
   const letGo = await box(picture(page))
   await down.up()
   await expect(place).toBeFocused()
   expect(await box(picture(page))).toEqual(letGo)
   await flyTo(350)
-  await expect(place).toBeInViewport({ ratio: 1 })
   expect(await box(picture(page))).toEqual(await box(place))
 })
 
-test('decides once whether a drag goes sideways or down', { tag: '@phone' }, async ({ page }) => {
+test('decides once whether a drag goes sideways or down', async ({ page }) => {
   await open(page, 'Irises')
   const rest = await box(picture(page))
   const [x, ...others] = rest
 
-  const sideways = await touch(page, { x: 200, y: 200 })
+  const sideways = await hold(page, 200, 200)
   await sideways.move(-60, 10)
   await sideways.move(0, 290)
   expect(await box(picture(page))).toEqual([x! - 60, ...others])
@@ -158,8 +172,9 @@ test('decides once whether a drag goes sideways or down', { tag: '@phone' }, asy
   expect(await box(picture(page))).toEqual(rest)
 
   const held = await spot(page, 200, 200)
-  const down = await touch(page, { x: 200, y: 200 })
-  await down.move(10, 60)
+  const down = await hold(page, 200, 200)
+  await down.move(-7, 3)
+  await down.move(17, 57)
   await down.move(-190, 60)
   expect(await spot(page, 200, 320)).toEqual(held.map(part => expect.closeTo(part, 1)))
   await down.up()
@@ -191,10 +206,12 @@ test('is caught where it is, on its way to the next work and back from a swipe',
   await down.up()
   await page.clock.runFor(60)
   expect((await box(picture(page)))[1]).toBeLessThan(pulled! - 20)
-  const held = await spot(page, 200, 300)
-  const again = await hold(page, 200, 300)
+  const caught = await box(picture(page))
+  const held = await spot(page, 60, 200)
+  const again = await hold(page, 60, 200)
+  expect(await box(picture(page))).toEqual(caught)
   await again.move(0, 60)
-  expect(await spot(page, 200, 360)).toEqual(held.map(part => expect.closeTo(part, 1)))
+  expect(await spot(page, 60, 260)).toEqual(held.map(part => expect.closeTo(part, 1)))
 })
 
 test('opens another work while one still flies home', async ({ page }) => {
@@ -206,6 +223,31 @@ test('opens another work while one still flies home', async ({ page }) => {
   await expect(viewer(page, 'Cypresses')).toBeVisible()
   await settled(page)
   expect(await box(picture(page))).toEqual(rest)
+})
+
+test('finds its place on the page after the phone was turned', { tag: '@phone' }, async ({ page }) => {
+  await open(page, 'Cypresses')
+  await page.setViewportSize({ width: 844, height: 340 })
+  await page.keyboard.press('Escape')
+  await expect(thumbnail(page, 'Cypresses')).toBeFocused()
+  await expect(thumbnail(page, 'Cypresses')).toBeInViewport({ ratio: 1 })
+})
+
+test('lets one finger look around once two have zoomed in', { tag: '@phone' }, async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'No test can pinch there.')
+  await open(page, 'The Harvesters')
+  const client = await page.context().newCDPSession(page)
+  await client.send('Input.synthesizePinchGesture', { x: 200, y: 300, scaleFactor: 2.5, gestureSourceType: 'touch' })
+  await settled(page)
+  const view = () => page.evaluate(() => [visualViewport!.offsetLeft, visualViewport!.offsetTop])
+  const [left, top] = await view()
+  const finger = await touch(page, { x: 80, y: 80 })
+  await finger.move(-40, 40)
+  await finger.up()
+  const [x, y] = await view()
+  expect(x).toBeGreaterThan(left!)
+  expect(y).toBeLessThan(top!)
+  await expect(viewer(page, 'The Harvesters')).toBeVisible()
 })
 
 test('a mouse may slip on a button, selects text in the label, and closes beside the picture', { tag: '@desktop' }, async ({ page }) => {

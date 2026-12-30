@@ -2,9 +2,8 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   modules: ['@final-modal/vue/nuxt'],
   css: [
-    '@fontsource-variable/hanken-grotesk',
     '@fontsource-variable/newsreader/standard.css',
-    '@fontsource-variable/newsreader/standard-italic.css',
+    '~/fonts.css',
     '~/theme.css',
     '~/icons.css',
   ],

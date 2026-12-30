@@ -2,8 +2,8 @@
 import type { TransitionProps } from 'vue'
 import type { ViewerImage } from './image-viewer'
 import { VueFinalModal } from '@final-modal/vue'
-import { computed, ref, useTemplateRef, watch, watchEffect } from 'vue'
-import { fly, onSlide, setGrip } from './image-viewer'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch, watchEffect } from 'vue'
+import { fly, onSlide, reveal, setGrip } from './image-viewer'
 import './image-viewer.css'
 
 const { images, thumbnail } = defineProps<{
@@ -15,7 +15,7 @@ const { images, thumbnail } = defineProps<{
 defineSlots<{ default: (props: { image: Image }) => unknown }>()
 
 const index = defineModel<number>('index', { required: true })
-const image = computed(() => images[index.value]!)
+const image = computed(() => images[index.value])
 const strip = useTemplateRef('strip')
 
 function show(next: number) {
@@ -45,14 +45,20 @@ watchEffect((onCleanup) => {
   place.style.opacity = '0'
   onCleanup(() => place.style.opacity = '')
 })
-watch(index, next => away.value && thumbnail(next)?.scrollIntoView({ block: 'nearest', behavior: 'instant' }))
+function showPlace() {
+  const place = away.value && thumbnail(index.value)
+  if (place)
+    reveal(place)
+}
+watch(index, showPlace)
 
-let stopSliding: () => void
+let stopSliding = () => {}
+onBeforeUnmount(() => stopSliding())
 
 function flyTo(direction: 'in' | 'out', done: () => void) {
-  const picture = strip.value!.children[index.value]!.firstElementChild as HTMLElement
+  const picture = strip.value!.children[index.value]?.firstElementChild
   const place = thumbnail(index.value)
-  place ? fly(picture, place, direction).then(done) : done()
+  picture && place ? fly(picture as HTMLElement, place, direction).then(done) : done()
 }
 
 const transition: TransitionProps = {
@@ -68,6 +74,8 @@ const transition: TransitionProps = {
   },
   onLeave(_, done) {
     stopSliding()
+    /** It can be out of sight again: turning a phone moves everything. */
+    showPlace()
     flyTo('out', done)
   },
   onAfterLeave() {
@@ -91,8 +99,8 @@ function showOnceDecoded(event: Event) {
     :content-transition="transition"
     swipe-to-close="down"
     :focus-trap="{ preventScroll: true, setReturnFocus: previous => thumbnail(index) ?? previous }"
-    :aria-label="image.title"
-    :style="{ '--color': image.color }"
+    :aria-label="image?.title"
+    :style="{ '--color': image?.color }"
     @keydown="onKeydown"
     @dragstart.prevent
   >
@@ -101,7 +109,7 @@ function showOnceDecoded(event: Event) {
         <i class="icon icon--chevron-left" />
       </button>
       <p role="status">
-        <span class="visually-hidden">{{ image.title }}, </span>{{ index + 1 }} of {{ images.length }}
+        <span class="visually-hidden">{{ image?.title }}, </span>{{ index + 1 }} of {{ images.length }}
       </p>
       <button type="button" class="icon-button" aria-label="Next" :aria-disabled="index === images.length - 1" @click="show(index + 1)">
         <i class="icon icon--chevron-right" />
