@@ -44,8 +44,14 @@ export function makeCommandPalette(palette: FinalModalElement, { getGroups, onRu
   palette.addEventListener('beforeopen', () => {
     groups = getGroups()
     goesTo = undefined
-    path = []
-    showLevel('forward')
+    if (palette.status === 'closed') {
+      path = []
+      showLevel('forward')
+    }
+    /** Opened again while it leaves, it still has what was typed. */
+    else if (!path.length) {
+      showResults()
+    }
   })
 
   function choose(command: Command) {
