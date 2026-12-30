@@ -204,10 +204,14 @@ function applyLock(
 
   if (state.count === 0) {
     // The gap must be measured while the scrollbar is still there.
-    if (options?.reserveScrollBarGap) reserveScrollBarGap(el, state);
+    const gap = options?.reserveScrollBarGap ? scrollBarGap(el) : 0;
+    if (gap > 0) reserveScrollBarGap(el, state, gap);
     // Longhands, because restoring the shorthand would also drop an overflow-x or overflow-y set on its own.
     el.style.overflowX = "hidden";
     el.style.overflowY = "hidden";
+    /** Chromium drops the stable gutter of a page together with a scrollbar that has a style of its own. */
+    if (isPage(el) && !state.reservedScrollBarGap && scrollBarGap(el) < gap)
+      reservePadding(el, state, gap);
     if (marks) mark(el, state);
   }
 
@@ -260,10 +264,8 @@ function setStyles(
 function reserveScrollBarGap(
   el: HTMLElement | SVGElement,
   state: LockState,
+  gap: number,
 ): void {
-  const gap = scrollBarGap(el);
-  if (gap <= 0) return;
-
   const page = isPage(el);
   /** The page's scrollbar belongs to the viewport, whose gutter is set on the root element. */
   const gutter = globalThis.window
@@ -276,9 +278,17 @@ function reserveScrollBarGap(
     return;
   }
 
+  reservePadding(el, state, gap);
+}
+
+function reservePadding(
+  el: HTMLElement | SVGElement,
+  state: LockState,
+  gap: number,
+): void {
   /** A right-to-left element shows its scrollbar on the left. */
   const property =
-    !page && globalThis.window.getComputedStyle(el).direction === "rtl"
+    !isPage(el) && globalThis.window.getComputedStyle(el).direction === "rtl"
       ? "padding-left"
       : "padding-right";
   reserve(el, state, property, widenedPadding(el, property, gap), gap);
@@ -408,6 +418,8 @@ function listenTouches(el: HTMLElement | SVGElement): () => void {
     const [first] = touches;
     // More than one touch is usually a gesture such as pinch to zoom.
     if (!first || touches.length > 1) return;
+    const path = event.composedPath();
+    if (isDragged(path[0])) return;
     /** Zoomed in, one finger looks around, also in what is not to scroll. */
     if ((globalThis.window.visualViewport?.scale ?? 1) > 1.01) return;
 
@@ -419,7 +431,7 @@ function listenTouches(el: HTMLElement | SVGElement): () => void {
     /** The last step picks the direction, so a finger turning back is followed. */
     const delta = point[axis] - last[axis] || point[axis] - start[axis];
     last = point;
-    if (canScroll(event.composedPath(), horizontal, delta, el)) return;
+    if (canScroll(path, horizontal, delta, el)) return;
 
     event.preventDefault();
   };
@@ -431,6 +443,21 @@ function listenTouches(el: HTMLElement | SVGElement): () => void {
     el.removeEventListener("touchstart", onTouchStart);
     el.removeEventListener("touchmove", onTouchMove);
   };
+}
+
+/** Safari moves the thumb of a slider and the ends of a selection with the finger only when nothing cancels that. */
+function isDragged(target: EventTarget | undefined): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.matches('input[type="range"]')) return true;
+  if (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement
+  )
+    return target.selectionStart !== target.selectionEnd;
+  const selection = globalThis.window.getSelection();
+  return (
+    !!selection?.toString() && selection.getRangeAt(0).intersectsNode(target)
+  );
 }
 
 /**

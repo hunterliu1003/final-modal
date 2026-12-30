@@ -2,7 +2,7 @@ import type { LifecycleConfig, LifecycleState, ModalParent } from './lifecycle'
 import type { StackEntry } from './page'
 import type { ModalToggle } from './types'
 import { contains, getActiveElement } from './dom'
-import { findOpener, returnTarget } from './focus'
+import { findOpener, lastFocusedIn, returnTarget } from './focus'
 import { createHookTransitions, createLifecycle } from './lifecycle'
 import { getPage } from './page'
 import { isStray } from './press'
@@ -61,6 +61,7 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       open(done) {
         if (!server)
           entry.opener = findOpener(element) ?? entry.opener
+        kept = undefined
         takePlace()
         hooks.open(done)
       },
@@ -72,6 +73,7 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       },
       release(gone) {
         hidden = !gone
+        kept = gone ? undefined : lastFocusedIn(element)
         hooks.release(gone)
         letGo()
       },
@@ -101,6 +103,8 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
   /** Shown and not closed by this one: a `close` event that comes later, when it opens again, is about the last time. */
   let showing = false
   let hidden = false
+  /** What had the focus in it, to get it back when the dialog is shown again: the browser gives it to the first control. */
+  let kept: HTMLElement | undefined
   /** `close` events to come that nobody hears of. */
   let silent = 0
   let moves: MutationObserver | undefined
@@ -137,6 +141,7 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     const goesUp = isModal() && (again || !el.matches(':modal'))
     if (goesUp && el.open) {
       silent++
+      kept = lastFocusedIn(el)
       el.close()
       const from = entry.opener?.element as HTMLElement | undefined
       /** The browser gives the focus back to what has it now, and the dialog lost it when it was moved. */
@@ -144,6 +149,8 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
     }
     if (!el.open)
       isModal() ? el.showModal() : el.show()
+    kept?.focus({ preventScroll: true })
+    kept = undefined
     if (entry.opener)
       getPage().openers.set(el, entry.opener)
     if (isModal())

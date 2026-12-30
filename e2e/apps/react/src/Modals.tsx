@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { ContentNode, Fixture, Name, Props } from '../../../shared/fixture'
 import { FinalDialog, FinalModal, useModal, useModalLifecycle, useModals } from '@final-modal/react'
 import { useEffect, useRef } from 'react'
+import { flushSync } from 'react-dom'
 import { useFixture } from './fixture'
 
 export function NamedModal({ name }: { name: Name }) {
@@ -150,7 +151,7 @@ export function PageModals() {
 
   useEffect(() => {
     latest.current = modals
-    fixture.connect({ ...modals, opened: () => latest.current.opened, handles: { h, k } })
+    fixture.connect({ ...modals, opened: () => latest.current.opened, handles: { h, k }, rendered: () => flushSync(() => {}) })
   })
 
   return (

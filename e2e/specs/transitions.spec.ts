@@ -253,6 +253,24 @@ test.describe('transitions', () => {
     expect(await app.log()).not.toContain('a:opened')
   })
 
+  test('one made of functions lasts as long as what an animation library returns', async ({ app, page, platform }) => {
+    test.skip(platform === 'vue', 'Its functions are those of <Transition>.')
+    await app.goto({ a: { contentTransition: 'library' } })
+    await app.open('a')
+    await app.close('a')
+    expect(Math.min(...await timesOf(page, 'a'))).toBeGreaterThan(150)
+  })
+
+  test('one made of functions can cancel its animation when it is overtaken, which rejects the promise of that', async ({ app, page, platform }) => {
+    test.skip(platform === 'vue', 'Its functions are those of <Transition>.')
+    await app.goto({ a: { contentTransition: 'cancelled' } })
+    expect(await page.evaluate(async () => {
+      const opening = fixture.open('a')
+      await new Promise(resolve => setTimeout(resolve, 60))
+      return Promise.all([opening, fixture.close('a')])
+    })).toEqual(['toggled-again', 'closed'])
+  })
+
   test('one made of functions that are done at once has closed once', async ({ app }) => {
     const transition = { contentTransition: 'hooks done at once', overlayTransition: 'hooks done at once' }
     await app.goto({ a: transition })

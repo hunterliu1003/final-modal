@@ -1,7 +1,7 @@
 import type { AfterRender, LifecycleEvents } from '@final-modal/core'
 import type { ComponentInternalInstance, Ref, ShallowRef, SuspenseBoundary } from 'vue'
 import type { ModalComponentEmits } from '~/types'
-import { getCurrentInstance, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowRef } from 'vue'
+import { getCurrentInstance, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, queuePostFlushCb, ref, shallowRef } from 'vue'
 
 interface CoreSource<T> {
   get: () => T
@@ -18,6 +18,9 @@ export function useCoreState<T>(source: CoreSource<T>): Readonly<ShallowRef<T>> 
 }
 
 export const afterRender: AfterRender = callback => void nextTick(callback)
+
+/** Before what the app waits for with `nextTick()`, such as to focus a field of the dialog. */
+export const withRender: AfterRender = callback => queuePostFlushCb(callback)
 
 interface Mount {
   mount: (rendered?: boolean) => void

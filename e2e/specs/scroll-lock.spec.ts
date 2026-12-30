@@ -107,10 +107,19 @@ test.describe('scroll lock', () => {
     await app.open('a')
     expect(await widthOf(page, 'main')).toBe(1000)
 
-    await app.goto({ css: ['classic-scrollbars', 'stable-gutter'] })
+    await app.goto({ css: ['stable-gutter'] })
     await app.open('a')
-    /** Not the width: some engines drop the gutter of a scrollbar that is styled with CSS. */
     expect(await page.evaluate(() => getComputedStyle(document.body).paddingRight)).toBe('0px')
+  })
+
+  test('the page keeps its width also when the browser drops the stable gutter of a styled scrollbar', async ({ app, page }) => {
+    await app.goto({ css: ['classic-scrollbars', 'stable-gutter'] })
+    expect(await widthOf(page, 'main')).toBe(985)
+    await app.open('a')
+    expect(await widthOf(page, 'main')).toBe(985)
+    await app.close('a')
+    expect(await widthOf(page, 'main')).toBe(985)
+    expect(await page.evaluate(() => document.body.style.cssText)).toBe('')
   })
 
   test('what the page writes on a locked element does not unlock it, and is there once the modal has closed', async ({ app, page }) => {
