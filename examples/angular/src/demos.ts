@@ -10,4 +10,5 @@ export const demos: Record<string, (() => Promise<{ Demo: Type<unknown> }>) | un
   'modal-login-form': () => import('./basics/modal-login-form/demo'),
   'modal-long-scroll': () => import('./basics/modal-long-scroll/demo'),
   'modal-fullscreen': () => import('./basics/modal-fullscreen/demo'),
+  'modal-bottom': () => import('./basics/modal-bottom/demo'),
 }
