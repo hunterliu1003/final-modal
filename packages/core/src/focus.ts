@@ -64,11 +64,12 @@ function leadsTo(modal: Element | null | undefined, root: Element) {
   return false
 }
 
-/** What had the focus gets it back. focus-trap also selects the text of an input, which the next key would replace. */
-function giveBack(element: HTMLElement | SVGElement, { preventScroll }: FocusTrapOptions) {
-  if (!(element instanceof HTMLInputElement))
-    return element
-  element.focus({ preventScroll: !!preventScroll })
+/**
+ * What had the focus gets it back. Unless told to, focus-trap would scroll the page to it, which may have gone elsewhere by a link
+ * in the modal, and it selects the text of an input, which the next key would replace.
+ */
+function giveBack(element: HTMLElement | SVGElement, { preventScroll = true }: FocusTrapOptions) {
+  element.focus({ preventScroll })
   /** One that got disabled does not take it: focus-trap looks for another one then. */
   return isFocused(element) ? false : element
 }

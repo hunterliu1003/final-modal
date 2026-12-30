@@ -364,6 +364,15 @@ test.describe('focus after a modal has closed', () => {
     expect(await app.focused()).toBe('body')
   })
 
+  test('the page stays where a link in the modal has taken it', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await page.evaluate(() => scrollTo(0, 1500))
+    await closeWithEsc(app, 'a')
+    await app.expectFocus('open-a')
+    expect(await page.evaluate(() => scrollY)).toBe(1500)
+  })
+
   test('a button pressed only to scroll the page does not get the focus', async ({ app, page }) => {
     await app.goto()
     for (const event of ['pointerdown', 'pointercancel'])
