@@ -1,7 +1,7 @@
 import type { StoppableEvent } from '@final-modal/solid'
 import type { Artwork } from '../../art'
 import type { Booking, Field, Rate, VisitDay } from './booking'
-import { createMemo, createSignal, createStore, createUniqueId, Show, snapshot, untrack } from 'solid-js'
+import { createMemo, createSignal, createStore, createUniqueId, reconcile, Show, snapshot, untrack } from 'solid-js'
 import { countTickets, formatDay, formatPeople, formatTickets, formatTotal, isStarted, newBooking, problems } from './booking'
 import { BookingTicket } from './BookingTicket'
 import { KeepDialog } from './KeepDialog'
@@ -46,9 +46,15 @@ export function BookingDialog(props: BookingDialogProps) {
   /** What the visitor wants to do with an unfinished booking. */
   let answer: 'keep' | 'discard' | undefined
 
-  function change(part: Partial<Booking>) {
+  function change(part: Partial<Omit<Booking, 'tickets'>>) {
     setBooking((draft) => {
       Object.assign(draft, part)
+    })
+  }
+
+  function changeTickets(rate: string, count: number) {
+    setBooking((draft) => {
+      draft.tickets[rate] = count
     })
   }
 
@@ -69,7 +75,7 @@ export function BookingDialog(props: BookingDialogProps) {
   function start() {
     answer = undefined
     if (!props.kept) {
-      change(newBooking(props.rates))
+      setBooking(reconcile(newBooking(props.rates)))
       setStep(0)
       setChecked([])
       reviewed = false
@@ -111,7 +117,7 @@ export function BookingDialog(props: BookingDialogProps) {
     },
     {
       heading: 'Who is coming?',
-      content: () => <TicketCounts rates={props.rates} tickets={booking.tickets} onChange={tickets => change({ tickets })} />,
+      content: () => <TicketCounts rates={props.rates} tickets={booking.tickets} onChange={changeTickets} />,
     },
     {
       heading: 'Your details',

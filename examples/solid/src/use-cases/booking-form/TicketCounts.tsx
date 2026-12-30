@@ -5,7 +5,7 @@ import { canAdd, formatPrice, MOST_TICKETS } from './booking'
 interface TicketCountsProps {
   rates: Rate[]
   tickets: Tickets
-  onChange: (tickets: Tickets) => void
+  onChange: (rate: string, count: number) => void
 }
 
 export function TicketCounts(props: TicketCountsProps) {
@@ -13,7 +13,7 @@ export function TicketCounts(props: TicketCountsProps) {
 
   function add(rate: string, count: number) {
     if (canAdd(props.tickets, rate, count))
-      props.onChange({ ...props.tickets, [rate]: props.tickets[rate]! + count })
+      props.onChange(rate, props.tickets[rate]! + count)
   }
 
   return (
