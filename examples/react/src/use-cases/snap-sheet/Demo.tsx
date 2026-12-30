@@ -9,9 +9,6 @@ import { WorkDetails } from './WorkDetails'
 import { WorkList } from './WorkList'
 import './demo.css'
 
-/** Beside the plan, on a wide screen, there is room for more of the sheet. */
-const getFirstStop = () => window.matchMedia('(min-width: 48rem)').matches ? 1 : 0
-/** The width only decides where the sheet starts. */
 const watchNothing = () => () => {}
 
 export default function Demo() {
@@ -20,6 +17,11 @@ export default function Demo() {
   const heading = useRef<HTMLHeadingElement>(null)
 
   const [open, setOpen] = useState(true)
+  /** Beside the plan, on a wide screen, there is room for more of the sheet. Only at the start: later the sheet stays where it is. */
+  const [getFirstStop] = useState(() => {
+    let stop: number | undefined
+    return () => stop ??= window.matchMedia('(min-width: 48rem)').matches ? 1 : 0
+  })
   /** A server does not know how wide the screen is. */
   const firstStop = useSyncExternalStore(watchNothing, getFirstStop, () => 0)
   const [stop = firstStop, setStop] = useState<number>()
