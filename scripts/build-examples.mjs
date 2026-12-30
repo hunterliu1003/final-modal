@@ -13,6 +13,7 @@ const BUILDS = {
   'vue-nuxt': base => ({ script: 'generate', env: { NUXT_APP_BASE_URL: base } }),
   'react-next': base => ({ script: 'build:static', env: { BASE_PATH: base.slice(0, -1) } }),
   'svelte-kit': base => ({ script: 'build:static', env: { BASE_PATH: base.slice(0, -1) } }),
+  'solid-ssr': base => ({ script: 'build:static', args: ['--base', base] }),
   'web-astro': base => ({ script: 'build', args: ['--base', base] }),
 }
 
