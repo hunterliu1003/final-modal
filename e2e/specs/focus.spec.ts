@@ -653,6 +653,20 @@ test.describe('focus of modals on top of each other', () => {
     expect(focused).toEqual([true, true])
   })
 
+  for (const [name, what] of [['a', 'a modal'], ['d', 'a dialog']] as const) {
+    test(`a field in ${what} keeps the focus that the app gives it as soon as that has rendered`, async ({ app, page, platform }) => {
+      test.skip(platform === 'solid' || platform === 'web', 'An app cannot wait for that.')
+      await app.goto({ content: { [name]: 'inputs' } })
+      await page.evaluate(async (name) => {
+        fixture.setShow(name, true)
+        await fixture.rendered!()
+        document.getElementById(`${name}-two`)!.focus()
+      }, name)
+      await app.expectEvent(name, 'opened')
+      await app.expectFocus(`${name}-two`)
+    })
+  }
+
   test('one that closes before the focus has moved in leaves it where it was in the one below', async ({ app, page }) => {
     await app.goto({ a: { focusTrap: { initialFocus: '#a-input' } } })
     await page.click('#open-a')

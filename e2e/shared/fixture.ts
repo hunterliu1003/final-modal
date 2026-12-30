@@ -128,6 +128,8 @@ export interface Platform {
   closeAll: () => Promise<PromiseSettledResult<string>[]>
   opened: () => readonly { modalId: PropertyKey | undefined, status: string, close: () => Promise<string> }[]
   handles: Record<'h' | 'k', Handle>
+  /** What an app waits for before it touches what a change has rendered, where the framework has such a thing. */
+  rendered?: () => unknown
 }
 
 export interface Sample {
@@ -335,6 +337,7 @@ export function createFixture(config: Config) {
           openModals: to.opened,
           opened: () => to.opened().map(modal => modal.modalId),
           handle: (name: 'h' | 'k') => to.handles[name],
+          rendered: to.rendered,
           setShow,
           getShow: (name: Name) => state.shows[name],
           setProps: (name: Name, patch: Props) => set({ props: { ...state.props, [name]: { ...state.props[name], ...resolveProps(patch) } } }),
