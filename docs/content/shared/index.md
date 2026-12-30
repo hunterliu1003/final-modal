@@ -1,10 +1,10 @@
 ---
 title: "Final Modal for $[framework]"
-description: "Final Modal is the most powerful yet most light-weight modal library for $[framework]"
+description: "Modals and dialogs for $[framework]: focus trap, scroll lock, stacking, transitions, swipe to close, and modals you open from code. The look is up to you."
 navigation: false
 seo:
   title: "Modals made easy for $[developers]"
-  description: "Final Modal is the most powerful yet most light-weight modal library for $[framework]"
+  description: "Modals and dialogs for $[framework]: focus trap, scroll lock, stacking, transitions, swipe to close, and modals you open from code. The look is up to you."
 ---
 
 ::u-page-hero
@@ -19,7 +19,7 @@ ui:
 Modals made easy for $[developers]
 
 #description
-The most powerful yet most light-weight modal library for $[framework].
+Focus, scroll lock, stacking, transitions, swiping to close and modals you open from code are taken care of. The look is up to you.
 
 #links
   :::u-button

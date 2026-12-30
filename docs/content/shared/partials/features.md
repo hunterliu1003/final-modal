@@ -81,11 +81,11 @@
 
     ::::feature-card
     ---
-    icon: i-lucide-feather
+    icon: i-lucide-blend
     ---
     #title
-    Tiny footprint
+    Transitions
     #description
-    Final Modal focuses on the core functionality of modals, leaves the complex CSS up to the developer.
+    Fades and slides are built in. Write your own in CSS or JavaScript: a modal stays until they have ended.
     ::::
   :::
