@@ -22,6 +22,8 @@ const NAMES_IN_MOST = {
   modalPage: '/api/components/final-modal',
   dialogPage: '/api/components/final-dialog',
   useModalPage: '/api/functions/use-modal',
+  modals: 'useModals()',
+  modalsPage: '/api/functions/use-modals',
 }
 
 const EVENTS = { beforeOpen: 'beforeOpen', beforeClose: 'beforeClose', opened: 'opened', closed: 'closed' }
@@ -37,12 +39,15 @@ const NAMES_IN: Record<Platform, Partial<typeof NAMES_IN_MOST>> = {
     modalPage: '/api/components/vue-final-modal',
     dialogPage: '/api/components/vue-final-dialog',
     useModalPage: '/api/composables/use-modal',
+    modals: 'useVfm()',
+    modalsPage: '/api/composables/use-vfm',
   },
   react: {
     class: 'className',
     contentClass: 'contentClassName',
     overlayClass: 'overlayClassName',
     useModalPage: '/api/hooks/use-modal',
+    modalsPage: '/api/hooks/use-modals',
   },
   svelte: {},
   solid: {},
@@ -52,6 +57,8 @@ const NAMES_IN: Record<Platform, Partial<typeof NAMES_IN_MOST>> = {
     dialog: '<final-dialog>',
     useModal: 'injectModal()',
     useModalPage: '/api/functions/inject-modal',
+    modals: 'FinalModals',
+    modalsPage: '/api/functions/final-modals',
   },
   web: {
     ...EVENTS,
@@ -63,6 +70,8 @@ const NAMES_IN: Record<Platform, Partial<typeof NAMES_IN_MOST>> = {
     modalPage: '/api/elements/final-modal',
     dialogPage: '/api/elements/final-dialog',
     useModalPage: '/api/functions/create-modal',
+    modals: 'modals',
+    modalsPage: '/api/functions/modals',
   },
 }
 
