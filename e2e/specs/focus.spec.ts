@@ -49,6 +49,25 @@ test.describe('focus while a modal is open', () => {
     }
   })
 
+  test('Tab goes into a frame after the last control, and comes back from there', async ({ app, page }) => {
+    await app.goto({ content: { a: 'inputs' } })
+    await app.open('a')
+    await app.content('a').evaluate((content) => {
+      const frame = Object.assign(document.createElement('iframe'), { id: 'video', srcdoc: '<input>' })
+      const hidden = Object.assign(document.createElement('iframe'), { width: '0', height: '0' })
+      content.append(frame, hidden)
+    })
+    await page.frameLocator('#video').locator('input').waitFor()
+    const visited: (string | undefined)[] = []
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab')
+      visited.push(await page.evaluate(() => document.activeElement?.id))
+    }
+    expect(visited.filter(id => id === 'video').length).toBeGreaterThan(1)
+    /** After the frame, the page ends, and nothing has the focus before the next one. */
+    expect(await page.evaluate(ids => ids.filter(id => id && !document.getElementById(id)!.closest('#a')), visited)).toEqual([])
+  })
+
   test('focus that a script moves out comes back, and goes to the content when the element that had it is removed', async ({ app, page }) => {
     await app.goto()
     await app.openByClick('a')

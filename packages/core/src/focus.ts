@@ -3,7 +3,7 @@ import type { ModalStack, Opener, StackEntry } from './page'
 import type { FocusTrapOptions } from './types'
 import type { AfterRender } from './utils'
 import { createFocusTrap } from 'focus-trap'
-import { closest, contains, getActiveElement, hasPage, isShown, parentOf, refocus, treeOf } from './dom'
+import { closest, contains, findAll, getActiveElement, hasPage, isShown, parentOf, refocus, treeOf } from './dom'
 import { getPage } from './page'
 import { lastPress, POPUPS } from './press'
 import { findContaining } from './stack'
@@ -90,6 +90,13 @@ function giveBack(element: HTMLElement | SVGElement, { preventScroll = true }: F
   element.focus({ preventScroll })
   /** One that got disabled does not take it: focus-trap looks for another one then. */
   return isFocused(element) ? false : element
+}
+
+/** Whether a frame comes before or after what has the focus. focus-trap would pass it by, and only the browser can move the focus into one. */
+function hasFrame(root: Element, position: number) {
+  const focused = getActiveElement(root)
+  return findAll(root, 'iframe:not([tabindex="-1"])').some(frame => !!focused && !!(focused.compareDocumentPosition(frame) & position)
+    && frame.offsetWidth > 1 && frame.offsetHeight > 1 && getComputedStyle(frame).visibility === 'visible')
 }
 
 function isFocused(element: Element) {
@@ -191,6 +198,8 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       },
       /** Controls inside a web component of the content are tab stops too. */
       tabbableOptions: { getShadowRoot: true },
+      isKeyForward: e => e.key === 'Tab' && !e.shiftKey && !hasFrame(root, Node.DOCUMENT_POSITION_FOLLOWING),
+      isKeyBackward: e => e.key === 'Tab' && e.shiftKey && !hasFrame(root, Node.DOCUMENT_POSITION_PRECEDING),
       document: tree as Document,
       ...others,
       /** Also asked when the modal above has closed: the focus stays in this one then, or comes back to where it was. */
