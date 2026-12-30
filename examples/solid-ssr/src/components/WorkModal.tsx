@@ -10,7 +10,8 @@ export function WorkModal() {
   const params = useParams<{ slug?: string }>()
   const navigate = useNavigate()
 
-  const open = createMemo(() => params.slug !== undefined)
+  /** Told to close, the modal leaves at once and does not wait for the browser to go back: a second Esc until then would go back twice. */
+  const [open, setOpen] = createSignal(() => params.slug !== undefined)
   /** The work that was open last: at `/` there is none any more, but the modal still has to leave with one. */
   const shown = createMemo<string | undefined>(last => params.slug ?? last)
 
@@ -38,6 +39,7 @@ export function WorkModal() {
    * also when more has happened since: a frame shares its history with the page around it, and Back would undo what was done there.
    */
   function onOpenChange() {
+    setOpen(false)
     /** The router does not say what comes before a page, but browsers do, since 2026 all of them. In the same document it is always the list. */
     const before = window.navigation?.entries()[navigation.currentEntry!.index - 1]
     if (before?.sameDocument && history.length === entries)
@@ -49,7 +51,7 @@ export function WorkModal() {
   /** Should Back have led elsewhere after all: while the address names the work, it could not be opened again. */
   function onClosed() {
     setSwiped(false)
-    if (open())
+    if (params.slug)
       showList()
   }
 
