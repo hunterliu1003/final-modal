@@ -1,5 +1,5 @@
 import type { ModalStack, StackEntry } from './page'
-import { contains, getActiveElement } from './dom'
+import { contains, getActiveElement, parentOf } from './dom'
 import { getPage } from './page'
 import { moveToLast, removeFrom } from './utils'
 
@@ -69,6 +69,15 @@ export function findPressed(stack: ModalStack, event: Event): StackEntry | undef
 /** The root of the modal an element is in. */
 export function findContaining(stack: ModalStack, element: Element): Element | null {
   return stack.opened.map(entry => entry.element()).findLast(root => contains(root, element)) ?? null
+}
+
+/** The same, also for one that has closed since. */
+export function modalOf(element: Element): Element | null {
+  const { stack, openers } = getPage()
+  let closed: Element | undefined = element
+  while (closed && !openers.has(closed))
+    closed = parentOf(closed)
+  return findContaining(stack, element) ?? closed ?? null
 }
 
 /** What makes a modal inert unless that is rendered inside: the dialog it opened over, or a part of the page that is in `full` screen. */

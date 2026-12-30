@@ -6,7 +6,7 @@ import { createFocusTrap } from 'focus-trap'
 import { closest, contains, findAll, getActiveElement, hasPage, isShown, parentOf, refocus, treeOf } from './dom'
 import { getPage } from './page'
 import { lastPress, POPUPS } from './press'
-import { findContaining } from './stack'
+import { findContaining, modalOf } from './stack'
 
 /** What is opening a modal or a dialog, unless that is something inside of it. */
 export function findOpener(root: Element | undefined): Opener | undefined {
@@ -27,15 +27,6 @@ function openerFrom(element: Element): Opener {
 function closedPopupOf(element: Element): Element | undefined {
   const popup = closest(element, POPUPS)
   return popup && !isShown(popup) && popup !== modalOf(element) ? popup : undefined
-}
-
-/** Also one that has closed since the element was pressed, and stays in the page. */
-function modalOf(element: Element): Element | null {
-  const { stack, openers } = getPage()
-  let closed: Element | undefined = element
-  while (closed && !openers.has(closed))
-    closed = parentOf(closed)
-  return findContaining(stack, element) ?? closed ?? null
 }
 
 /** Nothing has the focus when a modal is taken away and another one opens in the same change. That one is opened by what opened the first one. */
