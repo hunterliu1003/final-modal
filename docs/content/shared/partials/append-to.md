@@ -1,0 +1,1 @@
+Where to render the modal: an element or a selector, or `false` for the place where it is declared. While a [`$[dialog]`]($[dialogPage]) is open, or a part of the page is in full screen, everything outside of that is inert, so a modal that opens then is rendered in there.<!-- only react --> Its content starts anew when that ends before the modal has closed.<!-- /only -->
