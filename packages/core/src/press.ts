@@ -26,8 +26,8 @@ export function trackPresses() {
   if (press.tracked)
     return
   press.tracked = true
-  /** The modal that the first of a series of quick clicks was in, or `null` in the page. After one outside of a modal, the next is for what is behind it. */
-  let startedIn: Element | null | undefined
+  /** The modal that the last click was in, or `null` in the page. After one outside of a modal, the next is for what is behind it. */
+  let last: Element | null | undefined
   let tapping = false
   let tap = { time: Number.NEGATIVE_INFINITY, x: 0, y: 0 }
 
@@ -35,9 +35,15 @@ export function trackPresses() {
   function follow(e: MouseEvent, again: boolean) {
     const target = targetOf(e) as Element
     const modal = findContaining(stack, target)
-    if (!again)
-      startedIn = target === modal ? undefined : modal
-    press.stray = again && startedIn !== undefined && startedIn !== modal
+    const isOutside = target === modal
+    press.stray = again && isElsewhere(modal)
+    /** The third one counts, such as in steps that are a modal each, but does not close what has just opened. */
+    if (!press.stray || !isOutside)
+      last = isOutside ? undefined : modal
+  }
+
+  function isElsewhere(modal: Element | null) {
+    return last !== undefined && last !== modal
   }
 
   document.addEventListener('pointerdown', (e) => {

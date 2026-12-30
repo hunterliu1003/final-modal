@@ -147,17 +147,33 @@ test.describe('the second click of a double one', () => {
   /** The browser counts the clicks, and Playwright only when told. Without a pause, the second one comes before Angular has rendered. */
   async function doubleClick(page: Page, selector: string) {
     await page.mouse.click(...await centerOf(page, selector))
+    await clickAgain(page, 2)
+  }
+
+  async function clickAgain(page: Page, clickCount: number) {
     await page.waitForTimeout(50)
-    await page.mouse.down({ clickCount: 2 })
-    await page.mouse.up({ clickCount: 2 })
+    await page.mouse.down({ clickCount })
+    await page.mouse.up({ clickCount })
   }
 
   test('does not close the modal that the first one opened, and a click after that does', async ({ app, page }) => {
     await app.goto()
     await doubleClick(page, '#open-a')
+    await clickAgain(page, 3)
     await app.expectEvent('a', 'opened')
+    expect(await app.log()).not.toContain('a:beforeClose')
     await page.mouse.click(...await centerOf(page, '#open-a'))
     await app.expectEvent('a', 'closed')
+  })
+
+  test('is followed by one that counts, as in steps that are a modal each', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await doubleClick(page, '#a-open-b')
+    await app.expectEvent('b', 'opened')
+    expect(await app.log()).not.toContain('c:beforeOpen')
+    await clickAgain(page, 3)
+    await app.expectEvent('c', 'opened')
   })
 
   test('presses nothing in a modal that the first one opened, nor behind one that it closed', async ({ app, page }) => {
