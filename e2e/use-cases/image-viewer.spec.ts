@@ -26,15 +26,14 @@ async function spot(page: Page, x: number, y: number) {
 
 /** Stops what is on its way, shortly after its start. */
 async function holdTransitions(page: Page, property: string) {
-  const held = await page.evaluate((property) => {
+  await expect.poll(() => page.evaluate((property) => {
     const transitions = (document.getAnimations() as CSSTransition[]).filter(({ transitionProperty }) => transitionProperty === property)
     for (const transition of transitions) {
       transition.pause()
       transition.currentTime = 40
     }
     return transitions.length
-  }, property)
-  expect(held).toBeGreaterThan(0)
+  }, property)).toBeGreaterThan(0)
 }
 
 /** Flights wait for the test to say how far they are. */
@@ -196,12 +195,13 @@ test('is caught where it is, on its way to the next work and back from a swipe',
   await settled(page)
   await expect(picture(page)).toBeInViewport({ ratio: 1 })
 
-  /** A script takes it back, only as far as the test lets time go on. */
+  /** A script takes it back, only as far as the test lets time go on. Angular needs a frame of that to show anything new. */
   await page.clock.install()
   await page.clock.pauseAt(Date.now() + 60_000)
   const down = await hold(page, 200, 300)
   await down.move(0, 100)
   await down.move(0, -10)
+  await page.clock.runFor(16)
   const [, pulled] = await box(picture(page))
   await down.up()
   await page.clock.runFor(60)
@@ -211,6 +211,7 @@ test('is caught where it is, on its way to the next work and back from a swipe',
   const again = await hold(page, 60, 200)
   expect(await box(picture(page))).toEqual(caught)
   await again.move(0, 60)
+  await page.clock.runFor(16)
   expect(await spot(page, 60, 260)).toEqual(held.map(part => expect.closeTo(part, 1)))
 })
 
