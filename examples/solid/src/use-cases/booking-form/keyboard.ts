@@ -4,7 +4,7 @@ import { showField } from '../../lib/show-field'
  * Tells the styles how much the on-screen keyboard covers, as `--keyboard`: browsers lay it over the page rather than
  * make the page smaller.
  */
-export function followKeyboard(signal: AbortSignal) {
+export function followKeyboard(signal?: AbortSignal) {
   const viewport = window.visualViewport!
   const { style } = document.documentElement
 
@@ -24,5 +24,5 @@ export function followKeyboard(signal: AbortSignal) {
   update()
   viewport.addEventListener('resize', resize, { signal })
   viewport.addEventListener('scroll', update, { signal })
-  signal.addEventListener('abort', () => style.removeProperty('--keyboard'))
+  signal?.addEventListener('abort', () => style.removeProperty('--keyboard'))
 }
