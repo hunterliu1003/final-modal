@@ -109,13 +109,14 @@ jobs:
   # Vue and React on one page
   astro:
     runs-on: ubuntu-latest
+    container: *playwright
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
 
-      - name: Install the browsers
-        run: pnpm --filter e2e exec playwright install --with-deps chromium webkit
+      - name: Install the browsers, if the image has older ones
+        run: pnpm --filter e2e exec playwright install chromium webkit
 
       - name: Build the example with the packages of this repo
         run: node scripts/build-examples.mjs astro
