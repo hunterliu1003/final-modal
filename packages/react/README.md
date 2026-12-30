@@ -1,6 +1,6 @@
 # @final-modal/react
 
-Modals and dialogs for React 18 and 19: focus trap, scroll lock, stacking, transitions, swipe to close, and modals you open from code. You write the markup and the styles.
+Modals and dialogs for React 18 and 19, and for Preact through `preact/compat`: focus trap, scroll lock, stacking, transitions, swipe to close, and modals you open from code. You write the markup and the styles.
 
 [Documentation](https://react.final-modal.org) · [Use cases](https://react.final-modal.org/use-cases) · [Changelog](https://github.com/hunterliu1003/final-modal/blob/master/packages/react/CHANGELOG.md)
 
@@ -9,6 +9,8 @@ Modals and dialogs for React 18 and 19: focus trap, scroll lock, stacking, trans
 ```sh
 npm install @final-modal/react@beta
 ```
+
+It is in beta: please [tell us](https://github.com/hunterliu1003/final-modal/issues) what does not work.
 
 Import the stylesheet once. It is small, and sits in the cascade layer `vfm`, so that your own styles win:
 

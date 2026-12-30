@@ -176,7 +176,7 @@ function createScrollLock(): {
 
 **Returns:**
 
-- The same functions and constants the package exports, bound to the new instance. The top-level exports are one shared instance created this way.
+- The functions and constants the package exports, bound to the new instance, but for `unlockCopy()`, which needs none. The top-level exports are one shared instance created this way.
 
 **Example:**
 
@@ -242,6 +242,7 @@ interface LockState {
   originalOverflowY?: string;
   reservedScrollBarGap?: ReservedScrollBarGap;
   stopTouchEventListener?: () => void;
+  stopKeepingPlace?: () => void;
   stopWatchingStyle?: () => void;
 }
 
@@ -260,6 +261,7 @@ interface ReservedScrollBarGap {
 - `originalOverflowY?: string` - Original inline overflow-y value
 - `reservedScrollBarGap?: ReservedScrollBarGap` - Present when `reserveScrollBarGap` kept the scrollbar's room: the property it set, its original inline value, the value it set and the scrollbar's width
 - `stopTouchEventListener?: () => void` - Function to cleanup the iOS touch event listeners
+- `stopKeepingPlace?: () => void` - Function to cleanup what puts the page back in its place after the keyboard of iOS has moved it
 - `stopWatchingStyle?: () => void` - Function to stop watching the element's style for writes over the lock
 
 ## Exported Constants
