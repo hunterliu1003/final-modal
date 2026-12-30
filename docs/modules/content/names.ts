@@ -89,6 +89,7 @@ export function namesOf(platform: Platform): Record<string, string> {
     developers: platform === 'web' ? 'web developers' : `${framework} developers`,
     package: `@final-modal/${platform}`,
     install: `@final-modal/${platform}${TAG}`,
+    cdn: `@final-modal/${platform}${TAG || (platform === 'vue' ? '@5' : '@1')}`,
     beta: TAG && 'It is in beta: please [tell us](https://github.com/hunterliu1003/final-modal/issues) what does not work.',
   }
 }
