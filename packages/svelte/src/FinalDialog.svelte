@@ -18,7 +18,7 @@ the one with an `autofocus` attribute.
 <script lang="ts">
   import { createDialog } from '@final-modal/core'
   import { untrack } from 'svelte'
-  import { connect, entryFor, lifecycleConfig } from './lifecycle.svelte.js'
+  import { connect, entryFor, followOpen, lifecycleConfig } from './lifecycle.svelte.js'
   import { provideModal, readable, setParent } from './modals.js'
 
   let {
@@ -52,12 +52,14 @@ the one with an `autofocus` attribute.
     lockScroll,
   })
 
+  const entry = entryFor(untrack(() => open))
   const dialog = createDialog({
-    ...lifecycleConfig(latest, entryFor(untrack(() => open))),
+    ...lifecycleConfig(latest, entry),
     options: () => untrack(latest),
   })
   const read = readable(dialog)
   connect(latest, dialog)
+  followOpen(entry, dialog, () => open, next => open = next)
 
   const context = {
     close: () => void dialog.toggle(false),

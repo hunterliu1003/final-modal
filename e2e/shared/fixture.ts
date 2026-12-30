@@ -69,6 +69,8 @@ export interface Config extends Partial<Record<Name, Props>> {
   place?: 'scroller' | 'relative'
   /** The open state is bound, but what the modal writes back is ignored. */
   oneWay?: Name[]
+  /** The button in `h` and `k` closes them by an open state that their component binds. */
+  bindsOpen?: boolean
   containers?: 0 | 1 | 2
   /** Without the plugin, for a platform that has one. No modal is declared then, because each needs it. */
   manager?: boolean

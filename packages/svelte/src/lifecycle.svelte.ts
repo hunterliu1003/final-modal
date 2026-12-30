@@ -1,8 +1,8 @@
-import type { AfterRender, LifecycleConfig, ModalId, ModalLifecycleHooks, ModalToggle, StoppableEvent } from '@final-modal/core'
+import type { AfterRender, Lifecycle, LifecycleConfig, ModalId, ModalLifecycleHooks, ModalToggle, StoppableEvent } from '@final-modal/core'
 import type { AppModalEntry, ModalContextValue } from './modals.js'
 import { createHookTransitions, createLifecycle } from '@final-modal/core'
 import { onMount, untrack } from 'svelte'
-import { getEntry, getModals, getParent, readable } from './modals.js'
+import { getModals, getParent, getRenderedEntry, readable } from './modals.js'
 
 /** What every modal component takes, also one of your own. */
 export interface ModalLifecycleProps {
@@ -47,9 +47,25 @@ function createAfterRender(): AfterRender {
   }
 }
 
-/** What opens a modal from code, unless that has an `open` of its own. Asked only once: from the first change on, a bound `open` has a value. */
-export function entryFor(open: boolean | undefined) {
-  return open === undefined ? getEntry() : undefined
+type GetEntry = () => AppModalEntry | undefined
+
+/** What opens this modal from code, if anything does: one that is given an `open` is up to whoever gives it. */
+export function entryFor(open: boolean | undefined): GetEntry {
+  const rendered = getRenderedEntry()
+  let follows = $state(open === undefined)
+  if (rendered) {
+    onMount(() => {
+      /** One that takes the place of another is opened from code as well, although a bound `open` has a value by then. */
+      follows ||= rendered.modals === 0
+      if (!follows)
+        return
+      rendered.modals = (rendered.modals ?? 0) + 1
+      return () => {
+        rendered.modals!--
+      }
+    })
+  }
+  return () => follows ? rendered?.entry : undefined
 }
 
 /** jsdom before 31 does not have `reportError()`. */
@@ -72,18 +88,18 @@ function call(callback: () => void, event?: StoppableEvent) {
 }
 
 /** The props are read untracked: an effect that opens or closes a modal must not follow them. */
-export function lifecycleConfig(props: () => ModalLifecycleProps, entry: AppModalEntry | undefined): Omit<LifecycleConfig, 'transitions'> {
+export function lifecycleConfig(props: () => ModalLifecycleProps, entry: GetEntry): Omit<LifecycleConfig, 'transitions'> {
   /** In JavaScript it may be what the modal shows, as in `open={photo}`. */
   const owner = () => {
     const open = untrack(() => props().open)
-    return entry || open == null ? undefined : !!open
+    return untrack(entry) || open == null ? undefined : !!open
   }
 
   return {
     owner,
     modals: getModals(),
     id: () => untrack(() => props().modalId),
-    handle: () => entry?.handle,
+    handle: () => untrack(entry)?.handle,
     parent: getParent(),
     afterRender: createAfterRender(),
     events: {
@@ -108,6 +124,29 @@ export function connect(props: () => object, { mount, sync, unmount }: { mount: 
   $effect(() => {
     props()
     untrack(sync)
+  })
+}
+
+/**
+ * Lets a component that `useModal()` opened open and close its modal by its own `open` as well, as where it is declared.
+ * For that to be a change, `open` also has to hold what `useModal()` made of the modal.
+ */
+export function followOpen(entry: GetEntry, { get, subscribe, setOpen }: Pick<Lifecycle, 'get' | 'subscribe' | 'setOpen'>, open: () => boolean | undefined, write: (open: boolean) => void) {
+  const read = readable({ get, subscribe })
+  const differs = () => !!open() !== get().open
+  let last = untrack(open)
+  $effect(() => {
+    if (!entry())
+      return
+    read()
+    open()
+    untrack(() => {
+      if (open() !== last && differs())
+        setOpen(!!open())
+      if (differs())
+        write(get().open)
+      last = open()
+    })
   })
 }
 
@@ -155,7 +194,8 @@ export interface UseModalLifecycleReturn extends ModalContextValue {
  * ```
  */
 export function useModalLifecycle(props: () => ModalLifecycleProps, hooks: ModalLifecycleHooks): UseModalLifecycleReturn {
-  const config = lifecycleConfig(props, entryFor(untrack(() => props().open)))
+  const entry = entryFor(untrack(() => props().open))
+  const config = lifecycleConfig(props, entry)
   const transitions = createHookTransitions(hooks, config.afterRender)
   const lifecycle = createLifecycle({ ...config, transitions })
   const read = readable(lifecycle)
@@ -171,6 +211,12 @@ export function useModalLifecycle(props: () => ModalLifecycleProps, hooks: Modal
       transitions.hide()
       lifecycle.unmount()
     },
+  })
+
+  followOpen(entry, lifecycle, () => props().open, (next) => {
+    /** Without a value, the component may have no `open` to write. */
+    if (props().open !== undefined)
+      config.events.openChange?.(next, false)
   })
 
   const { setOpen, reportClosed, toggle } = lifecycle

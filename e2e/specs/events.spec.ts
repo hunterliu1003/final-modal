@@ -164,6 +164,20 @@ test.describe('events and results', () => {
     expect(await app.log()).toEqual(['h:beforeOpen', 'h:opened', 'h:beforeClose', 'h:closed'])
   })
 
+  test('opened from code: its component closes it by the open state that it binds', async ({ app, page }) => {
+    test.skip(!app.platform.bindsOpen, 'Only who opens it holds that state.')
+    await app.goto({ bindsOpen: true })
+    for (const name of ['h', 'k'] as const) {
+      for (let times = 0; times < 2; times++) {
+        expect(await page.evaluate(name => fixture.handle(name).open(), name)).toBe('opened')
+        await page.click(`#${name}-close`)
+        await app.expectEvent(name, 'closed')
+        await expect(app.root(name)).toBeHidden()
+        expect(await page.evaluate(name => fixture.handle(name).status(), name)).toBe('closed')
+      }
+    }
+  })
+
   test('stopped before events: nothing changes, and the owner gets its state back', async ({ app, page }) => {
     await app.goto()
     await page.evaluate(() => {

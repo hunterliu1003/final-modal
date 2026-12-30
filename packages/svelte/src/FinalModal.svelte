@@ -39,7 +39,7 @@
   import { untrack } from 'svelte'
   import { createAttachmentKey } from 'svelte/attachments'
   import { hearEventsIn } from './events.js'
-  import { connect, entryFor, lifecycleConfig } from './lifecycle.svelte.js'
+  import { connect, entryFor, followOpen, lifecycleConfig } from './lifecycle.svelte.js'
   import { isFromServer, provideModal, readable, setParent } from './modals.js'
   import { replaceStyle } from './style.js'
   import { readTransition } from './transition.js'
@@ -106,7 +106,7 @@
     threshold,
     showSwipeBanner,
     preventNavigationGestures,
-    keepMounted: keepMounted ?? entry?.keepAlive,
+    keepMounted: keepMounted ?? entry()?.keepAlive,
   })
 
   const { events, ...config } = lifecycleConfig(latest, entry)
@@ -135,6 +135,7 @@
       taken = true
     },
   })
+  followOpen(entry, modal, () => open, next => open = next)
 
   const context = {
     close: () => void modal.toggle(false),
