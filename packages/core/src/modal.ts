@@ -412,8 +412,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   }
 
   function takesEsc(e: KeyboardEvent) {
-    /** Esc also ends the composition of an input method. */
-    return e.key === 'Escape' && !e.isComposing && findPressed(stack, e) === entry
+    /** Esc also drops the word of an input method. Safari sends it a moment later, when only its code still tells. */
+    return e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && findPressed(stack, e) === entry
   }
 
   /** The selects, menus and popovers in the modal that are open, as far as their controls tell. */
