@@ -75,6 +75,17 @@ test('has the panel below step back, and Esc closes one after the other', { tag:
   await expect(button(page, 'Bag, 2 items')).toBeFocused()
 })
 
+test('has all panels leave together, each from its place in the stack', { tag: '@desktop' }, async ({ page }) => {
+  await openPayment(page)
+  await button(page, 'Pay €96.00').click()
+  await arrived(page, 'Order confirmed')
+
+  const panels = await page.evaluateHandle(() => Array.from(document.querySelectorAll<HTMLElement>('.panel__content')))
+  await page.keyboard.press('Escape')
+  await expect(panel(page)).toHaveCount(0)
+  expect(await panels.evaluate(panels => panels.map(({ style }) => style.getPropertyValue('--above')))).toEqual(['2', '1', '0'])
+})
+
 test('orders what is in the bag, for whom it says', async ({ page }) => {
   await openPayment(page)
   await page.getByLabel('Name', { exact: true }).fill('Ada Lind')
