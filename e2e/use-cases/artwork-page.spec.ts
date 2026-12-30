@@ -212,7 +212,7 @@ test('does not leave a second time after a swipe back', { tag: '@phone' }, async
 
 test('comes open from the server, and stays as it is', async ({ page, request }) => {
   const html = await (await request.get('works/great-wave?from=a-letter')).text()
-  expect(html).toContain('<title>Under the Wave off Kanagawa, Katsushika Hokusai · Atrium</title>')
+  expect(html).toMatch(/<title[^>]*>Under the Wave off Kanagawa, Katsushika Hokusai · Atrium<\/title>/)
   expect(html).toMatch(/<meta name="description" content="Three fishing boats/)
   expect(html).toMatch(/<link rel="canonical" href="https:\/\/[^"?]+\/works\/great-wave"/)
   expect(html).toMatch(/<meta property="og:image" content="https:\/\/[^"]+\/art\/great-wave-1400\.webp"/)
