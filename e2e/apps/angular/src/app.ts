@@ -1,6 +1,6 @@
 import type { Type, ViewRef } from '@angular/core'
 import type { Name } from '../../../shared/fixture'
-import { afterNextRender, ApplicationRef, Component, DestroyRef, Directive, effect, inject, Injectable, input, signal, TemplateRef, untracked, ViewContainerRef } from '@angular/core'
+import { afterNextRender, ApplicationRef, Component, createComponent, DestroyRef, Directive, effect, EnvironmentInjector, inject, Injectable, Injector, input, signal, TemplateRef, untracked, ViewContainerRef } from '@angular/core'
 import { FinalModals, injectModal } from '@final-modal/angular'
 import { NodeList } from './content'
 import { FIXTURE, HOST, STATE } from './fixture'
@@ -24,6 +24,16 @@ class OuterModal {
   constructor() {
     const page = inject(PageModals)
     page.handles.h = page.createHandle('h')
+  }
+}
+
+@Component({ selector: 'overlay-panel', template: '' })
+class OverlayPanel {
+  constructor() {
+    const page = inject(PageModals)
+    page.handles.h = page.createHandle('h')
+    if (page.config.open?.includes('h'))
+      page.handles.h.open()
   }
 }
 
@@ -62,7 +72,7 @@ class OuterModal {
 class PageModals {
   private readonly fixture = inject(FIXTURE)
   protected readonly state = inject(STATE)
-  protected readonly config = this.fixture.config
+  readonly config = this.fixture.config
   protected readonly own = this.fixture.events('l')
   protected readonly ownNodes = this.fixture.content('l')
   readonly handles = { h: this.createHandle('h'), k: this.createHandle('k') }
@@ -70,6 +80,15 @@ class PageModals {
   constructor() {
     const { open, close, toggle, closeAll, opened } = inject(FinalModals)
     const app = inject(ApplicationRef)
+    const injectors = { environmentInjector: inject(EnvironmentInjector), elementInjector: inject(Injector) }
+    if (this.config.inside === 'h-in-overlay') {
+      /** As a `ComponentPortal` does it. */
+      afterNextRender(() => {
+        const { hostView, location } = createComponent(OverlayPanel, injectors)
+        document.body.append(location.nativeElement)
+        app.attachView(hostView)
+      })
+    }
     afterNextRender(() => this.fixture.connect({ open, close, toggle, closeAll, opened, handles: this.handles, rendered: () => app.whenStable() }))
   }
 

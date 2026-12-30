@@ -91,8 +91,7 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
       ? container.createComponent(component, { ...options, injector })
       : createComponent(component, { ...options, environmentInjector, elementInjector: injector })
     if (!inPlace) {
-      /** Not its element alone: a modal that it creates itself goes next to that, to a place that Angular keeps there. */
-      document.body.append(...(ref.hostView as EmbeddedViewRef<C>).rootNodes)
+      document.body.append(...nodesOf(ref))
       appRef.attachView(ref.hostView)
     }
     /** With `keepMounted`, it may still be there when the application goes. */
@@ -102,6 +101,16 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
     slot.keepMounted = keepMounted
     current = { ref, names: names() }
     return true
+  }
+
+  /** The CDK puts only the element of a component into an overlay. Angular then finds no place next to it for what that creates. */
+  function place() {
+    const creator: Element | undefined = container?.element.nativeElement
+    if (!current || !creator?.isConnected || current.ref.location.nativeElement.isConnected)
+      return
+    creator.after(...nodesOf(current.ref))
+    /** It looks for its place in the page after a render, and this may come after the last one. */
+    current.ref.changeDetectorRef.markForCheck()
   }
 
   function detach() {
@@ -117,6 +126,7 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
     return zone.run(() => {
       try {
         const shown = show()
+        place()
         current?.ref.changeDetectorRef.detectChanges()
         return shown
       }
@@ -180,6 +190,11 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
     destroy,
     status: computed(() => state().status),
   }
+}
+
+/** Its element, and the anchor next to it for a modal that it creates itself. */
+function nodesOf({ hostView }: ComponentRef<unknown>): Node[] {
+  return (hostView as EmbeddedViewRef<unknown>).rootNodes
 }
 
 /** Angular takes the names of a template, and the types here know the ones of the class. */

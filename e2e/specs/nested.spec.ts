@@ -54,6 +54,19 @@ test.describe('modals opened from each other', () => {
     await app.expectFocus('content of k')
   })
 
+  test('one from code opens from the component of an overlay', async ({ app, page, platform }) => {
+    test.skip(platform !== 'angular', 'It does not render next to the component that creates it.')
+    await app.goto({ inside: 'h-in-overlay' })
+    await page.evaluate(() => void fixture.handle('h').open())
+    await app.expectEvent('h', 'opened')
+    await app.expectFocus('content of h')
+    await page.keyboard.press('Escape')
+    await app.expectEvent('h', 'closed')
+    /** Asked for before the component is in the page. */
+    await app.goto({ inside: 'h-in-overlay', open: ['h'] })
+    await app.expectEvent('h', 'opened')
+  })
+
   test('both cover the screen when the outer one opens again, also in a parent with a transform', async ({ app, page }) => {
     await app.goto({ inside: 'b-in-a', css: ['transformed'] })
     await app.open('a')
