@@ -14,4 +14,5 @@ export const demos: Record<string, (() => Promise<{ Demo: Type<unknown> }>) | un
   'modal-nested': () => import('./basics/modal-nested/demo'),
   'modal-keep-alive': () => import('./basics/modal-keep-alive/demo'),
   'modal-drag-resize': () => import('./basics/modal-drag-resize/demo'),
+  'native-dialog': () => import('./basics/native-dialog/demo'),
 }
