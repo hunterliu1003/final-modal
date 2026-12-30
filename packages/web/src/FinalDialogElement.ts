@@ -34,7 +34,16 @@ export class FinalDialogElement extends ModalElement<FinalDialogOptions> {
   }
 
   protected readonly probe = h('div')
-  protected readonly core = createDialog({ ...this.config(), options: () => this.options })
+  protected readonly core = createDialog({
+    ...this.config(),
+    events: {
+      ...this.config().events,
+      /** It can be open already when it is taken over. */
+      stopped: opening => opening && this.#dialog?.close(),
+    },
+    options: () => this.options,
+  })
+
   #dialog: HTMLDialogElement | undefined
   /** A morph takes away the `open` that the browser wrote. */
   readonly #attributes = new MutationObserver(() => this.refresh())
@@ -66,6 +75,9 @@ export class FinalDialogElement extends ModalElement<FinalDialogOptions> {
       this.#attributes.disconnect()
       if (dialog)
         this.#attributes.observe(dialog, { attributeFilter: ['open'] })
+      /** Opened before this element could notice, such as by a command while the script was loading. */
+      if (dialog?.open)
+        this.open = true
     }
     /** Without a dialog it waits for one, as in a part of the page that is hidden. */
     this.probe.hidden = !dialog
