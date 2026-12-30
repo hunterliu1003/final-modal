@@ -73,6 +73,12 @@ the one with an `autofocus` attribute.
   setParent(dialog)
 
   const restyle = followStyle(() => style)
+
+  /** The event can come once the component is gone, when Svelte warns about reading a prop. */
+  let tellClosed: typeof onclose
+  $effect.pre(() => {
+    tellClosed = onclose
+  })
 </script>
 
 <dialog
@@ -83,7 +89,7 @@ the one with an `autofocus` attribute.
     oncancel?.(event)
     dialog.onCancel(event)
   }}
-  onclose={event => dialog.onClose(() => onclose?.(event))}
+  onclose={event => dialog.onClose(() => tellClosed?.(event))}
   {@attach dialog.setElement}
 >
   {@render children?.(context)}
