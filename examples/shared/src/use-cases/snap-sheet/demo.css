@@ -1,8 +1,6 @@
-/** These change in every frame of a drag, and only who asks for them hears of it: not all that is on the plan. */
-@property --sheet { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@property --cover { syntax: '<number>'; inherits: false; initial-value: 0; }
-@property --top { syntax: '*'; inherits: false; }
-@property --spare { syntax: '*'; inherits: false; }
+/** How high the sheet stands, and how far it has come from its middle stop to its highest one, from 0 to 1. */
+@property --sheet { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --cover { syntax: '<number>'; inherits: true; initial-value: 0; }
 
 /** Which part of the plan shows when there is no room for all of it: 0 is its top, 1 its bottom. */
 @property --focus { syntax: '<number>'; inherits: false; initial-value: 0; }
@@ -26,8 +24,6 @@
   will-change: scale;
 
   &::after {
-    --cover: inherit;
-
     position: absolute;
     inset: 0;
     background: var(--scrim);
@@ -40,8 +36,6 @@
 
 /** On a phone it makes room for the plan as the sheet comes up. */
 .museum__bar {
-  --sheet: inherit;
-
   position: absolute;
   inset: .75rem min(1rem, 4vw) auto;
   z-index: 1;
@@ -78,7 +72,6 @@
 
 /** A drawing with a scale of its own, in pixels. Whoever needs larger text has all of it in the list. */
 .plan {
-  --sheet: inherit;
   --width: calc(100cqw - 56px);
   --height: calc(var(--width) * 7 / 6);
   --top: clamp(16px, 11.5rem - var(--sheet), 3.5rem);
