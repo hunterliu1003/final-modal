@@ -1,0 +1,23 @@
+<main class="stage">
+  <h1>How was your visit?</h1>
+  <p role="status">Your note goes to the people who hang the art.</p>
+  <button type="button" class="button button--primary" command="--open" commandfor="note">Write a note</button>
+</main>
+
+<!-- Closed, it is still in the page, and so is what was typed in it. -->
+<final-modal id="note" class="note" overlay-transition="note" content-transition="note" aria-labelledby="note-title">
+  <div slot="overlay" class="note__overlay"></div>
+  <div class="note__content">
+    <form>
+      <h2 id="note-title">A note to the museum</h2>
+      <label class="field">
+        <span>What did you like, and what not?</span>
+        <textarea required autofocus></textarea>
+      </label>
+      <div class="note__buttons">
+        <button type="button" class="button" command="--close" commandfor="note">Later</button>
+        <button type="submit" class="button button--primary">Send</button>
+      </div>
+    </form>
+  </div>
+</final-modal>
