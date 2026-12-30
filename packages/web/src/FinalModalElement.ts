@@ -117,9 +117,10 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
   }
 
   /** As a `<dialog>` does: the first one that can take it. */
-  #autofocus() {
-    for (const element of this.querySelectorAll<HTMLElement>('[autofocus]')) {
-      if (contains(this, getActiveElement(this)))
+  #autofocus(...others: HTMLElement[]) {
+    for (const element of [...this.querySelectorAll<HTMLElement>('[autofocus]'), ...others]) {
+      const focused = getActiveElement(this)
+      if (focused !== this && contains(this, focused))
         return
       element.focus()
     }
@@ -209,13 +210,19 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
     this.#box = box
     this.core.setElement('content', box)
     this.#contentSlot.hidden = !layers.content.shown
-    if (!box)
+    if (!box) {
+      /** The focus has to leave the page behind the modal, and goes on to the content once that is there. */
+      setDefault(this, 'tabindex', visible ? '-1' : undefined)
       return
+    }
 
     /** Those that stay are in the sheet of the shadow root. */
     const classes = view.class.split(' ').filter(name => !/^vfm(?:--|__)/.test(name)).join(' ')
     setClasses(box, classes)
     setDefault(box, 'tabindex', visible ? `${view.tabindex}` : undefined)
+    if (isNew && getActiveElement(this) === this)
+      this.#autofocus(box)
+    setDefault(this, 'tabindex', undefined)
     const transform = visible ? view.style.transform : undefined
     if (transform || this.#transform)
       box.style.transform = transform ?? ''
