@@ -3,7 +3,7 @@ import type { StackEntry } from './page'
 import type { SwipeState } from './swipe'
 import type { LayerState, TransitionHost, TransitionRunner } from './transition'
 import type { ModalOptions, ModalToggle } from './types'
-import { closest, contains, targetOf } from './dom'
+import { closest, contains, findAll, targetOf } from './dom'
 import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
@@ -418,16 +418,14 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   }
 
   /** The selects, menus and popovers in the modal that are open, as far as their controls tell. */
-  const countPopups = () => elements.root?.querySelectorAll('[aria-expanded="true"]:is([aria-haspopup], [role="combobox"])').length ?? 0
+  const countPopups = () => findAll(elements.root, '[aria-expanded="true"]:is([aria-haspopup], [role="combobox"])').length
   let popups = 0
 
   /** The browser closes them with Esc, one after another, and a dialog only then. */
   function hasPopover() {
-    const { root } = elements
-    return Array.from(root?.querySelectorAll<HTMLElement>('[popover]') ?? [])
-      .some(element => element.popover !== 'manual' && element.matches(':popover-open'))
+    return findAll(elements.root, '[popover]').some(element => element.popover !== 'manual' && element.matches(':popover-open'))
       /** The list of a select with `appearance: base-select` is one, too. */
-      || (!!globalThis.CSS?.supports?.('selector(:open)') && !!root?.querySelector('select:open'))
+      || (!!globalThis.CSS?.supports?.('selector(:open)') && findAll(elements.root, 'select:open').length > 0)
   }
 
   /** Inside a dialog, Esc also asks the dialog to close, even when the content keeps the key from getting here. */
@@ -458,8 +456,18 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     if (isInDialog())
       e.preventDefault()
     /** Held down, it would close the modals below one after another. */
-    if (!isForPopup && !e.repeat && (options().escToClose ?? true))
+    if (isForPopup || e.repeat || !(options().escToClose ?? true))
+      return
+    if (popups === 0) {
       lifecycle.setOpen(false)
+      return
+    }
+    /** A popup with a `CloseWatcher` only closes once the browser is done with the key. */
+    const before = popups
+    setTimeout(() => {
+      if (countPopups() >= before)
+        lifecycle.setOpen(false)
+    })
   }
 
   function isInDialog() {
