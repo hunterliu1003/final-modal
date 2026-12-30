@@ -1,11 +1,13 @@
 import type { ModalCloseResult, ModalOpenResult, ModalStatus } from '@final-modal/core'
+import type { JSX } from '@solidjs/web'
 import type { Accessor, Component, ComponentProps } from 'solid-js'
 import { createSignal, getOwner, onCleanup, onSettled } from 'solid-js'
 import { FinalModal } from './FinalModal'
 import { useAppModals } from './modals'
 import { createSource, inOwnUpdate } from './rendering'
 
-export type ModalComponent = Component<any>
+/** As a union, or TypeScript would not infer the props of a generic component. */
+export type ModalComponent = Component<any> | (() => JSX.Element)
 
 type NoProps = Record<never, never>
 

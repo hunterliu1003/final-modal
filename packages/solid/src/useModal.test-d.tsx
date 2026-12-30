@@ -12,6 +12,10 @@ function SizedModal(_props: { title: string } & Size) {
   return <FinalModal />
 }
 
+function ListModal<T>(props: { items: T[], onPick: (item: T) => void }) {
+  return <FinalModal>{props.items.length}</FinalModal>
+}
+
 const work: Work = { title: 'Irises' }
 
 /** What the options leave out is up to `open()`. */
@@ -87,6 +91,10 @@ sized.open({ size: 'small' })
 sized.open({ size: 'custom', width: 200 })
 // @ts-expect-error a custom size takes a width
 sized.open({ size: 'custom' })
+
+/** One with a type parameter gets `unknown` for it. */
+useModal({ component: ListModal, props: { items: [work], onPick: item => item } }).open()
+useModal({ component: ListModal<Work>, props: { items: [work], onPick: item => item.title } }).open()
 
 /** Only one that has all it requires can open right away. */
 useModal({ component: WorkModal, props: { work }, defaultOpen: true })
