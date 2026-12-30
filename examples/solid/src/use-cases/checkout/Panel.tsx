@@ -23,6 +23,9 @@ export function Panel(props: PanelProps) {
   const { opened } = useModals()
   /** How many panels lie on top of this one. One that leaves does not count any more, and keeps its own place in the stack. */
   const above = createMemo<number>((before = 0) => {
+    /** When all of them close, one with an `open` of its own leaves a moment after the others, and would first step forward. */
+    if (props.open === false)
+      return before
     const staying = opened().filter(({ status }) => status !== 'closing')
     const index = staying.findIndex(({ modalId }) => modalId === id)
     return index < 0 ? before : staying.length - 1 - index
