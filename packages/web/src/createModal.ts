@@ -5,7 +5,7 @@ import type { FinalModalOptions } from './options'
 import { createModalHandle } from '@final-modal/core'
 import { h } from './dom'
 import { define } from './elements'
-import { OPENER } from './ModalElement'
+import { FROM_CODE, OPENER } from './ModalElement'
 import { isServer } from './modals'
 
 export interface CreateModalOptions extends FinalModalOptions {
@@ -65,7 +65,9 @@ export function createModal({ content, attributes, appendTo, keepMounted, ...opt
       define()
       const place = appendTo ?? document.body
       const removed = () => created === element && handle.destroy()
-      const created = Object.assign(h('final-modal', attributes), { [OPENER]: { handle, place, removed } satisfies Opener })
+      /** Without an id of its own, a morph of the page would turn it into another modal that the new page has. */
+      const id = `final-modal-${Math.random().toString(36).slice(2)}`
+      const created = Object.assign(h('final-modal', { id, ...attributes, [FROM_CODE]: '' }), { [OPENER]: { handle, place, removed } satisfies Opener })
       for (const [name, value] of Object.entries(options)) {
         if (name.startsWith('on'))
           created.addEventListener(name.slice(2).toLowerCase(), value as EventListener)

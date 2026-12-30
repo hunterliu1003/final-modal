@@ -7,6 +7,9 @@ import { isSet } from './options'
 /** What created an element from code, for whichever copy of this package defined the element. */
 export const OPENER = Symbol.for('final-modal.opener.v1')
 
+/** On each element created from code, also on the copies that Turbo and htmx keep of a page for Back. */
+export const FROM_CODE = 'data-from-code'
+
 export interface Opener {
   handle: ModalHandle
   /** Where the element goes, unless a dialog covers that. */
@@ -168,6 +171,11 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
   }
 
   connectedCallback() {
+    /** Nothing could close such a copy, and its buttons do nothing. */
+    if (this.hasAttribute(FROM_CODE) && !this.opener) {
+      this.remove()
+      return
+    }
     unlockCopies(this)
     if (!this.#subscribed) {
       this.#subscribed = true
