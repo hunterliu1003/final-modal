@@ -1,0 +1,22 @@
+<main class="stage">
+  <button type="button" class="button" command="--open" commandfor="cancel-visit">Cancel visit</button>
+</main>
+
+<final-modal
+  id="cancel-visit"
+  class="confirm"
+  overlay-transition="confirm"
+  content-transition="confirm"
+  aria-labelledby="cancel-visit-title"
+  aria-describedby="cancel-visit-text"
+>
+  <div slot="overlay" class="confirm__overlay"></div>
+  <div class="confirm__content">
+    <h2 id="cancel-visit-title">Cancel your visit?</h2>
+    <p id="cancel-visit-text">Friday, May 14 at 11:00, two tickets.</p>
+    <div class="confirm__buttons">
+      <button type="button" class="button" command="--close" commandfor="cancel-visit" autofocus>Keep visit</button>
+      <button type="button" class="button button--primary" command="--close" commandfor="cancel-visit">Cancel visit</button>
+    </div>
+  </div>
+</final-modal>
