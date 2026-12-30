@@ -8,6 +8,8 @@ const [title, text] = error.status === 404
   ? ['Nothing hangs here', 'There is no work at this address. Maybe a piece of the link got lost, or the work is on loan.']
   : ['Something fell off the wall', 'We are picking it up. Please try again in a moment.']
 
+const { baseURL } = useRuntimeConfig().app
+
 useSeoMeta({ title })
 </script>
 
@@ -21,10 +23,11 @@ useSeoMeta({ title })
       <div>
         <h1>{{ title }}</h1>
         <p>{{ text }}</p>
-        <NuxtLink to="/" class="button">
+        <!-- Loads the list as a new page: Nuxt would go Back to this one without its address. -->
+        <a :href="baseURL" class="button">
           <i class="icon icon--arrow-left" />
           Back to the collection
-        </NuxtLink>
+        </a>
       </div>
     </main>
   </div>
