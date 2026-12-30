@@ -29,7 +29,10 @@ const targets = {
 const ROUTED = 'use-cases/artwork-page/'
 
 /** What the examples have of their own in these folders. Everything else is a copy. */
-const OWN = /\.vue$|(?:^|\/)(?:main|use[A-Z]\w*)\.ts$/
+const OWN = /\.(?:vue|tsx|svelte|svelte\.ts)$|(?:^|\/)(?:main|use[A-Z]\w*)\.ts$/
+
+/** A component of Angular or a custom element ends like the scripts that are shared. */
+const OWN_SCRIPTS = /\.(?:ts|html)$/
 
 function filesIn(source) {
   return statSync(source).isFile()
@@ -45,6 +48,7 @@ function complain(text) {
 }
 
 for (const [example, sources] of Object.entries(targets)) {
+  const own = ['angular', 'web'].includes(example) ? OWN_SCRIPTS : OWN
   for (const [from, to] of Object.entries(sources)) {
     const source = path.join(examples, 'shared', from)
     const target = path.join(examples, example, to)
@@ -60,7 +64,7 @@ for (const [example, sources] of Object.entries(targets)) {
         cpSync(original, copy)
     }
     for (const file of existsSync(target) ? filesIn(target) : []) {
-      if (!files.includes(file) && !OWN.test(file))
+      if (!files.includes(file) && !own.test(file))
         complain(`${path.join(example, to, file)} has no original in ${path.join('shared', from)}: delete it`)
     }
   }

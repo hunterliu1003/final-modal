@@ -1,0 +1,263 @@
+/** These change in every frame of a drag, and only who asks for them hears of it: not all that is on the plan. */
+@property --sheet { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --cover { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --top { syntax: '*'; inherits: false; }
+@property --spare { syntax: '*'; inherits: false; }
+
+/** Which part of the plan shows when there is no room for all of it: 0 is its top, 1 its bottom. */
+@property --focus { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+.museum {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  background: light-dark(var(--ink), var(--page));
+}
+
+.museum__page {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: clip;
+  border-radius: calc(var(--cover) * 1.25rem);
+  background: color-mix(in srgb, var(--positive) 12%, var(--page));
+  scale: calc(1 - var(--cover) * .08);
+  /** Like all that goes along with the sheet, or the whole drawing is painted again in every frame. */
+  will-change: scale;
+
+  &::after {
+    --cover: inherit;
+
+    position: absolute;
+    inset: 0;
+    background: var(--scrim);
+    opacity: calc(var(--cover) * .6);
+    will-change: opacity;
+    pointer-events: none;
+    content: '';
+  }
+}
+
+/** On a phone it makes room for the plan as the sheet comes up. */
+.museum__bar {
+  --sheet: inherit;
+
+  position: absolute;
+  inset: .75rem min(1rem, 4vw) auto;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 .625rem;
+  width: fit-content;
+  padding: .5rem min(1rem, 4vw);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  translate: 0 min(0px, 8rem - var(--sheet));
+  will-change: translate;
+
+  @media (min-width: 48rem) { translate: none; }
+  /** On a low screen the card needs its place to be all the way up. */
+  @media (min-width: 48rem) and (height < 37.5rem) { translate: 0 min(0px, 60cqh - var(--sheet)); }
+
+  & h1 { color: var(--muted); font-size: .875rem; font-weight: 450; white-space: nowrap; }
+}
+
+.museum__name { font: 500 1.375rem/1 var(--serif); font-style: italic; }
+
+.museum__open {
+  position: absolute;
+  inset: auto 1rem max(1.25rem, env(safe-area-inset-bottom));
+  z-index: 1;
+  width: fit-content;
+  margin-inline: auto;
+
+  @media (min-width: 48rem) { margin-inline: 0; }
+}
+
+/** A drawing with a scale of its own, in pixels. Whoever needs larger text has all of it in the list. */
+.plan {
+  --sheet: inherit;
+  --width: calc(100cqw - 56px);
+  --height: calc(var(--width) * 7 / 6);
+  --top: clamp(16px, 11.5rem - var(--sheet), 3.5rem);
+  /** What the title and the sheet leave free around the plan. Below zero, it does not fit. */
+  --spare: calc(100cqh - var(--top) - min(var(--sheet), 50cqh) - var(--height));
+
+  position: absolute;
+  top: 0;
+  left: 28px;
+  width: var(--width);
+  height: var(--height);
+  container-type: inline-size;
+  translate: 0 calc(var(--top) + max(0px, var(--spare)) / 2 + min(0px, var(--spare)) * var(--focus));
+  will-change: translate;
+  transition: --focus .35s var(--ease);
+
+  @media (min-width: 48rem) {
+    --card: min(26rem, 46cqw);
+    --width: min(100cqw - var(--card) - 64px, (100cqh - 96px) * 6 / 7);
+
+    top: 50%;
+    left: 50%;
+    translate: calc(-50% + min(var(--sheet) * 2, (var(--card) + 1rem) / 2)) -50%;
+  }
+}
+
+.plan__drawing { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+.plan__paths { fill: none; stroke: var(--page); stroke-width: 18; }
+.plan__plaza { fill: var(--page); }
+.plan__terrace { fill: var(--page); stroke: var(--page); stroke-width: 40; stroke-linejoin: round; }
+.plan__water { fill: var(--page); }
+.plan__ripples { fill: none; stroke: var(--line); stroke-width: 1.4; stroke-linecap: round; }
+.plan__shadows { fill: light-dark(var(--line), color-mix(in srgb, var(--page) 80%, transparent)); translate: 3px 5px; }
+.plan__walls, .plan__columns { fill: light-dark(var(--ink), color-mix(in srgb, var(--ink) 72%, var(--page))); }
+.plan__floor { fill: var(--surface); }
+.plan__windows { stroke: var(--surface); stroke-width: 1.4; }
+.plan__lines { stroke: var(--line); }
+.plan__tables { fill: var(--surface); stroke: var(--line); }
+.plan__trees { fill: color-mix(in srgb, var(--positive) 34%, var(--page)); }
+.plan__light { fill: color-mix(in srgb, var(--positive) 26%, var(--page)); }
+
+.plan__way {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.6;
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  animation: plan-way .35s var(--ease);
+
+  & path:first-child { stroke: var(--surface); stroke-width: 7; }
+
+  @container (min-width: 480px) { stroke-width: 2.8; }
+}
+
+@keyframes plan-way { from { stroke-dashoffset: 1; } }
+
+.plan__room, .plan__spot, .plan__place {
+  position: absolute;
+  left: calc(var(--x) / 360 * 100%);
+  top: calc((var(--y) + 14) / 420 * 100%);
+}
+
+.plan__place, .plan__room {
+  color: var(--muted);
+  font-size: min(12px, 3.7cqw);
+  font-weight: 550;
+  line-height: 1.2;
+  white-space: nowrap;
+
+  @container (min-width: 480px) { font-size: min(15px, 2.5cqw); }
+}
+
+.plan__place {
+  translate: -50% -50%;
+
+  &:first-of-type { color: var(--ink); font: 450 clamp(18px, 4cqw, 28px) var(--serif); font-style: italic; }
+}
+
+.plan__room {
+  display: flex;
+  width: calc(var(--width) / 360 * 100%);
+  height: calc(var(--height) / 420 * 100%);
+  padding: clamp(7px, 1.6cqw, 12px);
+  transition: background .15s, color .15s;
+
+  @media (hover: hover) { &:hover { background: var(--hover); } }
+  &[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+  &:focus-visible { outline-offset: -2px; }
+}
+
+/** Above the rooms, which it may reach out of. */
+.plan__spot {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  translate: -50% -50%;
+
+  & img {
+    width: min(24px, 7.2cqw);
+    height: min(24px, 7.2cqw);
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line);
+    transition: scale .3s var(--ease);
+  }
+
+  @container (min-width: 480px) { & img { width: min(36px, 5cqw); height: min(36px, 5cqw); } }
+  @media (hover: hover) { &:hover img { scale: 1.15; } }
+  &[aria-current='true'] img { scale: 1.5; box-shadow: 0 0 0 1px var(--surface), 0 0 0 2.5px var(--accent); }
+}
+
+.works__header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 .75rem 1rem 1.25rem;
+
+  & h2 { font-size: 1.25rem; outline: 0; }
+  & .icon-button { margin-top: -.25rem; }
+}
+
+.works__room {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-inline: 1.25rem;
+  padding: .75rem 0 .5rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: .8125rem;
+  font-weight: 550;
+}
+
+.works__room + ul { padding-block: .25rem .5rem; }
+
+.works__work {
+  display: flex;
+  align-items: center;
+  gap: .875rem;
+  width: 100%;
+  padding: .5rem 1.25rem;
+  /** Clear of the name of its room, which stays at the top. */
+  scroll-margin-top: 2.5rem;
+  line-height: 1.35;
+  text-align: start;
+
+  @media (hover: hover) { &:hover { background: var(--hover); } }
+  &:focus-visible { outline-offset: -2px; }
+
+  & img {
+    flex: none;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: .625rem;
+    object-fit: cover;
+  }
+
+  & > span { display: grid; min-width: 0; }
+  & .work-title { font-size: 1.0625rem; }
+  & .muted { font-size: .875rem; }
+}
+
+.details {
+  display: grid;
+  gap: 1.25rem;
+  container-type: inline-size;
+  padding: 0 1.25rem 1.5rem;
+
+  /** A wide work is as wide as the text, and a tall one is no higher than that. */
+  & img { width: auto; height: auto; max-height: 82cqi; margin-inline: auto; border-radius: .5rem; }
+
+  & dl { display: grid; }
+  & dl div { display: flex; flex-wrap: wrap; padding: .625rem 0; border-top: 1px solid var(--line); }
+  & dt { flex: 0 0 6rem; color: var(--muted); }
+  & dd { flex: 1 0 8rem; }
+}

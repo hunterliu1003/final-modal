@@ -1,0 +1,113 @@
+/** Longer than the screen, with its text where the modal does not cover it. */
+.playground {
+  align-content: start;
+  row-gap: 1.5rem;
+
+  @media (width >= 56rem) {
+    grid-template-columns: 15rem 1fr;
+    column-gap: 3rem;
+    padding: 3rem;
+    text-align: start;
+  }
+}
+
+.playground__text {
+  @media (width >= 56rem) {
+    position: sticky;
+    top: 3rem;
+    grid-row: span 3;
+    align-self: start;
+  }
+}
+
+.options {
+  display: flex;
+  align-items: end;
+  justify-content: end;
+  padding: 1rem;
+
+  @media (width >= 56rem) { align-items: center; }
+}
+
+.options__overlay { background: var(--scrim); }
+
+.options__content {
+  display: flex;
+  flex-direction: column;
+  width: 36rem;
+  min-width: 0;
+  max-height: 100%;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  /** Swiped from here, only the modal moves. */
+  touch-action: pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+
+  @media (width < 56rem) { max-height: min(100%, max(100% - 10rem, 24rem)); }
+
+  /** Too low for a list that scrolls on its own, so all of it does. */
+  @media (height < 26rem) {
+    display: block;
+    max-height: 100%;
+    overflow: auto;
+    touch-action: auto;
+  }
+
+  & h2 { padding: 1.25rem 1.5rem .5rem; font-size: 1.25rem; }
+  & p { padding-inline: 1.5rem; color: var(--muted); }
+}
+
+.options__content--small { width: 20rem; margin: auto; }
+
+.options__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 2rem;
+  padding-inline: 1.5rem;
+  overflow: auto;
+  overscroll-behavior: none;
+
+  @media (width >= 40rem) {
+    grid-template: repeat(6, auto) / auto 1fr;
+    grid-auto-flow: column;
+  }
+
+  & label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1rem;
+    min-height: 3rem;
+  }
+
+  & select {
+    width: 9.5rem;
+    max-width: 100%;
+    min-height: 2.75rem;
+    padding: 0 .5rem;
+    border: 1px solid var(--line);
+    border-radius: .5rem;
+    background: var(--raised);
+  }
+}
+
+.options__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: .5rem;
+  padding: 1rem 1.5rem 1.5rem;
+
+  @media (width < 30rem) { & .button { flex: auto; } }
+}
+
+.options__banner {
+  padding: .75rem;
+  border-top: 1px dashed var(--line);
+  color: var(--muted);
+  text-align: center;
+  cursor: grab;
+}

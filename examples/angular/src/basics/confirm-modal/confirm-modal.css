@@ -1,0 +1,45 @@
+.confirm {
+  display: flex;
+  padding: 1rem;
+}
+
+.confirm__overlay { background: var(--scrim); }
+
+.confirm__content {
+  width: 23rem;
+  max-height: 100%;
+  margin: auto;
+  padding: 1.5rem;
+  overflow: auto;
+  border-radius: 1.25rem;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+
+  & h2 { font-size: 1.25rem; }
+  & p { margin-top: .5rem; color: var(--muted); }
+}
+
+.confirm__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: .5rem;
+  margin-top: 1.5rem;
+
+  @media (width < 30rem) { & .button { flex: auto; } }
+}
+
+.confirm__danger {
+  background: var(--danger);
+  color: var(--page);
+
+  @media (hover: hover) { &:hover { background: color-mix(in srgb, var(--danger) 86%, var(--page)); } }
+}
+
+.confirm-enter-active { transition: opacity .15s, scale .25s var(--ease); }
+/** A little longer than the way in: while one modal takes over from another, the page behind keeps its shade. */
+.confirm-leave-active { transition: opacity .18s, scale .18s; }
+.confirm-enter-from, .confirm-leave-to { opacity: 0; }
+.confirm__content.confirm-enter-from { scale: .94; }
+.confirm__content.confirm-leave-to { scale: .97; }
