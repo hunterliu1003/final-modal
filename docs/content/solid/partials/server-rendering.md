@@ -43,4 +43,35 @@ export function Filters() {
 }
 ```
 
-The [artwork page](/use-cases/artwork-page) is a whole app whose modal has a route of its own, and also goes back instead of forward when the list came before.
+For a route of its own, render the modal in the layout that has the list, and let the page below only say what goes into the head. A page is gone as soon as the address changes, and the modal would leave empty:
+
+```tsx
+import { FinalModal } from '@final-modal/solid'
+import { useNavigate, useParams } from '@solidjs/router'
+import { createMemo, createSignal } from 'solid-js'
+import { Work } from './Work'
+
+export function WorkModal() {
+  const params = useParams<{ slug?: string }>()
+  const navigate = useNavigate()
+
+  // It follows the address. Told to close, it leaves at once.
+  const [open, setOpen] = createSignal(() => params.slug !== undefined)
+  // The list has no slug any more, but the modal still has to leave with its work.
+  const shown = createMemo<string | undefined>(last => params.slug ?? last)
+
+  return (
+    <FinalModal
+      open={open()}
+      onOpenChange={() => {
+        setOpen(false)
+        navigate('/works', { scroll: false })
+      }}
+    >
+      <Work slug={shown()!} />
+    </FinalModal>
+  )
+}
+```
+
+The [artwork page](/use-cases/artwork-page) is a whole app that does this, and also goes back instead of forward when the list came before. Its list never leaves the page, so the router has `scrollRestoration: false`: the browser brings back the place by itself.

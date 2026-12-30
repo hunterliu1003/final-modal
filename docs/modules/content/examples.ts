@@ -35,6 +35,7 @@ const APPS: Record<string, App> = {
     roots: ['src/routes/(collection)/WorkModal.svelte', 'src/routes/(collection)/+layout.svelte', 'src/routes/(collection)/works/[slug]/+page.ts', 'src/routes/(collection)/works/[slug]/+page.svelte', 'src/routes/(collection)/+page.svelte', 'src/routes/+layout.svelte', 'src/routes/+layout.ts', 'src/routes/+error.svelte', 'src/app.d.ts', 'vite.config.ts'],
     alias: ['#lib', 'src/lib'],
   },
+  'solid-ssr': { roots: ['src/components/WorkModal.tsx', 'src/routes/(collection).tsx', 'src/routes/(collection)/works/[slug].tsx', 'src/routes/(collection)/index.tsx', 'src/routes/[...404].tsx', 'src/App.tsx', 'src/Document.tsx', 'vite.config.ts'] },
   'web-astro': { roots: ['src/components/WorkModal.astro', 'src/pages/works/[slug].astro', 'src/pages/index.astro', 'src/pages/404.astro', 'astro.config.mjs'] },
 }
 
@@ -43,6 +44,7 @@ export const ROUTED: Partial<Record<Platform, string>> = {
   vue: 'vue-nuxt',
   react: 'react-next',
   svelte: 'svelte-kit',
+  solid: 'solid-ssr',
   web: 'web-astro',
 }
 
