@@ -164,7 +164,7 @@ test('closes when it is pulled down from the lowest stop, and comes back with a 
   await expect(heading(page)).toBeFocused()
 })
 
-test('is set with the handle: by its keys, and by a click for the next stop', async ({ page }) => {
+test('is set with the handle, by its keys and by a click, and comes up for the Tab key', async ({ page }) => {
   await handle(page).press('Home')
   await expectStop(page, 'Title only')
   await arrived(page)
@@ -185,6 +185,10 @@ test('is set with the handle: by its keys, and by a click for the next stop', as
   await expectStop(page, 'Title only')
   await arrived(page)
   expect(await top(handle(page))).toBeCloseTo(lowest, 0)
+
+  await back(page, 'Close').focus()
+  await page.keyboard.press('Tab')
+  await expectStop(page, 'Half height')
 })
 
 test('shows the works of a room, and the way to one of them', async ({ page }) => {
