@@ -8,13 +8,16 @@ export async function bundle({ build: options, ...config }) {
   await build({ logLevel: 'warn', ...config, build: { minify: false, chunkSizeWarningLimit: Infinity, ...options } })
 }
 
-/** Builds a fixture app that has a src/client and a src/server. */
-export default async function buildApp({ root, outDir, mode }) {
+/** Builds a fixture app that has a src/client and a src/server. `root` has the versions it runs on. */
+export default async function buildApp({ app, root, outDir, mode }) {
   const client = path.join(outDir, 'client')
   const server = path.join(outDir, 'server')
+  const { dependencies } = createRequire(path.join(root, 'package.json'))('./package.json')
+  /** The packages of the workspace would find the versions they are developed with. */
+  const resolve = { dedupe: Object.keys(dependencies) }
   await Promise.all([
-    bundle({ root, mode, build: { outDir: client, sourcemap: true, rollupOptions: { input: path.join(root, 'src/client'), output: { entryFileNames: 'client.js' } } } }),
-    bundle({ root, mode, build: { outDir: server, ssr: 'src/server', rollupOptions: { output: { entryFileNames: 'server.js' } } } }),
+    bundle({ root, mode, resolve, build: { outDir: client, sourcemap: true, rollupOptions: { input: path.join(app, 'src/client'), output: { entryFileNames: 'client.js' } } } }),
+    bundle({ root, mode, resolve, build: { outDir: server, ssr: path.join(app, 'src/server'), rollupOptions: { output: { entryFileNames: 'server.js' } } } }),
   ])
   const { render } = await import(pathToFileURL(path.join(server, 'server.js')).href)
   return { client, render }

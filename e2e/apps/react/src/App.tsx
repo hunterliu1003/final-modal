@@ -1,8 +1,29 @@
+import type { ActivityProps } from 'react'
 import type { Fixture } from '../../../shared/fixture'
 import { ModalsContainer } from '@final-modal/react'
-import { Activity, useState } from 'react'
-import { FixtureContext, useFixtureState } from './fixture'
+import * as React from 'react'
+import { FixtureContext, useFixture, useFixtureState } from './fixture'
 import { NamedModal, PageModals } from './Modals'
+
+const { Suspense, useState } = React
+/** React before 19.2 hides a part of the page only while something in it loads again. */
+const { Activity = Loading } = React
+
+function Loading({ children }: ActivityProps) {
+  return (
+    <Suspense>
+      <Data />
+      {children}
+    </Suspense>
+  )
+}
+
+function Data() {
+  const { fixture, state } = useFixture()
+  if (state.hidden)
+    throw new Promise<void>(resolve => fixture.subscribe(() => fixture.get().hidden || resolve()))
+  return null
+}
 
 export function App({ fixture }: { fixture: Fixture }) {
   const { mounted, hidden, containers } = useFixtureState(fixture)

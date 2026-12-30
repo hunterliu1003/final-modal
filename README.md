@@ -83,6 +83,9 @@ pnpm dev:docs
 
 # Run the behavior tests of a platform (vue, react, svelte, solid, angular or web)
 PLATFORM=vue pnpm --filter e2e run test
+
+# Run them on the oldest version that its package supports (vue-3.3, react-18 or svelte-5.33)
+PLATFORM=vue-3.3 pnpm --filter e2e run test
 ```
 
 ## Contributors
