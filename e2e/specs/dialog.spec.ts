@@ -393,6 +393,20 @@ test.describe('a modal over a dialog', () => {
     await page.click('#page-button')
     await expect(page.locator('#page-button')).toHaveAttribute('data-clicks', '1')
   })
+
+  test('still has the focus when the dialog closes first and it moves into a place of its own', async ({ app, page }) => {
+    test.skip(!!app.platform.inPlace, 'It stays where the page has written it.')
+    await app.goto({ a: { appendTo: '#scroller' } })
+    /** Not by clicks: giving the focus back to the button of the dialog, WebKit finds out that the page is not inert any more. */
+    await app.open('d')
+    await app.open('a')
+    await app.expectFocus('content of a')
+    await page.evaluate(() => fixture.setShow('d', false))
+    await expect(page.locator('#scroller > #a')).toBeVisible()
+    await app.expectFocus('content of a')
+    await page.keyboard.press('Escape')
+    await app.expectEvent('a', 'closed')
+  })
 })
 
 test.describe('a dialog over a modal', () => {

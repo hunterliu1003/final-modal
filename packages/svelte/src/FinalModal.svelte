@@ -39,9 +39,9 @@
   import { untrack } from 'svelte'
   import { createAttachmentKey } from 'svelte/attachments'
   import { hearEventsIn } from './events.js'
-  import { connect, entryFor, lifecycleConfig } from './lifecycle.svelte.js'
+  import { connect, entryFor, followOpen, lifecycleConfig } from './lifecycle.svelte.js'
   import { isFromServer, provideModal, readable, setParent } from './modals.js'
-  import { replaceStyle } from './style.js'
+  import { followStyle } from './style.svelte.js'
   import { readTransition } from './transition.js'
 
   let {
@@ -93,6 +93,7 @@
     onOpened,
     onBeforeClose,
     onClosed,
+    onClickOutside,
     hideOverlay,
     overlayBehavior,
     clickToClose,
@@ -106,19 +107,22 @@
     threshold,
     showSwipeBanner,
     preventNavigationGestures,
-    keepMounted: keepMounted ?? entry?.keepAlive,
+    appendTo,
+    keepMounted: keepMounted ?? entry()?.keepAlive,
+    contentTransition,
+    overlayTransition,
   })
 
-  const { events, ...config } = lifecycleConfig(latest, entry)
+  const config = lifecycleConfig(latest, entry)
+  const { events, options } = config
   const modal = createModal({
     ...config,
-    events: { ...events, clickOutside: () => onClickOutside?.() },
-    options: () => untrack(latest),
+    events: { ...events, clickOutside: () => options().onClickOutside?.() },
     transitions: createTransitions({
-      content: readTransition(() => contentTransition),
-      overlay: readTransition(() => overlayTransition),
+      content: readTransition(() => options().contentTransition),
+      overlay: readTransition(() => options().overlayTransition),
     }),
-    topLayer: root => appendTo === false && isClipped(root),
+    topLayer: root => options().appendTo === false && isClipped(root),
   })
 
   const uid = $props.id()
@@ -135,6 +139,7 @@
       taken = true
     },
   })
+  followOpen(entry, modal, () => open, next => open = next)
 
   const context = {
     close: () => void modal.toggle(false),
@@ -167,9 +172,7 @@
     },
     [createAttachmentKey()]: (root: HTMLElement) => {
       if (target) {
-        const place = coveringDialog ?? target
-        moveInto(place, root)
-        hearEventsIn(place)
+        moveInto(coveringDialog ?? target, root)
       }
       else if (root.parentNode !== end.parentNode) {
         moveInto(end.parentNode!, root, end)
@@ -178,6 +181,12 @@
       }
     },
   }
+
+  /** Each time it opens: a place that has been out of the page meanwhile is no longer heard. */
+  $effect(() => {
+    if (visible && target)
+      hearEventsIn(coveringDialog ?? target)
+  })
 
   function findTarget() {
     /** Before Svelte 5.52, a server asks as well. */
@@ -203,23 +212,10 @@
     overlay: styleOf(overlayStyle, view.overlay),
     content: styleOf(contentStyle, view.content),
   })
-  /** Svelte writes only the first style of each. A later one it would write as a whole, without the size that `resize: both` gives the content. */
-  const restyle = { root: follow('root'), overlay: follow('overlay'), content: follow('content') }
-
-  function follow(name: keyof typeof styles) {
-    return {
-      [createAttachmentKey()]: (node: HTMLElement) => {
-        let before = node.getAttribute('style') ?? ''
-        /** A Content Security Policy can forbid the styles in the HTML of a server, but not those that a script sets. */
-        if (!untrack(() => taken))
-          node.style.cssText = before
-        $effect.pre(() => {
-          const after = styles[name] ?? ''
-          replaceStyle(node, before, after)
-          before = after
-        })
-      },
-    }
+  const restyle = {
+    root: followStyle(() => styles.root),
+    overlay: followStyle(() => styles.overlay),
+    content: followStyle(() => styles.content),
   }
 
   /** As one string: a `style:` directive without a value drops what the user set for the same property. */
@@ -234,10 +230,10 @@
     role="dialog"
     aria-modal={background === 'interactive' ? undefined : true}
     {...placement}
+    {...restyle.root}
     {...attributes}
     class={[view.root.class, className]}
     style={untrack(() => styles.root)}
-    {...restyle.root}
     {@attach element('root')}
   >
     {#if !hideOverlay}

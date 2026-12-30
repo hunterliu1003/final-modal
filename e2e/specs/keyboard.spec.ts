@@ -182,6 +182,30 @@ test.describe('Esc', () => {
     await app.expectEvent('a', 'opened')
   })
 
+  test('Esc closes a modal at any moment until the focus has moved in', async ({ app, page }) => {
+    /** That takes a frame and a few timers. On a busy page, a key can come between any two of them. */
+    for (const timers of [0, 1, 2]) {
+      await app.goto()
+      await page.focus('#open-a')
+      await page.evaluate((timers) => {
+        function press(timers: number) {
+          if (timers > 0)
+            setTimeout(press, 0, timers - 1)
+          else
+            document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        }
+        new MutationObserver((_, observer) => {
+          if (!document.getElementById('a')?.checkVisibility())
+            return
+          observer.disconnect()
+          requestAnimationFrame(() => press(timers))
+        }).observe(document.body, { subtree: true, childList: true, attributes: true })
+        fixture.open('a')
+      }, timers)
+      await app.expectEvent('a', 'closed')
+    }
+  })
+
   test('Esc does not close a modal covered by one without a trap', async ({ app, page }) => {
     await app.goto({ b: { focusTrap: false } })
     await app.openByClick('a')
