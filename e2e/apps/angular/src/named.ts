@@ -1,5 +1,5 @@
 import type { Name } from '../../../shared/fixture'
-import { Component, computed, forwardRef, inject, input } from '@angular/core'
+import { Component, computed, forwardRef, inject, input, model } from '@angular/core'
 import { FinalDialog, FinalModal, FinalModalContent, FinalModalSwipeBanner } from '@final-modal/angular'
 import { ModalContent } from './content'
 import { FIXTURE, HOST, STATE } from './fixture'
@@ -62,6 +62,29 @@ export class NamedModal {
   protected readonly open = computed(() => this.fromCode() ? undefined : this.state().shows[this.name()])
   protected readonly props = computed(() => this.state().props[this.name()])
   protected readonly events = computed(() => this.fixture.events(this.name()))
+}
+
+@Component({
+  selector: 'bound-modal',
+  imports: [FinalModal, FinalModalContent, forwardRef(() => ModalContent)],
+  host: HOST,
+  template: `
+    <final-modal
+      [(open)]="open"
+      [id]="name()"
+      (opened)="events().opened()"
+      (closed)="events().closed()"
+    >
+      <modal-content *finalModalContent [name]="name()" [close]="close" />
+    </final-modal>
+  `,
+})
+export class BoundModal {
+  readonly name = input.required<Name>()
+  readonly open = model<boolean>()
+  private readonly fixture = inject(FIXTURE)
+  protected readonly events = computed(() => this.fixture.events(this.name()))
+  protected readonly close = () => this.open.set(false)
 }
 
 @Component({

@@ -37,6 +37,6 @@ export const PLATFORMS: Record<PlatformName, Platform> = {
   react: { port: firstPort + 1, controlled: true, hidesTrees: true, needsContainer: true, opensWithProps: true },
   svelte: { port: firstPort + 2, sendsClosed: true, needsContainer: true, bindsOpen: true, opensWithProps: true },
   solid: { port: firstPort + 3, controlled: true, hidesTrees: true, needsContainer: true, opensWithProps: true },
-  angular: { port: firstPort + 4, repeatsOpen: true, hidesTrees: true, sendsClosed: true, keepsHosts: true, rendersLater: true, opensWithProps: true },
+  angular: { port: firstPort + 4, repeatsOpen: true, hidesTrees: true, sendsClosed: true, keepsHosts: true, rendersLater: true, bindsOpen: true, opensWithProps: true },
   web: { port: firstPort + 5, repeatsOpen: true, hidesTrees: true, inPlace: true },
 }
