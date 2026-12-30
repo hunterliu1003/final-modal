@@ -1,5 +1,5 @@
 import type { Booking } from './booking'
-import { createMemo, createSignal, For, Show } from 'solid-js'
+import { createMemo, createSignal, For } from 'solid-js'
 import { artImage } from '../../art'
 import { formatDay, formatPrice } from './booking'
 import { BookingDialog } from './BookingDialog'
@@ -41,9 +41,7 @@ export default function Demo() {
           <div class="visit__body">
             <section class="visit__intro">
               <h1>Plan your visit</h1>
-              <Show when={visit()} fallback={<p>Come in at the time you pick, and stay until we close.</p>}>
-                {visit => <p>{`We expect you on ${formatDay(visit().day)} at ${visit().time}.`}</p>}
-              </Show>
+              <p>{visit() ? `We expect you on ${formatDay(visit()!.day)} at ${visit()!.time}.` : 'Come in at the time you pick, and stay until we close.'}</p>
               <button type="button" class="button button--primary" onClick={book}>
                 {kept() ? 'Continue booking' : 'Book tickets'}
               </button>
