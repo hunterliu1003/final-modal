@@ -1,5 +1,7 @@
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
+  /** On a phone they cover the links at the bottom of the modal. */
+  devtools: { enabled: false },
   modules: ['@final-modal/vue/nuxt'],
   css: [
     '@fontsource-variable/newsreader/standard.css',

@@ -12,6 +12,8 @@ This is [vue-final-modal](https://www.npmjs.com/package/vue-final-modal) under i
 npm install @final-modal/vue@beta
 ```
 
+It is in beta: please [tell us](https://github.com/hunterliu1003/final-modal/issues) what does not work.
+
 Install the plugin, and import the stylesheet. It is small, and sits in the cascade layer `vfm`, so that your own styles win:
 
 ```ts
