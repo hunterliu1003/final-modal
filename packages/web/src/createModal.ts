@@ -17,9 +17,7 @@ export interface CreateModalOptions extends FinalModalOptions {
    * element of its own is the box that a transition moves, everything else is put into a `<div>`. HTML has to be trusted.
    */
   content: string | TrustedHTML | Element | ((modal: CreateModalReturn) => string | TrustedHTML | Node)
-  /**
-   * For `modals` to close it from elsewhere. They open it only while it is in the page: with `keepMounted`, once it was opened.
-   */
+  /** For `modals` to close it from elsewhere. They can open it only with `keepMounted`, once it was opened: before that it is not in the page. */
   modalId?: FinalModalOptions['modalId']
   /** For the `<final-modal>` element, for example `class` and `aria-labelledby`. */
   attributes?: Record<string, string> | undefined
