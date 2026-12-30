@@ -19,6 +19,14 @@ export interface FinalModalElement extends FinalModalOptions {
 }
 
 const ON_SCREEN: LayerState = { shown: true, classes: '' }
+const UNSEEN = 'script, style, template, link'
+
+/** A component that hands its own children on does it with a `<slot>`, which has no box. */
+function boxOf(element: HTMLElement | null) {
+  if (!(element instanceof HTMLSlotElement))
+    return element ?? undefined
+  return element.assignedElements({ flatten: true }).find(assigned => !assigned.matches(UNSEEN)) as HTMLElement | undefined
+}
 
 /**
  * A modal with the content that is written in it. The element fills the screen, and its first child is the box that moves.
@@ -107,7 +115,7 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
     /** Not from HTML, which a page with Trusted Types refuses. */
     const root = this.attachShadow({ mode: 'open' })
     root.append(this.#overlaySlot, this.#contentSlot)
-    root.addEventListener('slotchange', () => this.refresh())
+    root.addEventListener('slotchange', () => this.#followPage())
     this.adoptedCallback()
   }
 
@@ -155,8 +163,8 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
       if (state.visible && this.isConnected)
         moveInto(state.coveringDialog ?? this.opener.place, this)
     }
-    const own = this.querySelector<HTMLElement>(':scope > [slot="overlay"]') ?? undefined
-    const box = this.querySelector<HTMLElement>(':scope > :not([slot], script, style, template, link)') ?? undefined
+    const own = boxOf(this.querySelector(':scope > [slot="overlay"]'))
+    const box = boxOf(this.querySelector(`:scope > :not([slot], ${UNSEEN})`))
     this.#renderHost(state, root.style)
     this.#renderOverlay(state.layers.overlay, overlay.class, own)
     this.#renderContent(state, content, box)
