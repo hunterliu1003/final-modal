@@ -20,6 +20,8 @@ export interface ModalsReturn {
   subscribe: (listener: () => void) => () => void
 }
 
+let opened: ModalsReturn['opened'] = []
+
 /** The modals of the page. */
 export const modals: ModalsReturn = {
   open: pageModals.open,
@@ -27,7 +29,11 @@ export const modals: ModalsReturn = {
   toggle: pageModals.toggle,
   closeAll: pageModals.closeAll,
   subscribe: pageModals.subscribe,
+  /** The same array until they change, as `useSyncExternalStore()` of React expects. */
   get opened() {
-    return pageModals.get().opened.map(modal => modal.id())
+    const ids = pageModals.get().opened.map(modal => modal.id())
+    if (ids.length !== opened.length || ids.some((id, index) => id !== opened[index]))
+      opened = ids
+    return opened
   },
 }
