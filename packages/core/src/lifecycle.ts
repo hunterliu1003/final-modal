@@ -601,6 +601,8 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
         return
       latest++
       open = false
+      /** Preact 11 unmounts what it only hides. Back again, the modal opens by itself, and `mount()` would show it a second time. */
+      away = false
     },
   }
 }

@@ -62,4 +62,17 @@ test.describe('a dialog that the app makes itself', () => {
     await page.evaluate(() => fixture.hide(false))
     await app.expectLog(['l:beforeClose', 'l:closed'])
   })
+
+  test('in a part of the page that starts anew when it comes back, it is shown once', async ({ app, page }) => {
+    test.skip(app.platform.hidesTrees !== 'anew', 'A hidden part keeps its state, or nothing hides one.')
+    await app.goto({ hideable: true })
+    await app.open('l')
+    await page.evaluate(() => fixture.hide(true))
+    await expect(app.root('l')).toBeHidden()
+    await app.clearLog()
+    await logShown(page)
+    await page.evaluate(() => fixture.hide(false))
+    await app.expectLog(['l:beforeOpen', 'shown', 'l:opened'])
+    await expect(page.locator('#l:modal')).toBeVisible()
+  })
 })
