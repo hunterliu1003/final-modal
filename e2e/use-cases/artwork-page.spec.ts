@@ -122,8 +122,12 @@ test('in a frame, Close shows the list, and the page around it stays as it is', 
   const hippo = frame.getByRole('link', { name: 'Hippopotamus' })
   await frame.getByRole('link', { name: 'Under the Wave' }).click()
   await frame.getByRole('link', { name: 'Previous: Hippopotamus' }).click()
-  /** As a link to a heading does. The two pages share one history. */
-  await page.evaluate(() => location.hash = 'heading')
+  await page.evaluate(() => {
+    /** As a link to a heading does. The two pages share one history. */
+    location.hash = 'heading'
+    /** Playwright may have scrolled to reach a link in the frame. */
+    scrollTo(0, 0)
+  })
   await frame.getByRole('link', { name: 'Close' }).click()
   await expect(frame.getByRole('dialog')).toHaveCount(0)
   await expect(hippo).toBeFocused()
