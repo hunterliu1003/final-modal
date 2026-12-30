@@ -237,7 +237,7 @@ test('lets one finger look around once two have zoomed in', { tag: '@phone' }, a
   test.skip(browserName === 'webkit', 'No test can pinch there.')
   await open(page, 'The Harvesters')
   const client = await page.context().newCDPSession(page)
-  await client.send('Input.synthesizePinchGesture', { x: 200, y: 300, scaleFactor: 2.5, gestureSourceType: 'touch' })
+  await client.send('Input.synthesizePinchGesture', { x: 200, y: 300, scaleFactor: 2.5 })
   await settled(page)
   const view = () => page.evaluate(() => [visualViewport!.offsetLeft, visualViewport!.offsetTop])
   const [left, top] = await view()
