@@ -1,6 +1,6 @@
 # vue-final-modal
 
-The most powerful yet most light-weight modal library for Vue 3 is called [`@final-modal/vue`](https://www.npmjs.com/package/@final-modal/vue) now, and is one of the packages of [Final Modal](https://final-modal.org).
+`vue-final-modal` is called [`@final-modal/vue`](https://www.npmjs.com/package/@final-modal/vue) now, and is one of the packages of [Final Modal](https://final-modal.org).
 
 From 5.1 on, this package passes everything on to `@final-modal/vue`: your code keeps working as it is. To move to the new name, install it and change the imports, as the [migration guide](https://vue.final-modal.org/get-started/guide/migration-guide) shows:
 

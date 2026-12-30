@@ -10,6 +10,8 @@ Modals and dialogs for Svelte 5: focus trap, scroll lock, stacking, transitions,
 npm install @final-modal/svelte@beta
 ```
 
+It is in beta: please [tell us](https://github.com/hunterliu1003/final-modal/issues) what does not work.
+
 Import the stylesheet once, in `src/routes/+layout.svelte` or `src/main.ts`. It is small, and sits in the cascade layer `vfm`, so that your own styles win:
 
 ```ts

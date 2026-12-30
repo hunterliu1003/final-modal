@@ -10,6 +10,8 @@ Modals and dialogs as custom elements, for a page without a framework and for on
 npm install @final-modal/web@beta
 ```
 
+It is in beta: please [tell us](https://github.com/hunterliu1003/final-modal/issues) what does not work.
+
 Import the elements and the stylesheet once:
 
 ```ts

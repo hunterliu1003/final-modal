@@ -30,6 +30,8 @@ It is what locks the page under the modals of [Final Modal](https://final-modal.
 npx nypm install @final-modal/scroll-lock@beta
 ```
 
+It is in beta: please [tell us](https://github.com/hunterliu1003/final-modal/issues) what does not work.
+
 ## Basic Usage
 
 ```ts

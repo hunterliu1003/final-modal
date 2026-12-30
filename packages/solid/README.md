@@ -10,6 +10,8 @@ Modals and dialogs for Solid 2: focus trap, scroll lock, stacking, transitions, 
 npm install @final-modal/solid@beta
 ```
 
+It is in beta: please [tell us](https://github.com/hunterliu1003/final-modal/issues) what does not work.
+
 It needs `solid-js` and `@solidjs/web` 2. SolidStart 2 is still built on Solid 1.
 
 Import the stylesheet once. It is small, and sits in the cascade layer `vfm`, so that your own styles win:

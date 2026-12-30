@@ -10,6 +10,8 @@ Modals and dialogs for React 18 and 19, and for Preact through `preact/compat`: 
 npm install @final-modal/react@beta
 ```
 
+It is in beta: please [tell us](https://github.com/hunterliu1003/final-modal/issues) what does not work.
+
 Import the stylesheet once. It is small, and sits in the cascade layer `vfm`, so that your own styles win:
 
 ```ts
