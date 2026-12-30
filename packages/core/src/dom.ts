@@ -49,6 +49,16 @@ export function findAll(parent: ParentNode | undefined, selector: string): HTMLE
   return [...parent.querySelectorAll<HTMLElement>(selector), ...inShadowRoots.flat()]
 }
 
+/** Where `appendTo` wants a modal: in an element, or in what its selector finds. */
+export function findPlace<Place extends Element | DocumentFragment>(appendTo: string | Place | null | undefined): Place | Element {
+  if (typeof appendTo !== 'string')
+    return appendTo ?? document.body
+  const place = document.querySelector(appendTo)
+  if (!place)
+    console.warn(`[Final Modal] Nothing matches appendTo="${appendTo}": the modal is in the body instead.`)
+  return place ?? document.body
+}
+
 /** Moves a node, also from elsewhere in the page without resetting it: a plain move takes the focus away and loads iframes again. */
 export function moveInto(parent: ParentNode, node: Element, before: Node | null = null) {
   if (node.parentNode === parent)

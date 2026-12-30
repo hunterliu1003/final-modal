@@ -2,7 +2,7 @@ import type { ElementView, ModalElements, ModalTransition, ViewOptions } from '@
 import type { ComponentProps, JSX } from '@solidjs/web'
 import type { ModalLifecycleProps } from './lifecycle'
 import type { ModalChildren } from './modals'
-import { contains, createModal, createTransitions, getActiveElement, getModalView, isClipped } from '@final-modal/core'
+import { contains, createModal, createTransitions, findPlace, getActiveElement, getModalView, isClipped } from '@final-modal/core'
 import { isServer, Portal } from '@solidjs/web'
 import { children, createEffect, createMemo, createSignal, flush, isHydrating, merge, omit, onCleanup, Show, untrack } from 'solid-js'
 import { LIFECYCLE_PROPS } from './lifecycle'
@@ -135,7 +135,7 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
   /** A closed modal waits for the portal it goes into. */
   const mounted = createMemo(() => view().mounted && (state().visible || !inPlace()))
   /** Once each time it is mounted: something else that matches later would take the modal along. */
-  const target = createMemo(() => mounted() && !inPlace() && props.appendTo !== false ? targetOf(props.appendTo) : undefined)
+  const target = createMemo(() => mounted() && !inPlace() && props.appendTo !== false ? findPlace(props.appendTo) : undefined)
   const place = createMemo(() => target() && (state().coveringDialog ?? target()))
 
   createEffect(() => state().visible, (visible) => {
@@ -236,13 +236,4 @@ function saveState(root: Element) {
 /** Solid takes the names that CSS has. */
 function styleOf({ style: { zIndex, ...style } }: ElementView, own: JSX.CSSProperties | undefined): JSX.CSSProperties {
   return { ...own, ...style, ...(zIndex === undefined ? {} : { 'z-index': zIndex }) }
-}
-
-function targetOf(appendTo: string | Element | ShadowRoot | null = null) {
-  if (typeof appendTo !== 'string')
-    return appendTo ?? document.body
-  const target = document.querySelector(appendTo)
-  if (!target)
-    console.warn(`[Final Modal] Nothing matches appendTo="${appendTo}": the modal is in the body instead.`)
-  return target ?? document.body
 }
