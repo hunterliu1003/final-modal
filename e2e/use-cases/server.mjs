@@ -5,7 +5,7 @@ import path from 'node:path'
 import process from 'node:process'
 
 const examples = path.resolve(import.meta.dirname, '../../examples')
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.txt': 'text/plain', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
 
 createServer(async (request, response) => {
   const [app, ...route] = new URL(request.url, 'http://localhost').pathname.slice(1).split('/')

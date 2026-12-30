@@ -1,4 +1,4 @@
-import type { ModalCloseResult, ModalId, Modals, ModalsToggle } from '@final-modal/core'
+import type { ModalCloseResult, Modals, ModalsToggle, OpenModal } from '@final-modal/core'
 import { isPlatformServer } from '@angular/common'
 import { computed, inject, Injectable, InjectionToken, PLATFORM_ID, signal } from '@angular/core'
 import { createModals } from '@final-modal/core'
@@ -39,6 +39,6 @@ export class FinalModals {
   readonly close: Modals['close'] = this.modals.close
   readonly toggle: ModalsToggle = this.modals.toggle
   readonly closeAll: () => Promise<PromiseSettledResult<ModalCloseResult>[]> = this.modals.closeAll
-  /** The `modalId` of each open modal, in the order they opened. */
-  readonly opened = computed<readonly (ModalId | undefined)[]>(() => this.state().opened.map(modal => modal.id()))
+  /** The open modals, in the order they opened. One that leaves is `closing` until it has closed. */
+  readonly opened = computed<readonly OpenModal[]>(() => this.state().opened)
 }

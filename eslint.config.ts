@@ -26,6 +26,13 @@ export default antfu(
     },
   },
   {
+    files: ['examples/react-next/src/**'],
+    rules: {
+      /** Next puts the value in the place of `process.env.NAME`, and a browser has no `node:process`. */
+      'node/prefer-global/process': 'off',
+    },
+  },
+  {
     files: ['scripts/**', 'e2e/**/*.mjs'],
     rules: {
       'antfu/no-top-level-await': 'off',

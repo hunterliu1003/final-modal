@@ -241,11 +241,12 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
   /** For its shadow root, made for that document. */
   protected abstract sheets(document: Document): CSSStyleSheet[]
 
-  /** Shows the state in the DOM. `waiting` for one that is open in the HTML and not mounted yet. */
+  /** Shows the state in the DOM. `waiting` for one that is open in the HTML, until core has opened it. */
   protected abstract render(waiting: boolean): void
 
+  /** Hidden even for a moment while it mounts, one that is on screen would lose the focus of somebody who is in it. */
   protected refresh() {
-    this.render(!this.#mounted && this.open)
+    this.render((!this.#mounted || this.#painted) && this.open)
   }
 
   protected update() {

@@ -112,7 +112,7 @@ export function onSlide(strip: HTMLElement, { index, count, end }: SlideOptions)
 }
 
 /** A picture shrinks around the finger that pulls it down. Caught on its way back, it keeps the point from before, or it would jump. */
-export function setGrip({ currentTarget, clientX, clientY }: PointerEvent) {
+export function setGrip({ currentTarget, clientX, clientY }: Pick<PointerEvent, 'currentTarget' | 'clientX' | 'clientY'>) {
   const strip = currentTarget as HTMLElement
   if (!getComputedStyle(strip).getPropertyValue('--vfm-swipe-progress'))
     strip.style.setProperty('--grip', `${clientX}px ${clientY}px`)

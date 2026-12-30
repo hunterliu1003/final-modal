@@ -37,8 +37,8 @@ export interface ModalRegistry {
   stack: ModalStack
   /** Makes a modal known by its id. Gives back how to forget it. */
   add: (modal: ModalInstance) => () => void
-  /** Its id changed. */
-  renamed: (modal: ModalInstance) => void
+  /** Its id or its status changed. */
+  changed: (modal: ModalInstance) => void
   /** It opens, on top of the others. */
   opened: (modal: ModalInstance) => void
   /** It has closed, or is hidden together with what it is in. */
@@ -267,7 +267,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     const id = config.id?.()
     if (id !== lastId) {
       lastId = id
-      modals?.renamed?.(instance)
+      modals?.changed?.(instance)
     }
     const owned = owner()
     if (owned === lastOwned)
@@ -335,6 +335,8 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
       modals?.opened?.(instance)
     else if (status === 'closed')
       modals?.closed?.(instance)
+    else
+      modals?.changed?.(instance)
     events.statusChange(status)
   }
 
