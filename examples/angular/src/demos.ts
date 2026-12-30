@@ -18,6 +18,7 @@ export const demos: Record<string, () => Promise<{ Demo: Type<unknown> }>> = {
   'modal-in-dialog': () => import('./basics/modal-in-dialog/demo'),
   'playground': () => import('./basics/playground/demo'),
   'image-viewer': () => import('./use-cases/image-viewer/demo'),
+  'snap-sheet': () => import('./use-cases/snap-sheet/demo'),
   'booking-form': () => import('./use-cases/booking-form/demo'),
   'floating-windows': () => import('./use-cases/floating-windows/demo'),
 }
