@@ -34,7 +34,7 @@ const MODAL_STYLES = `
 :host([hidden]), [hidden] { display: none !important }
 :host::backdrop { display: none !important }
 slot { display: contents }
-::slotted(:focus) { outline: none }
+:host(:focus), ::slotted(:focus) { outline: none }
 .vfm-swipe-banner-container { position: absolute; pointer-events: none }
 ${CORE_STYLES}`
 

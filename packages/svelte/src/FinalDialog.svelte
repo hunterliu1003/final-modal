@@ -18,8 +18,9 @@ the one with an `autofocus` attribute.
 <script lang="ts">
   import { createDialog } from '@final-modal/core'
   import { untrack } from 'svelte'
-  import { connect, entryFor, lifecycleConfig } from './lifecycle.svelte.js'
+  import { connect, entryFor, followOpen, lifecycleConfig } from './lifecycle.svelte.js'
   import { provideModal, readable, setParent } from './modals.js'
+  import { followStyle } from './style.svelte.js'
 
   let {
     open = $bindable(),
@@ -34,6 +35,7 @@ the one with an `autofocus` attribute.
     oncancel,
     onclose,
     children,
+    style,
     ...attributes
   }: FinalDialogProps = $props()
 
@@ -50,14 +52,15 @@ the one with an `autofocus` attribute.
     onClosed,
     modal,
     lockScroll,
+    onclose,
   })
 
-  const dialog = createDialog({
-    ...lifecycleConfig(latest, entryFor(untrack(() => open))),
-    options: () => untrack(latest),
-  })
+  const entry = entryFor(untrack(() => open))
+  const config = lifecycleConfig(latest, entry)
+  const dialog = createDialog(config)
   const read = readable(dialog)
-  connect(latest, dialog)
+  connect(config.props, dialog)
+  followOpen(entry, dialog, () => open, next => open = next)
 
   const context = {
     close: () => void dialog.toggle(false),
@@ -67,15 +70,19 @@ the one with an `autofocus` attribute.
   }
   provideModal(context)
   setParent(dialog)
+
+  const restyle = followStyle(() => style)
 </script>
 
 <dialog
+  {...restyle}
   {...attributes}
+  style={untrack(() => style)}
   oncancel={(event) => {
     oncancel?.(event)
     dialog.onCancel(event)
   }}
-  onclose={event => dialog.onClose(() => onclose?.(event))}
+  onclose={event => dialog.onClose(() => config.options().onclose?.(event))}
   {@attach dialog.setElement}
 >
   {@render children?.(context)}

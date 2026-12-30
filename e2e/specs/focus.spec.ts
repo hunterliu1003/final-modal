@@ -80,6 +80,8 @@ test.describe('focus while a modal is open', () => {
     test.skip(!app.platform.inPlace, 'Only the content of a custom element tells it by an attribute.')
     await app.goto({ content: { a: 'focus-on-mount' } })
     await app.open('a')
+    /** Tab only stays in the modal once the trap has started, which is a frame later. */
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve))))
     for (const where of ['a-input', 'a-close', 'a-input']) {
       await app.expectFocus(where)
       await page.keyboard.press('Tab')
@@ -122,12 +124,14 @@ test.describe('focus while a modal is open', () => {
     await app.expectFocus('open-a')
   })
 
-  for (const [what, where, props] of [
-    ['content', '.vfm__content', { contentStyle: { height: '300px' } }],
-    ['what gets the focus first in content', '#a-close', { contentStyle: { height: '40px', overflow: 'auto' }, focusTrap: { initialFocus: '#a-close' } }],
+  for (const [what, where, kind, props] of [
+    ['content', '.vfm__content', 'default', { contentStyle: { height: '300px' } }],
+    ['what gets the focus first in content', '#a-close', 'default', { contentStyle: { height: '40px', overflow: 'auto' }, focusTrap: { initialFocus: '#a-close' } }],
+    ['what has autofocus in content', '#a-input', 'focus-on-mount', { contentStyle: { height: '300px' } }],
   ] as const) {
-    test(`${what} that comes in from outside does not scroll the page around its frame`, async ({ page }) => {
-      const config = { a: { ...props, contentTransition: 'vfm-slide-down', contentStyle: { position: 'absolute', inset: 'auto 0 0', ...props.contentStyle } } }
+    test(`${what} that comes in from outside does not scroll the pages around it`, async ({ app, page }) => {
+      test.skip(kind === 'focus-on-mount' && !app.platform.inPlace, 'Only the content of a custom element tells it by an attribute.')
+      const config = { content: { a: kind }, a: { ...props, contentTransition: 'vfm-slide-down', contentStyle: { position: 'absolute', inset: 'auto 0 0', ...props.contentStyle } } }
       await page.route('**/around', route => route.fulfill({
         contentType: 'text/html',
         body: `<iframe src="/?config=${encodeURIComponent(JSON.stringify(config))}" style="width: 100%; height: 600px"></iframe><div style="height: 2000px"></div>`,
@@ -137,7 +141,7 @@ test.describe('focus while a modal is open', () => {
       await frame.click('#open-a')
       await expect(frame.locator(`#a ${where}`)).toBeFocused()
       await expect.poll(() => frame.evaluate(() => fixture.log.at(-1))).toBe('a:opened')
-      expect(await page.evaluate(() => scrollY)).toBe(0)
+      expect(await Promise.all(page.frames().map(place => place.evaluate(() => scrollY)))).toEqual([0, 0])
       await expect(frame.locator(`#a ${where}`)).toBeInViewport({ ratio: 1 })
     })
   }
@@ -390,6 +394,17 @@ test.describe('focus after a modal has closed', () => {
     await app.expectFocus('a-input')
     await closeWithEsc(app, 'a')
     expect(await app.focused()).toBe('open-a')
+  })
+
+  test('a modal gives it back also when what its options are made of goes together with it', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await page.evaluate(() => {
+      fixture.setProps('a', { class: 'gone' })
+      fixture.mount('a', false)
+    })
+    await expect(app.root('a')).toHaveCount(0)
+    await app.expectFocus('open-a')
   })
 
   test('who gets the focus back is decided when the modal closes', async ({ app }) => {

@@ -14,6 +14,7 @@ export interface FinalDialogElement extends FinalDialogOptions {
 
 /**
  * Goes around a native `<dialog>`, and gives it the events, transitions and results of a modal.
+ * A button with `commandfor` opens and closes it with the commands `--open`, `--close` and `--toggle`.
  *
  * @tag final-dialog
  * @attr {boolean} open - Whether the dialog is open.
@@ -34,19 +35,25 @@ export class FinalDialogElement extends ModalElement<FinalDialogOptions> {
   }
 
   protected readonly probe = h('div')
-  protected readonly core = createDialog({ ...this.config(), options: () => this.options })
+  protected readonly core = createDialog({
+    ...this.config(),
+    events: {
+      ...this.config().events,
+      /** It can be open already when it is taken over. */
+      stopped: opening => opening && this.#dialog?.close(),
+    },
+    options: () => this.options,
+  })
+
   #dialog: HTMLDialogElement | undefined
   /** A morph takes away the `open` that the browser wrote. */
   readonly #attributes = new MutationObserver(() => this.refresh())
   /** While the page hears of a close. */
   #telling = false
 
-  constructor() {
-    super()
-    const root = this.attachShadow({ mode: 'open' })
+  protected build(root: ShadowRoot) {
     root.append(h('slot'), this.probe)
     root.addEventListener('slotchange', () => this.update())
-    this.adoptedCallback()
     /** On the way to the dialog, so before the listeners that the page has on it. */
     this.addEventListener('beforetoggle', this.#onBeforetoggle, true)
     this.addEventListener('cancel', this.#onCancel, true)
@@ -66,6 +73,9 @@ export class FinalDialogElement extends ModalElement<FinalDialogOptions> {
       this.#attributes.disconnect()
       if (dialog)
         this.#attributes.observe(dialog, { attributeFilter: ['open'] })
+      /** Opened before this element could notice, such as by a command while the script was loading. */
+      if (dialog?.open)
+        this.open = true
     }
     /** Without a dialog it waits for one, as in a part of the page that is hidden. */
     this.probe.hidden = !dialog

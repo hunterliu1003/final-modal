@@ -5,6 +5,7 @@
   "scripts": {
     "test": "playwright test",
     "test:use-cases": "playwright test --config use-cases",
+    "test:mixed": "playwright test --config mixed",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

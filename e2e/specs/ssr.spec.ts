@@ -39,16 +39,19 @@ test.describe('rendered by a server', () => {
     await app.expectLocked(false)
   })
 
-  test('the focus of somebody who is in an open modal before the script stays where it is', async ({ app, page }) => {
+  test('somebody who is in an open modal before the script keeps the focus and the scroll position', async ({ app, page }) => {
     let arrive = () => {}
     const script = new Promise<void>(resolve => arrive = resolve)
     await page.route('**/client.js', route => script.then(() => route.continue()))
-    await page.goto(urlOf({ open: ['a'] }), { waitUntil: 'commit' })
+    await page.goto(urlOf({ open: ['a'], content: { a: 'list' } }), { waitUntil: 'commit' })
     await page.focus('#a-input')
+    const list = page.locator('#a-list')
+    await list.evaluate(element => element.scrollTo(0, 100))
     arrive()
     await page.waitForFunction(() => 'fixture' in window)
     await app.expectEvent('a', 'opened')
     await app.expectFocus('a-input')
+    expect(await list.evaluate(element => element.scrollTop)).toBe(100)
   })
 
   test('a closed modal opens after hydration', async ({ app, page }) => {
