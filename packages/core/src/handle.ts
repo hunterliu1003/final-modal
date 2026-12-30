@@ -86,7 +86,7 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
     setTimeout(() => {
       const { open, status } = store.get()
       if (open && status === 'closed')
-        console.warn('[Final Modal] A modal opened from code does not show up. Either no ModalsContainer of this copy of the package renders it, or its component renders no modal, or one that sets `open` itself.')
+        console.warn('[Final Modal] A modal opened from code does not show up. Its component renders no modal, or one that sets `open` itself, or the page has no ModalsContainer of this copy of the package, where the package has one.')
     }, 1000)
   }
 
