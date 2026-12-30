@@ -1,4 +1,4 @@
-Both also take an object, for classes with other names or an animation in JavaScript. The modal waits for the promise that a hook returns, or for `done()` when the hook takes it:
+Both also take an object, for classes with other names or an animation in JavaScript. The modal waits for what a hook returns, which can be a promise or an animation of GSAP or Motion. A hook that takes `done` calls that instead:
 
 ```tsx
 const spring: ModalTransition = {

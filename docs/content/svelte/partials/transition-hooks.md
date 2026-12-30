@@ -15,7 +15,7 @@ Both also take a function of [`svelte/transition`](https://svelte.dev/docs/svelt
 >
 ```
 
-And they take an object, for classes with other names or an animation in JavaScript. The modal waits for the promise that a hook returns, or for `done()` when the hook takes it:
+And they take an object, for classes with other names or an animation in JavaScript. The modal waits for what a hook returns, which can be a promise or an animation of GSAP or Motion. A hook that takes `done` calls that instead:
 
 ```ts
 const spring: ModalTransition = {
@@ -23,3 +23,5 @@ const spring: ModalTransition = {
   onLeave: el => el.animate({ opacity: [1, 0] }, { duration: 150 }).finished,
 }
 ```
+
+A library that draws or moves something in the content goes into an [attachment](https://svelte.dev/docs/svelte/@attach) on its element. That runs before `onEnter`, and what it returns runs once the modal has closed. `onEnter` is not called for a modal that a server has sent open, so the attachment has to show the first state itself.
