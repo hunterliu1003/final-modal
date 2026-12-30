@@ -1,6 +1,6 @@
 import process from 'node:process'
 
-export type PlatformName = 'vue' | 'react' | 'svelte' | 'web'
+export type PlatformName = 'vue' | 'react' | 'svelte' | 'solid' | 'web'
 
 /** What a platform does in its own way, so that the specs expect something else of it. */
 export interface Platform {
@@ -28,5 +28,6 @@ export const PLATFORMS: Record<PlatformName, Platform> = {
   vue: { port: firstPort, repeatsOpen: true, hidesTrees: true, sendsClosed: true, needsContainer: true, missingManager: /no active Vfm\. Did you forget to install vfm\?/ },
   react: { port: firstPort + 1, controlled: true, hidesTrees: true, needsContainer: true },
   svelte: { port: firstPort + 2, sendsClosed: true, needsContainer: true },
+  solid: { port: firstPort + 3, controlled: true, hidesTrees: true, needsContainer: true },
   web: { port: firstPort + 5, repeatsOpen: true, hidesTrees: true, inPlace: true },
 }
