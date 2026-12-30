@@ -103,6 +103,7 @@ jobs:
   # Vue and React on one page
   astro:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
@@ -162,10 +163,11 @@ jobs:
   # Every site of the docs is made of the same pages and parts of its own
   docs:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        site: [hub, vue, react, svelte, solid, angular, web]
+        site: [hub, vue, react, svelte, web]
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
