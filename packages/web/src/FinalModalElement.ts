@@ -163,7 +163,7 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
     if (this.opener) {
       this.open = state.open
       if (state.visible && this.isConnected)
-        moveInto(state.coveringDialog ?? this.opener.place, this)
+        moveInto(state.coveringElement ?? this.opener.place, this)
     }
     const own = boxOf(this.querySelector(':scope > [slot="overlay"]'))
     const box = boxOf(this.querySelector(`:scope > :not([slot], ${UNSEEN})`))

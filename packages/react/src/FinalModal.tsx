@@ -158,5 +158,5 @@ export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalP
     </div>
   )
 
-  return target ? createPortal(root, state.coveringDialog ?? target) : root
+  return target ? createPortal(root, state.coveringElement ?? target) : root
 })

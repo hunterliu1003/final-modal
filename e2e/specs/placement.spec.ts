@@ -30,6 +30,38 @@ test.describe('where a modal is rendered', () => {
     await expect.poll(() => app.root('a').boundingBox()).toEqual({ x: 0, y: 0, width: 1000, height: 700 })
   })
 
+  test('is in the part of the page that is in full screen, and goes back to its place after that', async ({ app, page, platform }) => {
+    test.skip(platform === 'web', 'It stays where the page has written it.')
+    await app.goto()
+    await page.locator('#page-button').evaluate((button) => {
+      button.addEventListener('click', () => void document.getElementById('scroller')!.requestFullscreen())
+    })
+    await page.click('#page-button')
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('scroller')
+    await app.open('a')
+    await page.click('#a-input')
+    await page.evaluate(() => document.exitFullscreen())
+    await expect(app.inPlace('a')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => !!document.activeElement!.closest('#a'))).toBe(true)
+    await page.click('#a-close')
+    await app.expectEvent('a', 'closed')
+  })
+
+  test('stays where it is when a part of the page goes into full screen later', async ({ app, page }) => {
+    await app.goto({ a: { background: 'interactive', focusTrap: false } })
+    await page.locator('#page-button').evaluate((button) => {
+      button.addEventListener('click', () => void document.getElementById('scroller')!.requestFullscreen())
+    })
+    await app.open('a')
+    await page.evaluate(() => {
+      document.addEventListener('fullscreenchange', () => requestAnimationFrame(() => requestAnimationFrame(() => document.body.dataset.changed = '')))
+    })
+    await page.click('#page-button')
+    await expect(page.locator('body[data-changed]')).toHaveCount(1)
+    expect(await page.evaluate(() => document.fullscreenElement?.id)).toBe('scroller')
+    await expect(page.locator('#scroller #a')).toHaveCount(0)
+  })
+
   test('moved while it is open by another appendTo, it keeps the keyboard', async ({ app, page }) => {
     await app.goto()
     await app.open('a')

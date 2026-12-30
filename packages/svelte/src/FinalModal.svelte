@@ -152,7 +152,7 @@
 
   const mounted = $derived(view.mounted)
   const visible = $derived(current.visible)
-  const coveringDialog = $derived(current.coveringDialog)
+  const coveringElement = $derived(current.coveringElement)
   /** Once each time it is mounted: something else that matches later would take the modal along. */
   let target = $derived(findTarget())
   /** The page can have replaced it while a modal that stays mounted was closed. */
@@ -172,7 +172,7 @@
     },
     [createAttachmentKey()]: (root: HTMLElement) => {
       if (target) {
-        moveInto(coveringDialog ?? target, root)
+        moveInto(coveringElement ?? target, root)
       }
       else if (root.parentNode !== end.parentNode) {
         moveInto(end.parentNode!, root, end)
@@ -185,7 +185,7 @@
   /** Each time it opens: a place that has been out of the page meanwhile is no longer heard. */
   $effect(() => {
     if (visible && target)
-      hearEventsIn(coveringDialog ?? target)
+      hearEventsIn(coveringElement ?? target)
   })
 
   function findTarget() {
