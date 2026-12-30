@@ -186,7 +186,7 @@ a { color: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
+  *, ::before, ::after, ::part(overlay) {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
