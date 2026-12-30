@@ -89,10 +89,10 @@ function call(callback: () => void, event?: StoppableEvent) {
 
 /** The props are read untracked: an effect that opens or closes a modal must not follow them. */
 export function lifecycleConfig<Props extends ModalLifecycleProps>(props: () => Props, entry: GetEntry): Omit<LifecycleConfig, 'transitions'> & { options: () => Props } {
-  /** The props of a component that is gone: the focus only goes back after that, when what they were made of can be gone as well. */
+  /** As they were when the component went. Core asks for them after that too, such as to give the focus back, and what they are made of can be gone by then. */
   let last: Props | undefined
   $effect.pre(() => {
-    const current = props()
+    const current = { ...props() }
     last = undefined
     return () => {
       last = current
