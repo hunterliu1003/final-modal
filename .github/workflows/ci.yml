@@ -103,6 +103,7 @@ jobs:
   # The use cases and the basic examples, which every platform has with the same markup, in the app that the docs show
   use-cases:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
