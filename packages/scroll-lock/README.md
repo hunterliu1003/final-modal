@@ -140,7 +140,7 @@ clearAllScrollLocks(); // all targets unlocked
 
 ## Isolated Instances
 
-The functions exported from the package share one lock registry. `createScrollLock()` returns the same functions bound to a registry of their own, so a library or widget can count and clear its locks without touching the ones the app made:
+The functions exported from the package share one lock registry. `createScrollLock()` returns the functions that lock and unlock bound to a registry of their own, so a library or widget can count and clear its locks without touching the ones the app made:
 
 ```ts
 import { createScrollLock, lockScroll } from "@final-modal/scroll-lock";
@@ -255,7 +255,7 @@ function createScrollLock(): {
 
 **Returns:**
 
-- The same functions and constants the package exports, bound to the new instance. The top-level exports are one shared instance created this way.
+- The functions and constants the package exports, bound to the new instance, but for `unlockCopy()`, which needs none. The top-level exports are one shared instance created this way.
 
 ### Types
 
@@ -290,6 +290,7 @@ interface LockState {
   originalOverflowY?: string;
   reservedScrollBarGap?: ReservedScrollBarGap;
   stopTouchEventListener?: () => void;
+  stopKeepingPlace?: () => void;
   stopWatchingStyle?: () => void;
 }
 
