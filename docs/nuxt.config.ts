@@ -39,8 +39,8 @@ export default defineNuxtConfig({
     fetchTimeout: 20_000,
   },
   nitro: {
-    /** scripts/build-examples.mjs has built them. */
-    publicAssets: appsOf(site).map(name => ({ baseURL: `/examples/${name}`, dir: path.join(import.meta.dirname, '.examples', name) })),
+    /** Built by scripts/build-examples.mjs. Without `fallthrough`, browsers would keep their pages for a year. */
+    publicAssets: appsOf(site).map(name => ({ baseURL: `/examples/${name}`, dir: path.join(import.meta.dirname, '.examples', name), fallthrough: true })),
     prerender: { ignore: ['/examples/'] },
   },
   components: [
