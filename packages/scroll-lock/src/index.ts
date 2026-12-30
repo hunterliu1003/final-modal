@@ -205,12 +205,18 @@ function applyLock(
   if (state.count === 0) {
     // The gap must be measured while the scrollbar is still there.
     const gap = options?.reserveScrollBarGap ? scrollBarGap(el) : 0;
+    const width = gap && document.documentElement.offsetWidth;
     if (gap > 0) reserveScrollBarGap(el, state, gap);
     // Longhands, because restoring the shorthand would also drop an overflow-x or overflow-y set on its own.
     el.style.overflowX = "hidden";
     el.style.overflowY = "hidden";
-    /** Chromium drops the stable gutter of a page together with a scrollbar that has a style of its own. */
-    if (isPage(el) && !state.reservedScrollBarGap && scrollBarGap(el) < gap)
+    /** Chromium on macOS drops the stable gutter of a page together with a scrollbar that has a style of its own. Where the gutter stays, clientWidth leaves it out all the same. */
+    if (
+      isPage(el) &&
+      gap > 0 &&
+      !state.reservedScrollBarGap &&
+      document.documentElement.offsetWidth > width
+    )
       reservePadding(el, state, gap);
     if (marks) mark(el, state);
   }
