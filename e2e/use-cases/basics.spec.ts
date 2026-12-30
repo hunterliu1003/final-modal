@@ -283,7 +283,7 @@ test('native-dialog tells which button closed it, and forgets that the next time
   expect(await page.locator('.hours-dialog').evaluate((dialog: HTMLDialogElement) => dialog.returnValue)).toBe('')
 
   await button(page, 'Opening hours').click()
-  await expect(modal(page)).toBeVisible()
+  await opened(page, 'Opening hours')
   await page.mouse.click(5, 5)
   await expect(modal(page)).toHaveCount(0)
 })
@@ -311,10 +311,12 @@ test('playground changes the modal while it is open', async ({ page }) => {
   await expect(page.locator('.vfm__overlay')).toHaveCount(0)
 
   await options.getByLabel('focusTrap').uncheck()
+  await settled(page)
   await button(options, 'Close').press('Tab')
   await expect(options.locator(':focus')).toHaveCount(0)
 
   await options.getByLabel('escToClose').uncheck()
+  await settled(page)
   await page.keyboard.press('Escape')
   await options.getByLabel('background').selectOption('interactive')
   await button(page, 'Close the modal').click()
