@@ -19,7 +19,7 @@ export interface Props {
   keepMounted?: boolean | 'visibility'
   hideOverlay?: boolean
   overlayBehavior?: 'auto' | 'persist'
-  /** `hooks` animates with the hooks of the platform, done after 200 ms, and `hooks done at once` right away. */
+  /** `hooks` animates with the hooks of the platform, done after 200 ms, and `hooks done at once` right away. `library` and `cancelled` return what they started. */
   overlayTransition?: string | Record<string, unknown>
   contentTransition?: string | Record<string, unknown>
   clickToClose?: boolean
@@ -193,6 +193,15 @@ function resolveTransition(transition: string | Record<string, unknown>) {
   if (transition === 'hooks done at once') {
     const end = (_: Element, done: () => void) => done()
     return { css: false, onEnter: end, onLeave: end }
+  }
+  if (transition === 'library') {
+    /** The tween of a library that moves things by script: it can be awaited, but is neither a promise nor an animation of the browser. */
+    const tween = () => ({ then: (resolve: () => void) => void setTimeout(resolve, 200) })
+    return { onEnter: tween, onLeave: tween }
+  }
+  if (transition === 'cancelled') {
+    const animate = (element: Element) => element.animate({ opacity: [0, 1] }, 200).finished
+    return { onEnter: animate, onLeave: animate, onEnterCancelled: (element: Element) => element.getAnimations().forEach(animation => animation.cancel()) }
   }
   if (transition !== 'hooks')
     return transition
