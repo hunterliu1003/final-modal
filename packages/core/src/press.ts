@@ -59,6 +59,9 @@ export function trackPresses() {
   document.addEventListener('mousedown', (e) => {
     if (!tapping)
       follow(e, e.detail > 1)
+    /** The browser sends the events of a mouse after a tap, also when a modal has opened under the finger since it came down. */
+    else if (isElsewhere(findContaining(stack, targetOf(e) as Element)))
+      press.stray = true
     /** It would take the focus along. */
     if (press.stray)
       e.preventDefault()

@@ -15,12 +15,15 @@ async function drag(page: Page, from: Point, to: Point) {
   await page.mouse.up()
 }
 
+async function centerOf(page: Page, selector: string): Promise<Point> {
+  const { x, y, width, height } = (await page.locator(selector).boundingBox())!
+  return [x + width / 2, y + height / 2]
+}
+
 async function pageButton(page: Page) {
-  const button = page.locator('#page-button')
-  const { x, y, width, height } = (await button.boundingBox())!
   return {
-    point: [x + width / 2, y + height / 2] as Point,
-    clicks: () => button.getAttribute('data-clicks'),
+    point: await centerOf(page, '#page-button'),
+    clicks: () => page.locator('#page-button').getAttribute('data-clicks'),
   }
 }
 
@@ -139,11 +142,6 @@ test('a click in a modal reaches what is in there before it reaches the page', a
 })
 
 test.describe('the second click of a double one', () => {
-  async function centerOf(page: Page, selector: string): Promise<Point> {
-    const { x, y, width, height } = (await page.locator(selector).boundingBox())!
-    return [x + width / 2, y + height / 2]
-  }
-
   /** The browser counts the clicks, and Playwright only when told. Without a pause, the second one comes before Angular has rendered. */
   async function doubleClick(page: Page, selector: string) {
     await page.mouse.click(...await centerOf(page, selector))
@@ -225,6 +223,28 @@ test.describe('the second click of a double one', () => {
       expect(await app.log()).not.toContain('c:beforeOpen')
     })
   })
+})
+
+test.describe('a tap that opens a modal before the finger has left', () => {
+  test.use({ hasTouch: true })
+
+  for (const [type, where] of [['pointerdown', 'beside'], ['pointerup', 'in'], ['touchend', 'in'], ['touchend', 'beside']] as const) {
+    test(`on ${type} does not press what comes ${where} its content`, async ({ app, page }) => {
+      await app.goto()
+      const target = page.locator('#page-button')
+      await target.evaluate((button, [type, left]) => {
+        button.style.cssText = `position: fixed; z-index: 1; top: 250px; left: ${left}; width: 90px; height: 100px`
+        button.addEventListener(type, () => void fixture.open('a'))
+      }, [type, where === 'in' ? '400px' : '10px'])
+      await page.touchscreen.tap(...await centerOf(page, '#page-button'))
+      await app.expectEvent('a', 'opened')
+      /** The next tap is no double one any more then. */
+      await page.waitForTimeout(400)
+      expect(await app.log()).not.toContain('a:beforeClose')
+      await page.tap('#a-close')
+      await app.expectEvent('a', 'closed')
+    })
+  }
 })
 
 test.describe('a tap outside the content', () => {
