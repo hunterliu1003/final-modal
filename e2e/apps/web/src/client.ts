@@ -175,4 +175,4 @@ document.getElementById('open-d')!.addEventListener('click', () => fixture.setSh
 document.getElementById('open-h')!.addEventListener('click', () => fixture.openHandle('h'))
 
 const handleOf = (modal: typeof h) => ({ open: modal.open, close: modal.close, destroy: modal.destroy, status: () => modal.status })
-fixture.connect({ ...modals, opened: () => modals.opened as string[], handles: { h: handleOf(h), k: handleOf(k) } })
+fixture.connect({ ...modals, opened: () => modals.opened, handles: { h: handleOf(h), k: handleOf(k) } })

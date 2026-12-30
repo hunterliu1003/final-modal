@@ -162,7 +162,7 @@ export function PageModals() {
   const h = useHandle('h')
   const k = useHandle('k')
 
-  onSettled(() => fixture.connect({ ...modals, opened: () => modals.opened() as string[], handles: { h, k } }))
+  onSettled(() => fixture.connect({ ...modals, handles: { h, k } }))
 
   return (
     <>

@@ -124,8 +124,7 @@ export interface Platform {
   close: (id: string | number) => Result
   toggle: (id: string | number, show?: boolean) => Result
   closeAll: () => Promise<PromiseSettledResult<string>[]>
-  /** The ids of the open modals. */
-  opened: () => (string | number | undefined)[]
+  opened: () => readonly { modalId: PropertyKey | undefined, status: string, close: () => Promise<string> }[]
   handles: Record<'h' | 'k', Handle>
 }
 
@@ -322,7 +321,8 @@ export function createFixture(config: Config) {
           close: to.close,
           toggle: to.toggle,
           closeAll: to.closeAll,
-          opened: to.opened,
+          openModals: to.opened,
+          opened: () => to.opened().map(modal => modal.modalId),
           handle: (name: 'h' | 'k') => to.handles[name],
           setShow,
           getShow: (name: Name) => state.shows[name],
