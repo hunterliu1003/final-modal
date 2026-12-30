@@ -105,8 +105,9 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
 
   /** The CDK puts only the element of a component into an overlay. Angular then finds no place next to it for what that creates. */
   function place() {
-    const creator: Element | undefined = container?.element.nativeElement
-    if (!current || !creator?.isConnected || current.ref.location.nativeElement.isConnected)
+    /** A comment for a directive on an `<ng-template>`. */
+    const creator: ChildNode | undefined = container?.element.nativeElement
+    if (!current || current.ref.hostView.destroyed || !creator?.isConnected || current.ref.location.nativeElement.isConnected)
       return
     creator.after(...nodesOf(current.ref))
     /** It looks for its place in the page after a render, and this may come after the last one. */
