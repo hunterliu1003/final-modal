@@ -18,7 +18,7 @@ test.describe('where a modal is rendered', () => {
   test('where it is declared with appendTo false, and it can fill just the element around it', async ({ app, page }) => {
     await app.goto({ place: 'relative', a: { appendTo: false, style: { position: 'absolute' } } })
     await app.open('a')
-    await expect(page.locator('#relative > #a')).toBeVisible()
+    await expect(app.rootIn('#relative', 'a')).toBeVisible()
     const around = await page.locator('#relative').boundingBox()
     expect(around).toMatchObject({ width: 300, height: 200 })
     expect(await app.root('a').boundingBox()).toEqual(around)
@@ -46,7 +46,7 @@ test.describe('where a modal is rendered', () => {
     await app.open('a')
     await app.expectFocus('content of a')
     await app.setProps('a', { appendTo: false })
-    await expect(page.locator('main > #a')).toBeVisible()
+    await expect(app.rootIn('main', 'a')).toBeVisible()
     await expect.poll(() => page.evaluate(() => !!document.activeElement!.closest('#a'))).toBe(true)
     await page.focus('#a .vfm__content')
     await page.keyboard.press('Tab')
@@ -236,6 +236,12 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await app.expectLog(['a:beforeOpen', 'back', 'a:opened'])
     await app.expectLocked()
     await app.expectFocus('content of a')
+
+    await page.evaluate(() => fixture.hide(true))
+    await app.expectLocked(false)
+    await page.evaluate(() => fixture.hide(false))
+    await app.expectFocus('content of a')
+    expect(await app.log()).toEqual(['a:beforeOpen', 'back', 'a:opened'])
   })
 
   test('a modal that its owner opens or closes meanwhile is open or closed once it is back', async ({ app, page }) => {

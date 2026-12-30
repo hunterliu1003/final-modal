@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "paths": {
+      "@final-modal/angular": ["../../packages/angular/src/public-api.ts"]
+    },
+    "types": ["vite/client"],
+    "importHelpers": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "angularCompilerOptions": {
+    "strictTemplates": true
+  },
+  "include": [".storybook", "stories"]
+}

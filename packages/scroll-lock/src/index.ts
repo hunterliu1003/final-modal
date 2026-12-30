@@ -446,8 +446,11 @@ function keepPlace(): () => void {
   /** Where the page was before the keyboard came. */
   let place: number | undefined;
   let last = window.scrollY;
-  /** How far the keyboard has moved what one sees of the page. In iOS 17 a part of a pixel can be left once it has gone. */
-  const shiftNow = () => Math.floor(viewport.offsetTop);
+  /**
+   * How far the keyboard has moved what one sees of the page. In iOS 17 a part of a pixel can be left once it has gone.
+   * While the app scrolls the page, Safari puts it above the page for a moment.
+   */
+  const shiftNow = () => Math.max(0, Math.floor(viewport.offsetTop));
   let shift = shiftNow();
 
   const onMove = () => {

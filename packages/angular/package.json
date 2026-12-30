@@ -9,7 +9,7 @@
   "homepage": "https://angular.final-modal.org/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hunterliu1003/final-modal.git",
+    "url": "git+https://github.com/hunterliu1003/final-modal.git",
     "directory": "packages/angular"
   },
   "bugs": {
@@ -22,11 +22,12 @@
     "dialog",
     "popup"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": "./src/public-api.ts",
     "./style.css": {
-      "types": "./style.css.d.ts",
       "style": "./style.css",
       "default": "./style.css"
     }

@@ -41,6 +41,7 @@
   import { hearEventsIn } from './events.js'
   import { connect, entryFor, lifecycleConfig } from './lifecycle.svelte.js'
   import { isFromServer, provideModal, readable, setParent } from './modals.js'
+  import { replaceStyle } from './style.js'
   import { readTransition } from './transition.js'
 
   let {
@@ -192,11 +193,32 @@
 
   function element(name: keyof ModalElements) {
     return (node: HTMLElement) => {
-      /** A Content Security Policy can forbid the styles in the HTML of a server, but not those that a script sets. */
-      if (!untrack(() => taken))
-        node.style.cssText = node.getAttribute('style') ?? ''
       modal.setElement(name, node)
       return () => modal.setElement(name, undefined)
+    }
+  }
+
+  const styles = $derived({
+    root: styleOf(style, view.root),
+    overlay: styleOf(overlayStyle, view.overlay),
+    content: styleOf(contentStyle, view.content),
+  })
+  /** Svelte writes only the first style of each. A later one it would write as a whole, without the size that `resize: both` gives the content. */
+  const restyle = { root: follow('root'), overlay: follow('overlay'), content: follow('content') }
+
+  function follow(name: keyof typeof styles) {
+    return {
+      [createAttachmentKey()]: (node: HTMLElement) => {
+        let before = node.getAttribute('style') ?? ''
+        /** A Content Security Policy can forbid the styles in the HTML of a server, but not those that a script sets. */
+        if (!untrack(() => taken))
+          node.style.cssText = before
+        $effect.pre(() => {
+          const after = styles[name] ?? ''
+          replaceStyle(node, before, after)
+          before = after
+        })
+      },
     }
   }
 
@@ -214,13 +236,15 @@
     {...placement}
     {...attributes}
     class={[view.root.class, className]}
-    style={styleOf(style, view.root)}
+    style={untrack(() => styles.root)}
+    {...restyle.root}
     {@attach element('root')}
   >
     {#if !hideOverlay}
       <div
         class={[view.overlay.class, overlayClass]}
-        style={styleOf(overlayStyle, view.overlay)}
+        style={untrack(() => styles.overlay)}
+        {...restyle.overlay}
         aria-hidden="true"
         {@attach element('overlay')}
       ></div>
@@ -228,7 +252,8 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
       class={[view.content.class, contentClass]}
-      style={styleOf(contentStyle, view.content)}
+      style={untrack(() => styles.content)}
+      {...restyle.content}
       tabindex={view.content.tabindex}
       {@attach element('content')}
     >

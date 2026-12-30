@@ -131,7 +131,7 @@ function useHandle(name: 'h' | 'k') {
     latest.current = modal
   })
   return {
-    open: () => latest.current.open(),
+    open: (as?: Name) => latest.current.open(as && propsOf(fixture, as, state.props[as])),
     close: () => latest.current.close(),
     destroy: () => latest.current.destroy(),
     status: () => latest.current.status,

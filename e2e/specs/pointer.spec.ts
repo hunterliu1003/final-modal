@@ -131,9 +131,10 @@ test.describe('the second click of a double one', () => {
     return [x + width / 2, y + height / 2]
   }
 
-  /** The browser counts the clicks, and Playwright only when told. */
+  /** The browser counts the clicks, and Playwright only when told. Without a pause, the second one comes before Angular has rendered. */
   async function doubleClick(page: Page, selector: string) {
     await page.mouse.click(...await centerOf(page, selector))
+    await page.waitForTimeout(50)
     await page.mouse.down({ clickCount: 2 })
     await page.mouse.up({ clickCount: 2 })
   }

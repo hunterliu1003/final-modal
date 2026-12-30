@@ -15,13 +15,11 @@ test.describe('a dialog that the app makes itself', () => {
   test('stays open when the browser reports its last closing only after it was opened again', async ({ app, page }) => {
     await app.goto()
     await app.open('l')
-    /** The `close` event comes in a task of its own, later than these. */
+    /** The `close` event comes in a task of its own, later than that. */
     await page.evaluate(async () => {
       const closed = new Promise(resolve => document.querySelector('#l')!.addEventListener('close', resolve, { once: true }))
+      fixture.onEvent('l', 'closed', { open: 'l', once: true })
       fixture.setShow('l', false)
-      while (!fixture.log.includes('l:closed'))
-        await Promise.resolve()
-      fixture.setShow('l', true)
       await closed
     })
     await app.expectEvent('l', 'opened')
