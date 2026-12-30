@@ -119,7 +119,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       /** Esc belongs to escToClose. */
       escapeDeactivates: false,
       /** focus-trap falls back to this when an initialFocus selector matches nothing, and throws without it. */
-      fallbackFocus: () => entry.content?.() ?? root,
+      fallbackFocus: () => contentOrRoot(root),
       setReturnFocus(previous) {
         /** The focus was inside already when the content had focused itself, or the trap started later than the modal. */
         const target = returnTarget(entry) || (!contains(root, previous) && previous)
@@ -163,6 +163,12 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     content.focus({ preventScroll: !!preventScroll || top < 0 || left < 0 || bottom > innerHeight || right > innerWidth })
   }
 
+  /** In a custom element the content is the page's, which can take it away. */
+  function contentOrRoot(root: HTMLElement) {
+    const content = entry.content?.()
+    return content && contains(root, content) ? content : root
+  }
+
   function rememberFor(root: HTMLElement) {
     if (entry.opener)
       getPage().openers.set(root, entry.opener)
@@ -177,8 +183,8 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   /** An element that is moved in the page loses the focus. */
   function regain() {
     const root = entry.element()
-    if (trap?.active && !trap.paused && !contains(root, getActiveElement(root)))
-      entry.content?.()?.focus()
+    if (root && trap?.active && !trap.paused && !contains(root, getActiveElement(root)))
+      contentOrRoot(root).focus()
   }
 
   return {
