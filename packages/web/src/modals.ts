@@ -1,4 +1,4 @@
-import type { ModalCloseResult, ModalId, Modals, ModalsToggle } from '@final-modal/core'
+import type { ModalCloseResult, Modals, ModalsToggle, OpenModal } from '@final-modal/core'
 import { createModals } from '@final-modal/core'
 
 export const isServer = typeof document === 'undefined'
@@ -14,8 +14,11 @@ export interface ModalsReturn {
   close: Modals['close']
   toggle: ModalsToggle
   closeAll: () => Promise<PromiseSettledResult<ModalCloseResult>[]>
-  /** The `modalId` or `id` of each open modal, in the order they opened. */
-  readonly opened: readonly (ModalId | undefined)[]
+  /**
+   * The open modals, in the order they opened, each with its `modalId` or `id`. One that leaves is `closing` until it has closed.
+   * The same array until it changes, as `useSyncExternalStore()` of React expects.
+   */
+  readonly opened: readonly OpenModal[]
   /** Calls back whenever `opened` changes. Gives back how to stop. */
   subscribe: (listener: () => void) => () => void
 }
@@ -28,6 +31,6 @@ export const modals: ModalsReturn = {
   closeAll: pageModals.closeAll,
   subscribe: pageModals.subscribe,
   get opened() {
-    return pageModals.get().opened.map(modal => modal.id())
+    return pageModals.get().opened
   },
 }

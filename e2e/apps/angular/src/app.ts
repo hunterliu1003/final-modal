@@ -54,7 +54,7 @@ class PageModals {
   constructor() {
     const handles = { h: this.createHandle('h'), k: this.createHandle('k') }
     const { open, close, toggle, closeAll, opened } = inject(FinalModals)
-    afterNextRender(() => this.fixture.connect({ open, close, toggle, closeAll, opened: () => [...opened()] as any, handles }))
+    afterNextRender(() => this.fixture.connect({ open, close, toggle, closeAll, opened, handles }))
   }
 
   private createHandle(name: 'h' | 'k') {

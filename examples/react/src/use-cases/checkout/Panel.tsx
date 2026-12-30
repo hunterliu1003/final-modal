@@ -21,11 +21,12 @@ export function Panel({ title, status, busy, onClose, footer, children, ...props
   const id = useId()
   const header = useRef<HTMLDivElement>(null)
 
-  /** The place in the stack that it leaves from, once it does. */
-  const [left, setLeft] = useState<number>()
-  /** How many panels lie on top of this one. One that leaves does not count any more: it has given up its id. */
-  const staying = useModals().opened.filter(Boolean)
-  const above = left ?? staying.length - 1 - staying.indexOf(id)
+  /** How many panels lie on top of this one. One that leaves does not count any more, and keeps its own place in the stack. */
+  const [above, setAbove] = useState(0)
+  const staying = useModals().opened.filter(({ status }) => status !== 'closing')
+  const index = staying.findIndex(({ modalId }) => modalId === id)
+  if (index >= 0 && staying.length - 1 - index !== above)
+    setAbove(staying.length - 1 - index)
 
   /** To close it while it was busy. Each has the status read again. */
   const [attempts, setAttempts] = useState(0)
@@ -37,14 +38,13 @@ export function Panel({ title, status, busy, onClose, footer, children, ...props
       nudge(header.current!.parentElement!)
       return
     }
-    setLeft(above)
     onClose?.()
   }
 
   return (
     <FinalModal
       {...props}
-      modalId={left === undefined ? id : undefined}
+      modalId={id}
       className="panel"
       overlayClassName="panel__overlay"
       contentClassName="panel__content"
@@ -54,7 +54,6 @@ export function Panel({ title, status, busy, onClose, footer, children, ...props
       overlayBehavior="persist"
       swipeToClose="right"
       aria-labelledby={`${id}-title`}
-      onBeforeOpen={() => setLeft(undefined)}
       onBeforeClose={onBeforeClose}
     >
       {({ close }) => (
