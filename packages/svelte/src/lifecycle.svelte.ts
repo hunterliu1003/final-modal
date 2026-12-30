@@ -88,17 +88,29 @@ function call(callback: () => void, event?: StoppableEvent) {
 }
 
 /** The props are read untracked: an effect that opens or closes a modal must not follow them. */
-export function lifecycleConfig(props: () => ModalLifecycleProps, entry: GetEntry): Omit<LifecycleConfig, 'transitions'> {
+export function lifecycleConfig<Props extends ModalLifecycleProps>(props: () => Props, entry: GetEntry): Omit<LifecycleConfig, 'transitions'> & { options: () => Props } {
+  /** The props of a component that is gone: the focus only goes back after that, when what they were made of can be gone as well. */
+  let last: Props | undefined
+  $effect.pre(() => {
+    const current = props()
+    last = undefined
+    return () => {
+      last = current
+    }
+  })
+  const options = () => last ?? untrack(props)
+
   /** In JavaScript it may be what the modal shows, as in `open={photo}`. */
   const owner = () => {
-    const open = untrack(() => props().open)
+    const { open } = options()
     return untrack(entry) || open == null ? undefined : !!open
   }
 
   return {
+    options,
     owner,
     modals: getModals(),
-    id: () => untrack(() => props().modalId),
+    id: () => options().modalId,
     handle: () => untrack(entry)?.handle,
     parent: getParent(),
     afterRender: createAfterRender(),
@@ -106,12 +118,12 @@ export function lifecycleConfig(props: () => ModalLifecycleProps, entry: GetEntr
       openChange(open, bounced) {
         /** A change that was stopped only concerns an owner that already made it. */
         if (!bounced || owner() === !open)
-          call(() => props().onOpenChange?.(open))
+          call(() => options().onOpenChange?.(open))
       },
-      beforeOpen: event => call(() => props().onBeforeOpen?.(event), event),
-      opened: () => call(() => props().onOpened?.()),
-      beforeClose: event => call(() => props().onBeforeClose?.(event), event),
-      closed: () => call(() => props().onClosed?.()),
+      beforeOpen: event => call(() => options().onBeforeOpen?.(event), event),
+      opened: () => call(() => options().onOpened?.()),
+      beforeClose: event => call(() => options().onBeforeClose?.(event), event),
+      closed: () => call(() => options().onClosed?.()),
     },
   }
 }

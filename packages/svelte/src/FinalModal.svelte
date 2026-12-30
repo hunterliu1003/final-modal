@@ -113,7 +113,6 @@
   const modal = createModal({
     ...config,
     events: { ...events, clickOutside: () => onClickOutside?.() },
-    options: () => untrack(latest),
     transitions: createTransitions({
       content: readTransition(() => contentTransition),
       overlay: readTransition(() => overlayTransition),
