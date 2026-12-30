@@ -54,8 +54,12 @@ let upgrading = false
 /** Runs what defines the elements. One that is open in the page already is on screen, so it must not enter again. */
 export function upgrade(define: () => void) {
   upgrading = true
-  define()
-  upgrading = false
+  try {
+    define()
+  }
+  finally {
+    upgrading = false
+  }
 }
 
 /** Each element in the page looks whether its part of the page is hidden. */
