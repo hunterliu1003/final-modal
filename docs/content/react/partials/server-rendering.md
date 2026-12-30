@@ -8,16 +8,40 @@ Everything in `@final-modal/react` is for the client, and a server component can
 
 ## When the address opens it
 
-`open` can come from the router, and `onOpenChange` then navigates. That takes a moment, in which somebody may press `Esc` once more. Leave that out, or it goes back twice:
+Take `open` from the router, and keep in state which one was told to close. The modal then leaves at once, and pressing `Esc` twice does not navigate twice:
 
 ```tsx
-const [leaving, startTransition] = useTransition()
+'use client'
 
-<FinalModal
-  open={id !== undefined}
-  onOpenChange={() => {
-    if (!leaving)
-      startTransition(() => router.back())
-  }}
->
+import { FinalModal } from '@final-modal/react'
+import { useParams, useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { Work } from './Work'
+
+export function WorkModal() {
+  const router = useRouter()
+  const { slug } = useParams<{ slug?: string }>()
+
+  // The list has no slug any more, but the modal still has to leave with its work.
+  const [shown, setShown] = useState(slug)
+  const [closing, setClosing] = useState<string>()
+  if (slug && slug !== shown)
+    setShown(slug)
+  if (!slug && closing)
+    setClosing(undefined)
+
+  return (
+    <FinalModal
+      open={slug !== undefined && slug !== closing}
+      onOpenChange={() => {
+        setClosing(slug)
+        router.push('/', { scroll: false })
+      }}
+    >
+      {shown && <Work slug={shown} />}
+    </FinalModal>
+  )
+}
 ```
+
+In Next.js, render it in the layout that has the list, and let the page below return `null`. A page is gone as soon as the address changes, and the modal would leave empty. The [artwork page](/use-cases/artwork-page) is a whole app that does this, and also goes back instead of forward when the list came before.
