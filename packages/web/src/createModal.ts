@@ -8,12 +8,15 @@ import { define } from './elements'
 import { FROM_CODE, OPENER } from './ModalElement'
 import { isServer } from './modals'
 
+/** What a page with Trusted Types has in place of a string, when the app has types for that, such as `@types/trusted-types`. */
+type TrustedHTML = typeof window extends { TrustedHTML: { prototype: infer HTML } } ? HTML : never
+
 export interface CreateModalOptions extends FinalModalOptions {
   /**
    * What is in the modal: HTML, an element, a `<template>`, or a function that gives one of these each time it opens. An
    * element of its own is the box that a transition moves, everything else is put into a `<div>`. HTML has to be trusted.
    */
-  content: string | Element | ((modal: CreateModalReturn) => string | Node)
+  content: string | TrustedHTML | Element | ((modal: CreateModalReturn) => string | TrustedHTML | Node)
   /** For the `<final-modal>` element, for example `class` and `aria-labelledby`. */
   attributes?: Record<string, string> | undefined
   /**
@@ -99,7 +102,7 @@ export function createModal({ content, attributes, appendTo, keepMounted, ...opt
   return modal
 }
 
-function nodesOf(content: string | Node): Node {
+function nodesOf(content: string | TrustedHTML | Node): Node {
   if (content instanceof Node && !(content instanceof HTMLTemplateElement))
     return content
   const template = content instanceof HTMLTemplateElement ? content : h('template')
