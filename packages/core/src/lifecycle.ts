@@ -304,8 +304,11 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
       transitions.open(done)
     else
       transitions.close(done)
-    if (next !== (told ?? owner()) && !starting)
+    if (next !== (told ?? owner()) && !starting) {
       tell(next)
+      /** Some owners have changed by now, and can change back before the next `sync()`. */
+      lastOwned = owner()
+    }
 
     function done() {
       if (overtaken())

@@ -41,6 +41,14 @@ export function contains(parent: Element | undefined, element: Element | null): 
   return !!child
 }
 
+/** Like `querySelectorAll()`, also in the shadow roots of the custom elements inside. */
+export function findAll(parent: ParentNode | undefined, selector: string): HTMLElement[] {
+  if (!parent)
+    return []
+  const inShadowRoots = Array.from(parent.querySelectorAll('*'), ({ shadowRoot }) => shadowRoot ? findAll(shadowRoot, selector) : [])
+  return [...parent.querySelectorAll<HTMLElement>(selector), ...inShadowRoots.flat()]
+}
+
 /** Moves a node, also from elsewhere in the page without resetting it: a plain move takes the focus away and loads iframes again. */
 export function moveInto(parent: ParentNode, node: Element, before: Node | null = null) {
   if (node.parentNode === parent)
@@ -52,7 +60,13 @@ export function moveInto(parent: ParentNode, node: Element, before: Node | null 
   const focused = getActiveElement()
   parent.insertBefore(node, before)
   if (focused instanceof HTMLElement && contains(node, focused))
-    focused.focus({ preventScroll: true })
+    refocus(focused)
+}
+
+/** For WebKit, the page stays inert below a dialog that has just closed, until something asks for the layout. */
+export function refocus(element: HTMLElement | undefined) {
+  element?.getBoundingClientRect()
+  element?.focus({ preventScroll: true })
 }
 
 /** Where an element is laid out: also in the slot it was given to, and out of a shadow root. */

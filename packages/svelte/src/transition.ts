@@ -1,6 +1,5 @@
 import type { ModalTransition } from '@final-modal/core'
 import type { TransitionConfig } from 'svelte/transition'
-import { untrack } from 'svelte'
 import { report } from './lifecycle.svelte.js'
 
 /** A function such as `fade` of `svelte/transition`, or one of your own. */
@@ -45,7 +44,7 @@ export function readTransition(get: () => ModalTransition | SvelteTransition | u
   }
 
   return (): ModalTransition | undefined => {
-    const transition = untrack(get)
+    const transition = get()
     if (typeof transition !== 'function')
       return transition
     return {

@@ -52,6 +52,25 @@ jobs:
           name: behavior-${{ matrix.platform }}
           path: e2e/test-results
 
+  # The modals of all platforms on one page, where they share the order, the focus and the scroll lock
+  mixed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+
+      - name: Install the browsers
+        run: pnpm --filter e2e exec playwright install --with-deps chromium webkit
+
+      - name: Tests
+        run: pnpm --filter e2e run test:mixed
+
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: mixed
+          path: e2e/test-results
+
   # The use cases and the basic examples, which every platform has with the same markup, in the app that the docs show
   use-cases:
     runs-on: ubuntu-latest
