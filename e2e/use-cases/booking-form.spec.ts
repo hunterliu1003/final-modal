@@ -46,6 +46,7 @@ test('books with the keyboard alone', { tag: '@desktop' }, async ({ page }) => {
   }
   await page.keyboard.press('ArrowLeft')
   await page.keyboard.press('ArrowLeft')
+  await expect(page.getByRole('radiogroup', { name: 'Saturday, June 13' })).toBeVisible()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Space')
   for (const time of ['11:00', '13:00']) {
