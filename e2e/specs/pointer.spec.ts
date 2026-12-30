@@ -40,6 +40,17 @@ test.describe('a click outside the content', () => {
     await app.expectLog(['mousedown on a', 'mouseup on a', 'a:beforeClose', 'a:update:false', 'click on a', 'a:closed'])
   })
 
+  test('a modal can be clicked while a dialog of another library turns that off for the body', async ({ app, page }) => {
+    await app.goto()
+    await page.evaluate(() => document.body.style.pointerEvents = 'none')
+    await app.open('a')
+    await page.click('#a-close')
+    await app.expectEvent('a', 'closed')
+    await app.open('a')
+    await page.mouse.click(...OUTSIDE)
+    await app.expectEvent('a', 'closed')
+  })
+
   test('a click outside closes only the top modal, and never reaches the page', async ({ app, page }) => {
     await app.goto()
     const { point, clicks } = await pageButton(page)
