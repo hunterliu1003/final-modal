@@ -1,0 +1,66 @@
+<main class="stage">
+  <h1>Before you come</h1>
+  <p>Ten short rules keep the art safe, and the rooms pleasant.</p>
+  <button type="button" class="button" command="--open" commandfor="rules">Visitor rules</button>
+  <img class="rules__picture" src="art/harvesters-1400.webp" alt="">
+</main>
+
+<final-modal id="rules" class="rules" overlay-transition="rules" content-transition="rules" aria-labelledby="rules-title">
+  <div slot="overlay" class="rules__overlay"></div>
+  <div class="rules__content">
+    <div class="rules__header">
+      <h2 id="rules-title">Visitor rules</h2>
+      <button type="button" class="icon-button" aria-label="Close" command="--close" commandfor="rules">
+        <i class="icon icon--x"></i>
+      </button>
+    </div>
+    <!-- It has the focus, so the arrow keys scroll it. -->
+    <div class="rules__text" tabindex="0" role="region" aria-labelledby="rules-title" autofocus>
+      <ol>
+        <li>
+          <h3>Look, but do not touch</h3>
+          <p>The oil on our hands harms paint, paper and even stone.</p>
+        </li>
+        <li>
+          <h3>Stay an arm's length away</h3>
+          <p>Close enough to see a brushstroke, and far enough to turn around.</p>
+        </li>
+        <li>
+          <h3>Photos are welcome</h3>
+          <p>Only the flash, the tripod and the selfie stick are not.</p>
+        </li>
+        <li>
+          <h3>Large bags stay downstairs</h3>
+          <p>Lockers next to the entrance are free, and big enough for a suitcase.</p>
+        </li>
+        <li>
+          <h3>Eat and drink in the café</h3>
+          <p>A bottle of water may come along, as long as it stays closed.</p>
+        </li>
+        <li>
+          <h3>Draw as much as you like</h3>
+          <p>With a pencil: ink and paint are for home. The guards lend you a folding chair.</p>
+        </li>
+        <li>
+          <h3>Hold hands with small children</h3>
+          <p>Up to the age of 12, they come with an adult.</p>
+        </li>
+        <li>
+          <h3>Take calls in the garden</h3>
+          <p>In the rooms, set your phone to silent.</p>
+        </li>
+        <li>
+          <h3>Guide dogs may go everywhere</h3>
+          <p>Other animals have to wait outside.</p>
+        </li>
+        <li>
+          <h3>Listen for the bell</h3>
+          <p>It rings 15 minutes before we close.</p>
+        </li>
+      </ol>
+    </div>
+    <div class="rules__footer">
+      <button type="button" class="button button--primary" command="--close" commandfor="rules">Got it</button>
+    </div>
+  </div>
+</final-modal>

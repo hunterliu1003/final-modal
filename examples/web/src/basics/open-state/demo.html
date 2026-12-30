@@ -1,0 +1,21 @@
+<main class="stage">
+  <button type="button" class="button">Cancel visit</button>
+</main>
+
+<final-modal
+  class="confirm"
+  overlay-transition="confirm"
+  content-transition="confirm"
+  aria-labelledby="question-title"
+  aria-describedby="question-text"
+>
+  <div slot="overlay" class="confirm__overlay"></div>
+  <div class="confirm__content">
+    <h2 id="question-title">Cancel your visit?</h2>
+    <p id="question-text">Friday, May 14 at 11:00, two tickets.</p>
+    <div class="confirm__buttons">
+      <button type="button" class="button" autofocus>Keep visit</button>
+      <button type="button" class="button button--primary">Cancel visit</button>
+    </div>
+  </div>
+</final-modal>

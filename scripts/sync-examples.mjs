@@ -29,11 +29,24 @@ const targets = {
 /** Not for an example without a router: its works have addresses. */
 const ROUTED = 'use-cases/artwork-page/'
 
+/** Texts that custom elements have in their HTML. */
+const IN_HTML = new Set([
+  'basics/modal-fullscreen/wall-text.ts',
+  'basics/modal-long-scroll/rules.ts',
+  'basics/native-dialog/hours.ts',
+  'basics/playground/options.ts',
+])
+
 /** What the examples have of their own in these folders. Everything else is a copy. */
 const OWN = /\.(?:vue|tsx|svelte|svelte\.ts)$|(?:^|\/)(?:main|use[A-Z]\w*)\.ts$/
 
 /** A component of Angular or a custom element ends like the scripts that are shared. */
 const OWN_SCRIPTS = /\.(?:ts|html)$/
+
+/** With custom elements, a `demo.ts` is the script of its `demo.html`, so what is in the shared one is called `data.ts`. */
+function nameIn(example, file) {
+  return example === 'web' ? file.replace(/\/demo\.ts$/, '/data.ts') : file
+}
 
 function filesIn(source) {
   return statSync(source).isFile()
@@ -53,10 +66,10 @@ for (const [example, sources] of Object.entries(targets)) {
   for (const [from, to] of Object.entries(sources)) {
     const source = path.join(examples, 'shared', from)
     const target = path.join(examples, example, to)
-    const files = filesIn(source).filter(file => !file.startsWith(ROUTED))
+    const files = filesIn(source).filter(file => !file.startsWith(ROUTED) && !(example === 'web' && IN_HTML.has(file)))
     for (const file of files) {
       const original = path.join(source, file)
-      const copy = path.join(target, file)
+      const copy = path.join(target, nameIn(example, file))
       if (existsSync(copy) && readFileSync(original).equals(readFileSync(copy)))
         continue
       if (check)

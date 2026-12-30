@@ -29,7 +29,7 @@
   @media (width >= 56rem) { align-items: center; }
 }
 
-.options__overlay { background: var(--scrim); }
+.options__overlay, .options::part(overlay) { background: var(--scrim); }
 
 .options__content {
   display: flex;

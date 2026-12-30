@@ -1,0 +1,180 @@
+<final-modal
+  id="booking"
+  class="steps"
+  overlay-transition="steps-overlay"
+  content-transition="steps"
+  overlay-behavior="persist"
+  aria-label="Book tickets"
+>
+  <div slot="overlay" class="steps__overlay"></div>
+  <div class="steps__content">
+    <form novalidate>
+      <div class="steps__bar">
+        <button type="button" class="icon-button steps__back" aria-label="Back" hidden>
+          <i class="icon icon--chevron-left"></i>
+        </button>
+        <span id="booking-count" class="steps__count" style="--progress: .25">Step 1 of 4</span>
+        <button type="button" class="icon-button steps__close" aria-label="Close" command="--close" commandfor="booking">
+          <i class="icon icon--x"></i>
+        </button>
+      </div>
+
+      <div class="steps__box">
+        <div class="steps__panels">
+          <div class="steps__panel" data-place="here">
+            <h2 tabindex="-1" aria-describedby="booking-count">When would you like to come?</h2>
+            <fieldset class="visit-time" role="radiogroup" aria-required="true" aria-describedby="booking-day">
+              <legend data-text="days"></legend>
+              <div class="visit-time__days">
+                <template>
+                  <label class="visit-time__option">
+                    <input type="radio" name="day">
+                    <span></span>
+                    <strong></strong>
+                  </label>
+                </template>
+              </div>
+              <p id="booking-day" class="hint" aria-live="polite"></p>
+            </fieldset>
+            <fieldset class="visit-time" role="radiogroup" aria-required="true" aria-describedby="booking-time">
+              <legend data-text="day"></legend>
+              <div class="visit-time__times">
+                <template>
+                  <label class="visit-time__option">
+                    <input type="radio" name="time">
+                    <span></span>
+                    <small>Full</small>
+                  </label>
+                </template>
+              </div>
+              <p id="booking-time" class="hint" aria-live="polite"></p>
+            </fieldset>
+          </div>
+
+          <div class="steps__panel" data-place="after" inert>
+            <h2 tabindex="-1" aria-describedby="booking-count">Who is coming?</h2>
+            <div class="ticket-counts">
+              <!-- The buttons are never disabled, which would take the focus away from the one that was just pressed. -->
+              <div role="group" aria-labelledby="booking-adult" data-rate="adult">
+                <span id="booking-adult" class="ticket-counts__rate">
+                  <strong>Adults</strong>
+                  <span class="muted">€18</span>
+                </span>
+                <span class="ticket-counts__stepper">
+                  <button type="button" class="icon-button" aria-label="Fewer Adults"><i class="icon icon--minus"></i></button>
+                  <output></output>
+                  <button type="button" class="icon-button" aria-label="More Adults"><i class="icon icon--plus"></i></button>
+                </span>
+              </div>
+              <div role="group" aria-labelledby="booking-young" data-rate="young">
+                <span id="booking-young" class="ticket-counts__rate">
+                  <strong>18 to 25</strong>
+                  <span class="muted">€9, with an ID</span>
+                </span>
+                <span class="ticket-counts__stepper">
+                  <button type="button" class="icon-button" aria-label="Fewer 18 to 25"><i class="icon icon--minus"></i></button>
+                  <output></output>
+                  <button type="button" class="icon-button" aria-label="More 18 to 25"><i class="icon icon--plus"></i></button>
+                </span>
+              </div>
+              <div role="group" aria-labelledby="booking-child" data-rate="child">
+                <span id="booking-child" class="ticket-counts__rate">
+                  <strong>Under 18</strong>
+                  <span class="muted">Free</span>
+                </span>
+                <span class="ticket-counts__stepper">
+                  <button type="button" class="icon-button" aria-label="Fewer Under 18"><i class="icon icon--minus"></i></button>
+                  <output></output>
+                  <button type="button" class="icon-button" aria-label="More Under 18"><i class="icon icon--plus"></i></button>
+                </span>
+              </div>
+            </div>
+            <p class="hint">Up to 8 tickets at a time.</p>
+          </div>
+
+          <div class="steps__panel" data-place="after" inert>
+            <h2 tabindex="-1" aria-describedby="booking-count">Your details</h2>
+            <label class="field">
+              <span>Name</span>
+              <input name="name" autocomplete="name" aria-required="true" aria-describedby="booking-name">
+            </label>
+            <p id="booking-name" class="hint" aria-live="polite"></p>
+            <label class="field">
+              <span>Email</span>
+              <input name="email" type="email" autocomplete="email" aria-required="true" aria-describedby="booking-email">
+            </label>
+            <p id="booking-email" class="hint" aria-live="polite"></p>
+          </div>
+
+          <div class="steps__panel" data-place="after" inert>
+            <h2 tabindex="-1" aria-describedby="booking-count">Look it over</h2>
+            <dl class="review">
+              <div>
+                <dt>When</dt>
+                <dd><span data-text="day"></span>, <span data-text="time"></span></dd>
+                <dd><button type="button" class="button" aria-label="Change when">Change</button></dd>
+              </div>
+              <div>
+                <dt>Who</dt>
+                <dd data-text="people"></dd>
+                <dd><button type="button" class="button" aria-label="Change who">Change</button></dd>
+              </div>
+              <div>
+                <dt>You</dt>
+                <dd><span data-text="name"></span><br><span data-text="email"></span></dd>
+                <dd><button type="button" class="button" aria-label="Change your details">Change</button></dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="steps__panel" data-place="after" inert>
+            <h2 tabindex="-1">See you on <span data-text="day"></span></h2>
+            <p class="muted">We sent the tickets to <span data-text="email"></span>.</p>
+            <div class="ticket">
+              <div class="ticket__paper">
+                <div class="ticket__picture" style="background: #8b6f49">
+                  <img src="art/harvesters-1400.webp" alt="A detail of The Harvesters">
+                </div>
+                <div class="ticket__stub">
+                  <span class="ticket__name">Atrium</span>
+                  <span class="muted" data-text="tickets"></span>
+                  <strong data-text="shortDay"></strong>
+                  <strong data-text="time"></strong>
+                  <p data-text="name"></p>
+                  <p class="muted" data-text="people"></p>
+                  <i class="ticket__code"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="steps__foot">
+        <output class="steps__summary">
+          <strong data-text="total"></strong>
+          <span class="muted" data-text="tickets"></span>
+        </output>
+        <button class="button button--primary">Continue</button>
+      </div>
+    </form>
+  </div>
+</final-modal>
+
+<final-modal
+  id="keep-booking"
+  class="keep"
+  overlay-transition="steps-overlay"
+  content-transition="keep"
+  aria-labelledby="keep-booking-title"
+  aria-describedby="keep-booking-text"
+>
+  <div slot="overlay" class="keep__overlay"></div>
+  <div class="keep__content">
+    <h2 id="keep-booking-title">Keep this booking for later?</h2>
+    <p id="keep-booking-text" class="muted">Nothing is booked yet. What you entered stays while this page is open.</p>
+    <button type="button" class="button button--primary" autofocus>Keep for later</button>
+    <button type="button" class="button" command="--close" commandfor="keep-booking">Go on booking</button>
+    <button type="button" class="button keep__discard">Discard</button>
+  </div>
+</final-modal>

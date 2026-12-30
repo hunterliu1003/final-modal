@@ -1,0 +1,51 @@
+<main class="stage">
+  <h1>Your tour</h1>
+  <p>3 stops</p>
+  <button type="button" class="button" command="--open" commandfor="tour">See the stops</button>
+</main>
+
+<final-dialog id="tour">
+  <dialog class="tour-dialog" aria-labelledby="tour-title">
+    <!-- It takes the focus, or the browser would scroll to the first button. -->
+    <h2 id="tour-title" tabindex="-1" autofocus>Your tour</h2>
+    <ol>
+      <li>
+        <span class="work-title">The Unicorn Rests in a Garden</span>
+        <span class="muted">West Wing 1</span>
+      </li>
+      <li>
+        <span class="work-title">Under the Wave off Kanagawa</span>
+        <span class="muted">East Wing 2</span>
+      </li>
+      <li>
+        <span class="work-title">Wheat Field with Cypresses</span>
+        <span class="muted">North Hall 1</span>
+      </li>
+    </ol>
+    <p class="muted" hidden>No stops yet.</p>
+    <div class="tour-dialog__buttons">
+      <button type="button" class="button">Remove all stops</button>
+      <button type="button" class="button button--primary" command="--close" commandfor="tour">Done</button>
+    </div>
+
+    <!-- Inside of the dialog: nothing outside of it can be used while it is open. -->
+    <final-modal
+      id="remove-stops"
+      class="confirm"
+      overlay-transition="confirm"
+      content-transition="confirm"
+      aria-labelledby="remove-stops-title"
+      aria-describedby="remove-stops-text"
+    >
+      <div slot="overlay" class="confirm__overlay"></div>
+      <div class="confirm__content">
+        <h2 id="remove-stops-title">Remove all stops?</h2>
+        <p id="remove-stops-text">You start again with an empty tour.</p>
+        <div class="confirm__buttons">
+          <button type="button" class="button" command="--close" commandfor="remove-stops" autofocus>Keep them</button>
+          <button type="button" class="button confirm__danger">Remove all</button>
+        </div>
+      </div>
+    </final-modal>
+  </dialog>
+</final-dialog>
