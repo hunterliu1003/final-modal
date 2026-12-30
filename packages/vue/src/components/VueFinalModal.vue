@@ -69,7 +69,7 @@ const { modalExposed } = useInternalExposed(props, {
 
 const visible = computed(() => state.value.visible)
 /** Falsy to render in place. The server renderer drops a Teleport without `to` even when it is disabled, so the template still gives it one. */
-const teleportTarget = computed(() => props.teleportTo && (state.value.coveringDialog ?? props.teleportTo))
+const teleportTarget = computed(() => props.teleportTo && (state.value.coveringElement ?? props.teleportTo))
 /** Computed rather than watched, so a modal opened in setup carries its z-index in the server HTML. */
 const zIndex = computed(() => visible.value ? props.zIndexFn?.({ index: state.value.index }) : undefined)
 const contentTransition = computed(() => mergeTransition(props.contentTransition, state.value.appear))
@@ -83,7 +83,7 @@ const setRoot = (el: unknown) => modal.setElement('root', el as HTMLElement)
 const setContent = (el: unknown) => modal.setElement('content', el as HTMLElement)
 const setSwipeBanner = (el: unknown) => modal.setElement('swipeBanner', el as HTMLElement)
 
-watch(() => [props.modelValue, props.lockScroll, props.overlayBehavior, props.hideOverlay], () => modal.sync())
+watch(() => [props.modelValue, props.lockScroll, props.focusTrap === false, props.background, props.overlayBehavior, props.hideOverlay], () => modal.sync())
 
 const isDropped = isTeleportDropped(teleportTarget.value)
 const isMounted = ref(false)
@@ -105,9 +105,14 @@ watch(visible, (isVisible) => {
   teleportKey.value++
   findTarget()
 })
-watch(teleportTarget, findTarget, { flush: 'post' })
 /** KeepAlive leaves what is teleported on the page. */
 const hidden = useMount(modal, isDropped)
+watch(teleportTarget, () => {
+  findTarget()
+  /** What Vue moves loses the focus. */
+  if (!hidden.value)
+    modal.mount()
+}, { flush: 'post' })
 onMounted(() => {
   isMounted.value = true
   findTarget()

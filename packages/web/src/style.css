@@ -1,0 +1,20 @@
+/* Until the script has run: closed modals are hidden, and one that is `open` in the HTML looks as it will afterwards. */
+@layer vfm {
+  final-modal:not(:defined, [data-angular]):is(:not([open]), [open="false"]) {
+    display: none !important;
+  }
+  final-modal:not(:defined, [data-angular]) {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    margin: 0 !important;
+  }
+  final-modal:not(:defined, [data-angular], [hide-overlay], :has(> [slot="overlay"]))::before,
+  final-modal:not(:defined, [data-angular]) > [slot="overlay"] {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: rgba(0, 0, 0, 0.5);
+  }
+}

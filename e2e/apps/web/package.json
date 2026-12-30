@@ -1,0 +1,13 @@
+{
+  "name": "e2e-web",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@final-modal/core": "workspace:^",
+    "@final-modal/scroll-lock": "workspace:^",
+    "@final-modal/web": "workspace:^"
+  },
+  "devDependencies": {
+    "vite": "^8.3.2"
+  }
+}

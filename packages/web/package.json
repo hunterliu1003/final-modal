@@ -1,0 +1,67 @@
+{
+  "name": "@final-modal/web",
+  "type": "module",
+  "version": "0.0.0",
+  "private": false,
+  "description": "Accessible, stackable and swipeable modals as custom elements, for any framework or none",
+  "author": "Hunter Liu",
+  "license": "MIT",
+  "homepage": "https://web.final-modal.org/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hunterliu1003/final-modal.git",
+    "directory": "packages/web"
+  },
+  "bugs": {
+    "url": "https://github.com/hunterliu1003/final-modal/issues",
+    "email": "hunterliu1003@gmail.com"
+  },
+  "keywords": [
+    "web-components",
+    "custom-elements",
+    "modal",
+    "dialog",
+    "popup"
+  ],
+  "sideEffects": [
+    "./dist/define.js",
+    "./dist/cdn/*",
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./define": {
+      "types": "./dist/define.d.ts",
+      "default": "./dist/define.js"
+    },
+    "./style.css": {
+      "types": "./dist/style.css.d.ts",
+      "default": "./dist/style.css"
+    },
+    "./custom-elements.json": "./dist/custom-elements.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "unpkg": "./dist/cdn/final-modal.iife.js",
+  "jsdelivr": "./dist/cdn/final-modal.iife.js",
+  "types": "./dist/index.d.ts",
+  "customElements": "./dist/custom-elements.json",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "node -e \"if (!process.env.npm_config_user_agent?.startsWith('pnpm/')) { console.error('Publish with pnpm publish, which replaces the workspace: ranges'); process.exit(1) }\""
+  },
+  "dependencies": {
+    "@final-modal/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@custom-elements-manifest/analyzer": "^0.11.0"
+  }
+}

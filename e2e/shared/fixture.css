@@ -22,6 +22,11 @@ body {
   height: 200px;
 }
 
+/* Of the dialogs of the page. */
+::backdrop {
+  background: rgba(0, 0, 0, 0.3);
+}
+
 /* A class of its own must not show one that fell out of the top layer: without it, a modal is not displayed then. */
 [popover]:not(:popover-open) {
   display: none !important;
@@ -113,8 +118,13 @@ body {
 .stable-gutter {
   scrollbar-gutter: stable;
 }
-.transformed main {
+.transformed main,
+.transformed dialog,
+.transformed-page body {
   transform: translateX(0);
+}
+.zoomed {
+  zoom: 1.5;
 }
 .dialog-transition dialog {
   opacity: 0;

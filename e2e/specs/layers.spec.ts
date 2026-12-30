@@ -124,6 +124,32 @@ test.describe('the root and its layers', () => {
     await expect(app.overlay('a')).toHaveAttribute('aria-hidden', 'true')
   })
 
+  test('a class that is written the way the elements around it have theirs is added as well', async ({ app }) => {
+    test.skip(!app.platform.takesClass, 'There is only one way.')
+    await app.goto({ a: { attributes: { class: 'mine' } } })
+    await app.open('a')
+    await expect(app.root('a')).toContainClass('vfm center mine')
+  })
+
+  test('the content keeps the size that `resize: both` gave it when its style changes, and when it closes', async ({ app }) => {
+    test.skip(!!app.platform.inPlace, 'The page owns the content, and its style.')
+    const contentStyle = { resize: 'both', overflow: 'hidden' }
+    await app.goto({ a: { keepMounted: true, contentStyle } })
+    await app.open('a')
+    /** What a browser does once the grip is dragged. */
+    await app.content('a').evaluate(content => Object.assign(content.style, { width: '300px', height: '250px' }))
+    await app.setProps('a', { contentStyle: { ...contentStyle, color: 'rgb(0, 255, 0)' } })
+    await expect(app.content('a')).toHaveCSS('color', 'rgb(0, 255, 0)')
+    expect(await app.content('a').boundingBox()).toMatchObject({ width: 300, height: 250 })
+
+    await app.close('a')
+    await app.open('a')
+    expect(await app.content('a').boundingBox()).toMatchObject({ width: 300, height: 250 })
+
+    await app.setProps('a', { contentStyle: { ...contentStyle, width: '220px' } })
+    await expect(app.content('a')).toHaveCSS('width', '220px')
+  })
+
   test('a role of your own replaces the one of a dialog', async ({ app }) => {
     await app.goto({ a: { attributes: { 'role': 'alertdialog', 'aria-modal': 'false' } } })
     await app.open('a')

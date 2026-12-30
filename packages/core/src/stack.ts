@@ -1,5 +1,5 @@
 import type { ModalStack, StackEntry } from './page'
-import { contains } from './dom'
+import { contains, getActiveElement, parentOf } from './dom'
 import { getPage } from './page'
 import { moveToLast, removeFrom } from './utils'
 
@@ -13,7 +13,8 @@ function reindex(stack: ModalStack, opening?: StackEntry) {
   stack.opened.filter(entry => entry === opening || isOnPage(entry)).forEach((entry, index) => entry.setIndex(index))
 }
 
-function changed(stack: ModalStack) {
+/** Tells the modals that what lies above them has changed, or whether that takes the keyboard. */
+export function changed(stack: ModalStack) {
   stack.opened.forEach(entry => entry.stackChanged?.())
 }
 
@@ -50,19 +51,17 @@ export function removeFromStack(stack: ModalStack, entry: StackEntry) {
 
 /** A listener on window does not see into a closed shadow root: in there the key went to what has the focus. */
 function isPressedIn(root: Element | undefined, path: EventTarget[]) {
-  if (!root || path.includes(root))
-    return !!root
-  const tree = root.getRootNode()
-  return tree instanceof ShadowRoot && path.includes(tree.host) && contains(root, tree.activeElement)
+  return !!root && (path.includes(root) || (path.includes(document.activeElement!) && contains(root, getActiveElement(root))))
 }
 
 /** The modal a key belongs to: the topmost one it was pressed in, unless one above it holds the focus. */
 export function findPressed(stack: ModalStack, event: Event): StackEntry | undefined {
   const path = event.composedPath()
   const entries = stack.active.filter(isOnPage).reverse()
-  /** The control that had the focus got disabled: until the next Tab nothing has it, and the trap does not notice. */
-  if (event.target === document.body && entries[0]?.trapsFocus())
-    return entries[0]
+  const [top] = entries
+  /** Nothing has the focus when the control that had it got disabled: the trap does not notice until the next Tab. */
+  if (top?.trapsFocus() && (event.target === document.body || top.awaitsFocus?.()))
+    return top
   return entries.find((entry, index) =>
     isPressedIn(entry.element(), path) && !entries.slice(0, index).some(above => above.trapsFocus() || above.covers()))
 }
@@ -72,10 +71,24 @@ export function findContaining(stack: ModalStack, element: Element): Element | n
   return stack.opened.map(entry => entry.element()).findLast(root => contains(root, element)) ?? null
 }
 
-/** The dialog that makes a modal above it inert, unless that is rendered inside. One declared in the modal opened over it can come below it as well. */
-export function findDialogBelow(stack: ModalStack, entry: StackEntry): HTMLDialogElement | undefined {
+/** The same, also for one that has closed since. */
+export function modalOf(element: Element): Element | null {
+  const { stack, openers } = getPage()
+  let closed: Element | undefined = element
+  while (closed && !openers.has(closed))
+    closed = parentOf(closed)
+  return findContaining(stack, element) ?? closed ?? null
+}
+
+/** What makes a modal inert unless that is rendered inside: the dialog it opened over, or a part of the page that is in `full` screen. */
+export function findCovering(stack: ModalStack, entry: StackEntry, full: Element | null): HTMLElement | undefined {
+  const root = entry.element()
   const below = stack.opened.slice(0, stack.opened.indexOf(entry)).map(({ element }) => element())
-  return getPage().dialogs.findLast(dialog => below.includes(dialog) && !contains(entry.element(), dialog))
+  /** One declared in the modal opened over it can come below it as well. */
+  const dialog = getPage().dialogs.findLast(dialog => below.includes(dialog) && !contains(root, dialog))
+  const isAbove = full && full instanceof HTMLElement && !contains(full, document.body) && !contains(root, full) && (!dialog || contains(dialog, full))
+  /** Nothing that is put into these is shown. */
+  return isAbove && !full.matches('video, canvas, img, iframe, object, embed') ? full : dialog
 }
 
 /** After one entered the top layer. */

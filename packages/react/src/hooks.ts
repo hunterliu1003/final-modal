@@ -92,7 +92,7 @@ interface Mount {
 
 /**
  * React also cleans up the layout effects of what it only hides. The ones of an insertion effect it cleans up when the
- * component is gone, or right before it runs them again after a hot reload.
+ * component is gone (before 19.2 not when that goes while it is hidden), or right before it runs them again after a hot reload.
  */
 export function useMount({ mount, suspend, unmount }: Mount) {
   const latest = useLatest({ mount, suspend, unmount })

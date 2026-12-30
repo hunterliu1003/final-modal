@@ -4,12 +4,16 @@ export interface StackEntry {
   element: () => HTMLElement | undefined
   /** What takes the focus when nothing else in the modal has it. */
   content?: () => HTMLElement | undefined
+  /** What it opened from. */
+  opener?: Opener | undefined
   /** `none` for a modal without an overlay of its own, such as a native dialog. */
   overlay: () => 'auto' | 'persist' | 'none'
   /** Whether the keyboard cannot reach the modals below it. */
   trapsFocus: () => boolean
   /** Whether nothing below it can be used, also when it leaves the focus alone. */
   covers: () => boolean
+  /** Whether it has just opened, and what opened it still has the focus. */
+  awaitsFocus?: () => boolean
   setIndex: (index: number) => void
   setOverlayVisible: (visible: boolean) => void
   /** A modal `<dialog>` opened or closed: it makes everything outside it inert. */
@@ -44,8 +48,12 @@ interface Page {
   dialogs: HTMLDialogElement[]
   /** What each modal root opened from, so the focus can go back along the modals that opened each other. */
   openers: WeakMap<Element, Opener>
-  /** What the click in progress pressed. */
-  press: { element: Element | null, tracked: boolean }
+  /** What the click in progress pressed, and whether it is one to ignore. */
+  press: { element: Element | null, stray: boolean, tracked: boolean }
+  /** What was pressed or had the focus last, and what did before one went into each popup, such as a menu. */
+  trail: { last?: Element | undefined, origins: WeakMap<Element, Element> }
+  /** What gets the focus back in a moment. */
+  returning?: Opener | undefined
   /** Esc presses a modal already took. */
   handled: WeakSet<Event>
 }
@@ -57,13 +65,14 @@ export function createStack(): ModalStack {
 }
 
 export function getPage(): Page {
-  const holder = globalThis as { [KEY]?: Page }
-  holder[KEY] ??= {
-    stack: createStack(),
-    dialogs: [],
-    openers: new WeakMap(),
-    press: { element: null, tracked: false },
-    handled: new WeakSet(),
-  }
-  return holder[KEY]
+  const holder = globalThis as { [KEY]?: Partial<Page> }
+  /** Each on its own: a version that knows less of them can have been here first. */
+  const page = holder[KEY] ??= {}
+  page.stack ??= createStack()
+  page.dialogs ??= []
+  page.openers ??= new WeakMap()
+  page.press ??= { element: null, stray: false, tracked: false }
+  page.trail ??= { origins: new WeakMap() }
+  page.handled ??= new WeakSet()
+  return page as Page
 }

@@ -3,15 +3,16 @@ import type { StackEntry } from './page'
 import type { SwipeState } from './swipe'
 import type { LayerState, TransitionHost, TransitionRunner } from './transition'
 import type { ModalOptions, ModalToggle } from './types'
-import { closest, contains } from './dom'
+import { closest, contains, findAll, targetOf } from './dom'
 import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
+import { isStray } from './press'
 import { createScrollHold } from './scroll'
-import { findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
+import { changed, findCovering, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
 import { createSwipe } from './swipe'
-import { enterTopLayer, isAboveTopLayer, leaveTopLayer, watchMoves } from './topLayer'
+import { enterTopLayer, isAboveTopLayer, isClipped, leaveTopLayer, watchMoves } from './topLayer'
 import { noop } from './utils'
 
 export interface ModalState extends LifecycleState, SwipeState {
@@ -28,8 +29,8 @@ export interface ModalState extends LifecycleState, SwipeState {
   index: number
   /** False for the first render of a modal that is on screen already, which must not play its enter transition again. */
   appear: boolean
-  /** A modal dialog makes everything outside it inert, so a modal opened over one has to be rendered inside it. */
-  coveringDialog: HTMLDialogElement | undefined
+  /** A modal dialog, or a part of the page in full screen, makes everything outside it inert: a modal opened over one has to be rendered inside it. */
+  coveringElement: HTMLElement | undefined
 }
 
 export type ModalLayer = 'content' | 'overlay'
@@ -69,13 +70,14 @@ export interface Modal extends ModalParent {
   subscribe: (listener: () => void) => () => void
   setOpen: (open: boolean) => void
   toggle: ModalToggle
-  /** Follows the options that changed: the owner's open state, the id and `lockScroll`. */
+  /** Follows the options that changed: the owner's open state, the id, `lockScroll`, `focusTrap`, `background`, `overlayBehavior` and `hideOverlay`. */
   sync: () => void
   /** Tells which elements render the modal, and listens on them. Without an element once that is removed. */
   setElement: (name: keyof ModalElements, element: HTMLElement | undefined | null) => void
   /** For a framework that runs the transitions itself. */
   report: Record<ModalLayer, LayerReport>
   setOverlayVisible: (visible: boolean) => void
+  join: () => void
   /**
    * Opens it if it starts open, was opened before, or was asked to open meanwhile. After `suspend()` it goes on where it
    * was, without any event. `rendered` when an open modal is on screen already, which must not enter again: rendered by a server.
@@ -100,7 +102,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     overlayVisible: true,
     index: 0,
     appear: true,
-    coveringDialog: undefined as HTMLDialogElement | undefined,
+    coveringElement: undefined as HTMLElement | undefined,
     swiping: false,
     swipeOffset: 0,
     swipeProgress: 0,
@@ -115,9 +117,10 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     overlay: () => options().hideOverlay ? 'none' : options().overlayBehavior ?? 'auto',
     trapsFocus: () => options().focusTrap !== false,
     covers: () => options().background !== 'interactive',
+    awaitsFocus: () => !focus.hasStarted(),
     setIndex: index => store.set({ index }),
     setOverlayVisible,
-    dialogsChanged,
+    dialogsChanged: followCovering,
     reenter() {
       if (raised)
         leaveTopLayer(raised)
@@ -131,7 +134,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     },
   }
 
-  const focus = createFocus(entry, () => options().focusTrap)
+  const focus = createFocus(entry, () => options().focusTrap, afterRender)
   const scroll = createScrollHold(() => elements.root)
   const swipe = createSwipe({
     element: () => options().showSwipeBanner ? elements.swipeBanner : elements.content,
@@ -156,7 +159,9 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   let suspended = false
   /** Reports the open or close whose transition is running as done. */
   let done: () => void = noop
-  let keys: AbortController | undefined
+  let listening: AbortController | undefined
+  /** What was in full screen when it opened, for as long as it is. A video that goes there later covers the modal like the rest of the page. */
+  let full: Element | null = null
   /** The root while it is in the top layer. */
   let raised: HTMLElement | undefined
   let moves: MutationObserver | undefined
@@ -174,11 +179,14 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     done = finished
     swipe.goBack()
     if (!server) {
+      if (elements.root)
+        elements.root.inert = false
       focus.rememberOpener()
-      listenToKeys()
+      listen()
+      full = document.fullscreenElement
     }
     pushToStack(stack, entry)
-    store.set({ overlayVisible: true, coveringDialog: findDialogBelow(stack, entry) })
+    store.set({ overlayVisible: true, coveringElement: findCovering(stack, entry, full) })
     advance()
   }
 
@@ -187,6 +195,12 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     swipe.letGo()
     leaveStack(stack, entry)
     focus.blur()
+    const { root } = elements
+    /** Focus that comes in now would go away with it, such as to a field that turns out to be wrong. */
+    focus.afterReturn(() => {
+      if (root && !lifecycle.get().open)
+        root.inert = true
+    })
     advance()
   }
 
@@ -223,7 +237,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     const { root } = elements
     if (!root?.showPopover || !root.isConnected || suspended || !lifecycle.get().open)
       return false
-    if (root !== raised && !topLayer?.(root) && !isAboveTopLayer(stack, entry))
+    if (root !== raised && !topLayer?.(root) && !isAboveTopLayer(stack, entry) && !isCaught(root))
       return false
     if (root !== raised) {
       raised = root
@@ -231,6 +245,12 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       moves = watchMoves(root, raise)
     }
     return enterTopLayer(root)
+  }
+
+  /** By a transform of what it was moved into, or of the page itself. */
+  function isCaught(root: HTMLElement) {
+    const { parentElement } = root
+    return (parentElement === root.ownerDocument.body || parentElement === store.get().coveringElement) && isClipped(root)
   }
 
   function raise() {
@@ -248,7 +268,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     /** The keys pressed in the document of an iframe do not leave it. */
     const { defaultView } = elements.root?.ownerDocument ?? document
     if (defaultView && defaultView !== window)
-      listenToKeys(defaultView)
+      listen(defaultView)
     holdScroll()
     focus.setCovered(isCovered())
     focus.focus()
@@ -279,10 +299,10 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     suspended = false
     if (!lifecycle.get().open)
       return
-    listenToKeys()
+    listen()
     pushToStack(stack, entry)
     /** Dialogs may have opened and closed meanwhile. */
-    store.set({ coveringDialog: findDialogBelow(stack, entry) })
+    store.set({ coveringElement: findCover() })
     afterRender(() => {
       raise()
       showTopOverlay(stack)
@@ -298,6 +318,9 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       runner?.jump('content', false)
       runner?.jump('overlay', false)
     }
+    else {
+      focus.keep()
+    }
     /** First, as in `leave()`: focus-trap 8 no longer gives the focus back once the trap below has resumed after this one ended. */
     leaveStack(stack, entry)
     focus.blur()
@@ -309,8 +332,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   function letGo() {
     swipe.reset()
     removeFromStack(stack, entry)
-    keys?.abort()
-    keys = undefined
+    listening?.abort()
+    listening = undefined
     scroll.release()
     moves?.disconnect()
     moves = undefined
@@ -348,11 +371,17 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     return isUnder(stack, entry) || (!!dialog && !!elements.root && !contains(dialog, elements.root))
   }
 
-  function dialogsChanged() {
-    const coveringDialog = findDialogBelow(stack, entry)
+  function findCover() {
+    if (full !== document.fullscreenElement)
+      full = null
+    return findCovering(stack, entry, full)
+  }
+
+  function followCovering() {
+    const coveringElement = findCover()
     /** The dialog it is rendered in closed and hides it, or the one it opened together with is shown now and covers it. */
-    if (lifecycle.get().open && coveringDialog !== store.get().coveringDialog) {
-      store.set({ coveringDialog })
+    if (lifecycle.get().open && coveringElement !== store.get().coveringElement) {
+      store.set({ coveringElement })
       afterRender(() => {
         raise()
         focus.setCovered(isCovered())
@@ -385,20 +414,40 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   }
 
   /** On window: React, Solid and Svelte call a handler of the content later than a listener on the modal, and it has to come first to keep Esc for itself. */
-  function listenToKeys(target: Window = window) {
-    keys ??= new AbortController()
-    target.addEventListener('keydown', onKeydownCapture, { capture: true, signal: keys.signal })
-    target.addEventListener('keydown', onKeydown, { signal: keys.signal })
+  function listen(target: Window = window) {
+    listening ??= new AbortController()
+    const { signal } = listening
+    target.document.addEventListener('fullscreenchange', followCovering, { signal })
+    target.addEventListener('keydown', (e) => {
+      onKeydownCapture(e)
+      /** Behind what a popup in the modal has put on window since it opened. */
+      target.removeEventListener('keydown', onKeydown)
+      target.addEventListener('keydown', onKeydown, { signal })
+    }, { capture: true, signal })
   }
 
   function takesEsc(e: KeyboardEvent) {
-    /** Esc also ends the composition of an input method. */
-    return e.key === 'Escape' && !e.isComposing && findPressed(stack, e) === entry
+    /** Esc also drops the word of an input method. Safari sends it a moment later, when only its code still tells. */
+    return e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && findPressed(stack, e) === entry
+  }
+
+  /** The controls in the modal that say that something is open: a select, a menu, a popover, or a section that Esc leaves alone. */
+  const findExpanded = () => findAll(elements.root, '[aria-expanded="true"]')
+  let expanded: HTMLElement[] = []
+
+  /** The browser closes them with Esc, one after another, and a dialog only then. */
+  function hasPopover() {
+    return findAll(elements.root, '[popover]').some(element => element.popover !== 'manual' && element.matches(':popover-open'))
+      /** The list of a select with `appearance: base-select` is one, too. */
+      || (!!globalThis.CSS?.supports?.('selector(:open)') && findAll(elements.root, 'select:open').length > 0)
   }
 
   /** Inside a dialog, Esc also asks the dialog to close, even when the content keeps the key from getting here. */
   function onKeydownCapture(e: KeyboardEvent) {
-    if (!takesEsc(e) || !isInDialog())
+    if (!takesEsc(e))
+      return
+    expanded = findExpanded()
+    if (!isInDialog())
       return
     for (const name of ['stopPropagation', 'stopImmediatePropagation'] as const) {
       const stop = e[name]
@@ -414,11 +463,26 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     if (!takesEsc(e) || handled.has(e))
       return
     handled.add(e)
+    if (hasPopover())
+      return
+    const before = expanded
+    const hasClosedOne = () => findExpanded().length < before.length
+    /** Without a popup, an app can prevent the default of every Esc, and count on its modals closing all the same. */
+    const isForPopup = hasClosedOne() || (e.defaultPrevented && before.some(control => control.matches('[aria-haspopup], [role="combobox"]')))
     if (isInDialog())
       e.preventDefault()
     /** Held down, it would close the modals below one after another. */
-    if (!e.repeat && (options().escToClose ?? true))
+    if (isForPopup || e.repeat || !(options().escToClose ?? true))
+      return
+    if (before.length === 0) {
       lifecycle.setOpen(false)
+      return
+    }
+    /** A popup with a `CloseWatcher` only closes once the browser is done with the key. */
+    setTimeout(() => {
+      if (!hasClosedOne())
+        lifecycle.setOpen(false)
+    })
   }
 
   function isInDialog() {
@@ -426,18 +490,36 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   }
 
   let pressed: EventTarget | null = null
+  let scrollTop: number | undefined
+
+  /** Where the root scrolls its content, and has a scrollbar that takes room: between its content and its border. */
+  function isOnScrollbar({ clientX, clientY }: MouseEvent, root: HTMLElement) {
+    const { left, top, width, height } = root.getBoundingClientRect()
+    const { borderLeftWidth, borderRightWidth, borderBottomWidth } = getComputedStyle(root)
+    const { offsetWidth, offsetHeight, clientLeft, clientTop, clientWidth, clientHeight } = root
+    /** Unlike these sizes, the event and the rectangle have the `zoom` of the page in them. */
+    const x = (clientX - left) * offsetWidth / width
+    const y = (clientY - top) * offsetHeight / height
+    const isBetween = (at: number, start: number, end: number) => at >= start && at < end
+    return isBetween(x, clientLeft + clientWidth, offsetWidth - Number.parseFloat(borderRightWidth))
+      || isBetween(x, Number.parseFloat(borderLeftWidth), clientLeft)
+      || isBetween(y, clientTop + clientHeight, offsetHeight - Number.parseFloat(borderBottomWidth))
+  }
 
   function onMousedown(e: MouseEvent) {
-    /** The second click of a double one was meant for what opened the modal. */
-    pressed = e.button === 0 && e.detail < 2 ? e.target : null
+    pressed = e.button === 0 && !isStray() ? targetOf(e) : null
+    if (pressed && pressed === elements.root && isOnScrollbar(e, elements.root))
+      pressed = null
+    scrollTop = elements.root?.scrollTop
     /** It would take the focus out of the modal, and Esc with it. */
-    if (e.target === elements.root)
+    if (targetOf(e) === elements.root)
       e.preventDefault()
   }
 
   /** A click that started on the content and ended on the root must not count as outside. */
   function onMouseup(e: MouseEvent) {
-    const outside = pressed === elements.root && e.target === elements.root
+    /** The scrollbar of macOS lies over the content, and only shows by what it does. */
+    const outside = pressed === elements.root && targetOf(e) === elements.root && scrollTop === elements.root?.scrollTop
     pressed = null
     if (!outside)
       return
@@ -496,16 +578,17 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     return state
   }
 
-  const startsOpen = config.owner() ?? config.handle?.()?.get().open ?? config.defaultOpen ?? false
-  const layerAtStart: LayerState = { shown: startsOpen, classes: '' }
-  const initial = combine(
-    { open: startsOpen, status: startsOpen ? 'opened' : 'closed' },
-    { ...store.get(), layers: { content: layerAtStart, overlay: layerAtStart } },
-  )
+  let initial: ModalState | undefined
+
+  function createInitial() {
+    const open = config.owner() ?? config.handle?.()?.get().open ?? config.defaultOpen?.() ?? false
+    const layer: LayerState = { shown: open, classes: '' }
+    return combine({ open, status: open ? 'opened' : 'closed' }, { ...store.get(), layers: { content: layer, overlay: layer } })
+  }
 
   return {
     get,
-    getInitial: () => initial,
+    getInitial: () => initial ??= createInitial(),
     subscribe(listener) {
       const stops = [lifecycle.subscribe(listener), store.subscribe(listener)]
       return () => stops.forEach(stop => stop())
@@ -516,6 +599,9 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       lifecycle.sync()
       holdScroll()
       syncOverlay()
+      if (lifecycle.get().open && startedRun === run)
+        focus.sync()
+      changed(stack)
     },
     setElement(name, element) {
       if ((element ?? undefined) === elements[name])
@@ -538,6 +624,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     report,
     setOverlayVisible,
     stack,
+    join: lifecycle.join,
     mount(rendered = false) {
       if (rendered && !lifecycle.get().open)
         store.set({ appear: false })

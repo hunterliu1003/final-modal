@@ -1,9 +1,9 @@
 import type { ModalHandle } from './handle'
 import type { ModalInstance, ModalRegistry } from './lifecycle'
-import type { ModalCloseResult, ModalId, ModalOpenResult } from './types'
-import { trackPresses } from './focus'
+import type { ModalCloseResult, ModalId, ModalOpenResult, ModalStatus } from './types'
 import { createModalHandle } from './handle'
 import { createStack, getPage } from './page'
+import { trackPresses } from './press'
 import { createStore } from './store'
 import { noop, removeFrom } from './utils'
 
@@ -16,9 +16,16 @@ export interface ModalEntry<Content> {
   content: Content
 }
 
+/** One that leaves is still among the open ones, as `closing`. */
+export interface OpenModal {
+  modalId: ModalId | undefined
+  status: ModalStatus
+  close: () => Promise<ModalCloseResult>
+}
+
 export interface ModalsState<Content> {
   /** The open modals, in the order they opened. */
-  opened: readonly ModalInstance[]
+  opened: readonly OpenModal[]
   entries: readonly ModalEntry<Content>[]
   /** The container that renders the entries: only the first of several. */
   container: object | undefined
@@ -58,14 +65,22 @@ export function createModals<Content>({ server = false, shared = false }: Modals
   const idle = server && shared
   const store = createStore<ModalsState<Content>>({ opened: [], entries: [], container: undefined })
   const modals: ModalInstance[] = []
+  let opened: ModalInstance[] = []
   const containers: object[] = []
   let keys = 0
 
   /** Without an id it finds none, not the first modal that has none either. */
   const toggle = ((id: ModalId, show?: boolean) => modals.find(modal => id !== undefined && modal.id() === id)?.toggle(show)) as ModalsToggle
 
-  function without<T>(list: readonly T[], item: T) {
-    return list.includes(item) ? list.filter(other => other !== item) : list
+  function setOpened(next: ModalInstance[]) {
+    opened = next
+    store.set({
+      opened: next.map(modal => ({ modalId: modal.id(), status: modal.get().status, close: () => modal.toggle(false) })),
+    })
+  }
+
+  function without(modal: ModalInstance) {
+    return opened.filter(other => other !== modal)
   }
 
   const registry: Partial<ModalRegistry> = {
@@ -74,14 +89,15 @@ export function createModals<Content>({ server = false, shared = false }: Modals
       modals.push(modal)
       return () => removeFrom(modals, modal)
     },
-    /** A new list, for whoever reads ids from it. */
-    renamed(modal) {
-      const { opened } = store.get()
+    changed(modal) {
       if (opened.includes(modal))
-        store.set({ opened: [...opened] })
+        setOpened(opened)
     },
-    opened: modal => store.set({ opened: [...without(store.get().opened, modal), modal] }),
-    closed: modal => store.set({ opened: without(store.get().opened, modal) }),
+    opened: modal => setOpened([...without(modal), modal]),
+    closed(modal) {
+      if (opened.includes(modal))
+        setOpened(without(modal))
+    },
   }
 
   return {
@@ -125,6 +141,6 @@ export function createModals<Content>({ server = false, shared = false }: Modals
     open: id => toggle(id, true),
     close: id => toggle(id, false),
     /** A handler that throws rejects its own modal, and the others still close. */
-    closeAll: () => Promise.allSettled(store.get().opened.map(async modal => modal.toggle(false))),
+    closeAll: () => Promise.allSettled(opened.map(async modal => modal.toggle(false))),
   }
 }

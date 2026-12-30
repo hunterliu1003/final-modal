@@ -3,7 +3,7 @@ import type { ComputedRef, WritableComputedRef } from 'vue'
 import type { ModalComponentEmits } from '~/types'
 import { createHookTransitions, createLifecycle } from '@final-modal/core'
 import { computed, onActivated, onMounted, watch } from 'vue'
-import { afterRender, lifecycleEvents, useCoreState, useMount } from './useCore'
+import { lifecycleEvents, useCoreState, useMount, withRender } from './useCore'
 
 export type { ModalLifecycleHooks }
 
@@ -22,11 +22,11 @@ export interface ModalLifecycle {
  * The hooks run once the component has mounted and rendered the new state.
  */
 export function useModalLifecycle(props: { modelValue?: boolean }, emit: ModalComponentEmits, hooks: ModalLifecycleHooks): ModalLifecycle {
-  const transitions = createHookTransitions(hooks, afterRender)
+  const transitions = createHookTransitions(hooks, withRender)
   const lifecycle = createLifecycle({
     owner: () => props.modelValue,
     events: lifecycleEvents(emit),
-    afterRender,
+    afterRender: withRender,
     transitions,
   })
   const state = useCoreState(lifecycle)

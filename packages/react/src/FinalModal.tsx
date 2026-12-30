@@ -2,7 +2,7 @@ import type { ModalElements, ModalTransition, ViewOptions } from '@final-modal/c
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode } from 'react'
 import type { ModalLifecycleProps } from './lifecycle'
 import type { ModalChildren } from './modals'
-import { createModal, createTransitions, getModalView, isClipped } from '@final-modal/core'
+import { createModal, createTransitions, findPlace, getModalView, isClipped } from '@final-modal/core'
 import { forwardRef, Suspense, useContext, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { classNames, useAfterRender, useHydrating, useIsomorphicLayoutEffect, useLatest, useMergedRef, useMount, useSource } from './hooks'
@@ -20,6 +20,8 @@ export interface FinalModalProps extends ModalLifecycleProps, ViewOptions, Omit<
   contentTransition?: ModalTransition | undefined
   /** How the overlay enters and leaves. */
   overlayTransition?: ModalTransition | undefined
+  /** For the root. Only an object, also in Preact, where elements take a string as well. */
+  style?: CSSProperties | undefined
   /** For the box around the children. `className` goes to the root, which fills the screen. */
   contentClassName?: string | undefined
   /** For the box around the children. `style` goes to the root, which fills the screen. */
@@ -92,7 +94,7 @@ export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalP
         content: () => latest.current.props.contentTransition,
         overlay: () => latest.current.props.overlayTransition,
       }),
-      topLayer: root => latest.current.inPlace && isClipped(root),
+      topLayer: root => (latest.current.inPlace || latest.current.props.appendTo === false) && isClipped(root),
     })
     const setter = (name: keyof ModalElements) => (element: HTMLElement | null) => modal.setElement(name, element)
     return { modal, setters: { root: setter('root'), content: setter('content'), overlay: setter('overlay'), swipeBanner: setter('swipeBanner') } }
@@ -112,7 +114,7 @@ export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalP
   /** A closed modal waits for the portal it goes into, which a server cannot render. */
   const mounted = view.mounted && !(hydrating && !state.visible)
   /** Once each time it is mounted: something else that matches later would take the modal along. */
-  const target = useMemo(() => mounted && !inPlace && appendTo !== false ? targetOf(appendTo) : undefined, [mounted, inPlace, appendTo])
+  const target = useMemo(() => mounted && !inPlace && appendTo !== false ? findPlace(appendTo) : undefined, [mounted, inPlace, appendTo])
   if (!mounted)
     return null
 
@@ -123,7 +125,8 @@ export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalP
       aria-modal={background === 'interactive' ? undefined : true}
       {...attributes}
       ref={setRoot}
-      className={classNames(view.root.class, className)}
+      /** Preact also takes `class`, and drops it beside a `className`. */
+      className={classNames(view.root.class, className, (attributes as { class?: string }).class)}
       style={{ ...style, ...view.root.style }}
     >
       {!hideOverlay && (
@@ -158,14 +161,5 @@ export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalP
     </div>
   )
 
-  return target ? createPortal(root, state.coveringDialog ?? target) : root
+  return target ? createPortal(root, state.coveringElement ?? target) : root
 })
-
-function targetOf(appendTo: string | Element | DocumentFragment | null = null) {
-  if (typeof appendTo !== 'string')
-    return appendTo ?? document.body
-  const target = document.querySelector(appendTo)
-  if (!target)
-    console.warn(`[Final Modal] Nothing matches appendTo="${appendTo}": the modal is in the body instead.`)
-  return target ?? document.body
-}

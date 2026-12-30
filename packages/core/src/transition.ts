@@ -1,5 +1,6 @@
 import type { LayerReport, ModalLayer } from './modal'
 import type { AfterRender } from './utils'
+import { hasPage } from './dom'
 
 type Phase = 'enter' | 'leave'
 
@@ -141,10 +142,17 @@ export function createTransitions(transitions: Record<ModalLayer, () => ModalTra
             render({ shown: true, classes: classesOf(options, phase, 'Active', 'To') })
             if (hook && hook.length > 1)
               return
-            if (hooked instanceof Promise)
-              hooked.finally(finish)
-            else
+            if (isThenable(hooked)) {
+              Promise.resolve(hooked).then(finish, (error) => {
+                finish()
+                /** What `finished` of an animation gives when that is cancelled, as when the transition was overtaken. */
+                if (error?.name !== 'AbortError')
+                  throw error
+              })
+            }
+            else {
               afterRender(ifCurrent(() => whenEnded(el, durationOf(options, phase), finish)))
+            }
           })()
         }))
       }
@@ -183,6 +191,11 @@ function durationOf({ duration }: TransitionOptions, phase: Phase) {
   return typeof duration === 'object' ? duration[phase] : duration
 }
 
+/** Also what an animation library returns, such as the tween of GSAP or the controls of Motion, which are no promises themselves. */
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return typeof (value as PromiseLike<unknown> | null | undefined)?.then === 'function'
+}
+
 /**
  * Puts an element at once where its CSS transitions take it. One that was hidden but kept its layout would set out for the
  * place its enter starts from, and turn back before it got there.
@@ -199,7 +212,7 @@ export function willEnd({ playState, effect }: Animation) {
 /** Calls back once the transitions and animations of the element have ended, or after `duration`. */
 export function whenEnded(el: HTMLElement, duration: number | undefined, callback: () => void, type?: 'transition' | 'animation') {
   if (duration !== undefined) {
-    setTimeout(callback, duration)
+    setTimeout(() => hasPage() && callback(), duration)
     return
   }
   /** A hidden page runs no transition, and jsdom knows none. */

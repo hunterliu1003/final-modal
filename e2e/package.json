@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "test": "playwright test",
+    "test:mixed": "playwright test --config mixed",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

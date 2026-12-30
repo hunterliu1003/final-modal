@@ -5,6 +5,7 @@ const CLOSED_BY_USER = ['a:beforeClose', 'a:update:false', 'a:closed']
 
 test.describe('where a modal is rendered', () => {
   test('at the end of the body, or in the element that appendTo names', async ({ app, page }) => {
+    test.skip(!!app.platform.inPlace, 'It stays where the page has written it.')
     await app.goto()
     await app.open('a')
     await expect(page.locator('body > #app ~ #a')).toBeVisible()
@@ -17,10 +18,55 @@ test.describe('where a modal is rendered', () => {
   test('where it is declared with appendTo false, and it can fill just the element around it', async ({ app, page }) => {
     await app.goto({ place: 'relative', a: { appendTo: false, style: { position: 'absolute' } } })
     await app.open('a')
-    await expect(page.locator('#relative > #a')).toBeVisible()
+    await expect(app.rootIn('#relative', 'a')).toBeVisible()
     const around = await page.locator('#relative').boundingBox()
     expect(around).toMatchObject({ width: 300, height: 200 })
     expect(await app.root('a').boundingBox()).toEqual(around)
+  })
+
+  test('covers the window of a page with a transform', async ({ app }) => {
+    await app.goto({ css: ['transformed-page'] })
+    await app.open('a')
+    await expect.poll(() => app.root('a').boundingBox()).toEqual({ x: 0, y: 0, width: 1000, height: 700 })
+  })
+
+  test('is in the part of the page that is in full screen, and goes back to its place after that', async ({ app, page, platform }) => {
+    test.skip(platform === 'web', 'It stays where the page has written it.')
+    await app.goto()
+    await page.locator('#page-button').evaluate((button) => {
+      button.addEventListener('click', () => void document.getElementById('scroller')!.requestFullscreen())
+    })
+    await page.click('#page-button')
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('scroller')
+    await app.open('a')
+    await page.click('#a-input')
+    await page.evaluate(() => document.exitFullscreen())
+    await expect(app.inPlace('a')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => !!document.activeElement!.closest('#a'))).toBe(true)
+    await page.click('#a-close')
+    await app.expectEvent('a', 'closed')
+  })
+
+  test('stays where it is when a part of the page goes into full screen later', async ({ app, page }) => {
+    await app.goto({ a: { background: 'interactive', focusTrap: false } })
+    await page.locator('#page-button').evaluate((button) => {
+      button.addEventListener('click', () => void document.getElementById('scroller')!.requestFullscreen())
+    })
+    await app.open('a')
+    await page.evaluate(() => {
+      document.addEventListener('fullscreenchange', () => requestAnimationFrame(() => requestAnimationFrame(() => document.body.dataset.changed = '')))
+    })
+    await page.click('#page-button')
+    await expect(page.locator('body[data-changed]')).toHaveCount(1)
+    expect(await page.evaluate(() => document.fullscreenElement?.id)).toBe('scroller')
+    await expect(page.locator('#scroller #a')).toHaveCount(0)
+  })
+
+  test('covers the window from an element that contains what is fixed', async ({ app, platform }) => {
+    test.skip(platform === 'vue', 'It fills that element, as in 5.0.')
+    await app.goto({ css: ['transformed'], place: 'relative', a: { appendTo: false } })
+    await app.open('a')
+    await expect.poll(() => app.root('a').boundingBox()).toEqual({ x: 0, y: 0, width: 1000, height: 700 })
   })
 
   test('moved while it is open by another appendTo, it keeps the keyboard', async ({ app, page }) => {
@@ -29,13 +75,27 @@ test.describe('where a modal is rendered', () => {
     await app.expectFocus('content of a')
     await app.setProps('a', { appendTo: '#scroller' })
     await expect(page.locator('#scroller > #a')).toBeVisible()
+    const hasFocus = () => page.evaluate(() => !!document.activeElement!.closest('#a'))
+    await expect.poll(hasFocus).toBe(true)
     await page.focus('#page-input')
-    await expect.poll(() => page.evaluate(() => !!document.activeElement!.closest('#a'))).toBe(true)
+    await expect.poll(hasFocus).toBe(true)
     await page.focus('#a .vfm__content')
     for (const where of ['a-open-b', 'a-input', 'a-close', 'content of a']) {
       await page.keyboard.press('Tab')
       await app.expectFocus(where)
     }
+  })
+
+  test('back where it is declared with appendTo false while it is open, it keeps the keyboard', async ({ app, page }) => {
+    await app.goto()
+    await app.open('a')
+    await app.expectFocus('content of a')
+    await app.setProps('a', { appendTo: false })
+    await expect(app.rootIn('main', 'a')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => !!document.activeElement!.closest('#a'))).toBe(true)
+    await page.focus('#a .vfm__content')
+    await page.keyboard.press('Tab')
+    await app.expectFocus('a-open-b')
   })
 
   test('the one that opened last is on top, wherever it is declared', async ({ app, page }) => {
@@ -72,6 +132,7 @@ test.describe('where a modal is rendered', () => {
 
 test.describe('a modal opened from code', () => {
   test('waits for a container when there is none, and warns after a second', async ({ app, page }) => {
+    test.skip(!app.platform.needsContainer, 'There is no container to wait for.')
     const warning = /A modal opened from code does not show up/
     app.allow(warning)
     await app.goto({ containers: 0 })
@@ -84,6 +145,7 @@ test.describe('a modal opened from code', () => {
   })
 
   test('is rendered once by two containers, and stays when the first of them goes', async ({ app, page }) => {
+    test.skip(!app.platform.needsContainer, 'There is no container.')
     await app.goto({ containers: 2 })
     await page.evaluate(() => fixture.handle('h').open())
     await expect(app.root('h')).toHaveCount(1)
@@ -151,7 +213,7 @@ test('an id is told apart by its type, and of two modals with the same id the fi
 
 test.describe('in a part of the page that is hidden and comes back', () => {
   test.beforeEach(({ app }) => {
-    test.skip(!app.platform.hidesTrees, 'A hidden part does not keep its state.')
+    test.skip(app.platform.hidesTrees !== true, 'A hidden part does not keep its state.')
   })
 
   test('an open modal goes with it and gives the page back, without events', async ({ app, page }) => {
@@ -204,6 +266,23 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await expect(app.root('d')).toBeHidden()
   })
 
+  for (const name of ['a', 'd'] as const) {
+    test(`the field of ${name === 'a' ? 'a modal' : 'a dialog'} that had the focus gets the next letters as well`, async ({ app, page }) => {
+      await app.goto({ hideable: true, content: { [name]: 'inputs' } })
+      await app.open(name)
+      await page.click(`#${name}-two`)
+      await page.keyboard.type('a')
+      await page.evaluate(() => fixture.hide(true))
+      await expect.poll(() => app.focused()).not.toBe(`${name}-two`)
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      await page.evaluate(() => fixture.hide(false))
+      await expect(app.root(name)).toBeVisible()
+      await app.expectFocus(`${name}-two`)
+      await page.keyboard.type('bc')
+      await expect(page.locator(`#${name}-two`)).toHaveValue('abc')
+    })
+  }
+
   test('a modal that was still opening reports that it has opened only once it is back', async ({ app, page }) => {
     await app.goto({ hideable: true, a: { contentTransition: 'slow' } })
     await page.evaluate(async () => {
@@ -219,6 +298,12 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await app.expectLog(['a:beforeOpen', 'back', 'a:opened'])
     await app.expectLocked()
     await app.expectFocus('content of a')
+
+    await page.evaluate(() => fixture.hide(true))
+    await app.expectLocked(false)
+    await page.evaluate(() => fixture.hide(false))
+    await app.expectFocus('content of a')
+    expect(await app.log()).toEqual(['a:beforeOpen', 'back', 'a:opened'])
   })
 
   test('a modal that its owner opens or closes meanwhile is open or closed once it is back', async ({ app, page }) => {
@@ -242,6 +327,20 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await app.expectLocked(false)
   })
 
+  test('a modal that its owner closed meanwhile can be opened later', async ({ app, page }) => {
+    await app.goto({ hideable: true })
+    await app.open('a')
+    await page.evaluate(() => fixture.hide(true))
+    await app.expectLocked(false)
+    await page.evaluate(() => fixture.setShow('a', false))
+    await page.click('#page-button')
+    await page.evaluate(() => fixture.hide(false))
+    await app.expectEvent('a', 'closed')
+    await app.open('a')
+    await expect(app.content('a')).toBeVisible()
+    await app.expectLocked()
+  })
+
   test('a modal that its owner opens meanwhile is above the one that was open before', async ({ app, page }) => {
     await app.goto({ hideable: true })
     await app.open('b')
@@ -256,26 +355,6 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await app.expectEvent('a', 'closed')
     await app.expectEvent('b', 'opened')
     await app.expectFocus('content of b')
-  })
-
-  test('a modal that is added to it open waits until it is back', async ({ app, page }) => {
-    await app.goto({ hideable: true })
-    await page.evaluate(() => fixture.mount('a', false))
-    await page.evaluate(() => fixture.hide(true))
-    await page.evaluate(() => {
-      fixture.setShow('a', true)
-      fixture.mount('a', true)
-    })
-    await page.click('#page-button')
-    await expect(page.locator('#page-button')).toHaveAttribute('data-clicks', '1')
-    await expect(app.root('a')).toBeHidden()
-    await app.expectLocked(false)
-    expect(await app.log()).not.toContain('a:opened')
-    await page.evaluate(() => fixture.hide(false))
-    await app.expectEvent('a', 'opened')
-    await expect(app.content('a')).toBeVisible()
-    await app.expectLocked()
-    await app.expectFocus('content of a')
   })
 
   const orders: [title: string, below: 'a' | 'b', top: 'a' | 'b', config: Config][] = [
@@ -306,6 +385,32 @@ test.describe('in a part of the page that is hidden and comes back', () => {
       await app.expectLocked(false)
     })
   }
+})
+
+test.describe('in a part of the page that is hidden, whether it keeps its state or not', () => {
+  test.beforeEach(({ app }) => {
+    test.skip(!app.platform.hidesTrees, 'Nothing hides a part of the page.')
+  })
+
+  test('a modal that is added to it open waits until it is back', async ({ app, page }) => {
+    await app.goto({ hideable: true })
+    await page.evaluate(() => fixture.mount('a', false))
+    await page.evaluate(() => fixture.hide(true))
+    await page.evaluate(() => {
+      fixture.setShow('a', true)
+      fixture.mount('a', true)
+    })
+    await page.click('#page-button')
+    await expect(page.locator('#page-button')).toHaveAttribute('data-clicks', '1')
+    await expect(app.root('a')).toBeHidden()
+    await app.expectLocked(false)
+    expect(await app.log()).not.toContain('a:opened')
+    await page.evaluate(() => fixture.hide(false))
+    await app.expectEvent('a', 'opened')
+    await expect(app.content('a')).toBeVisible()
+    await app.expectLocked()
+    await app.expectFocus('content of a')
+  })
 
   test('of two open dialogs the upper one is back on top', async ({ app, page }) => {
     await app.goto({ hideable: true })
@@ -320,4 +425,33 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await page.click('#d-close')
     await app.expectEvent('d', 'closed')
   })
+})
+
+test.describe('in a part of the page that starts anew when it comes back', () => {
+  test.beforeEach(({ app }) => {
+    test.skip(app.platform.hidesTrees !== 'anew', 'A hidden part keeps its state, or nothing hides one.')
+  })
+
+  for (const [what, name] of [['modal', 'a'], ['dialog', 'd']] as const) {
+    test(`an open ${what} gives the page back, and opens once more`, async ({ app, page }) => {
+      await app.goto({ hideable: true })
+      await page.focus('#open-a')
+      await app.open(name)
+      await app.clearLog()
+      await page.evaluate(() => fixture.hide(true))
+      await app.expectLocked(false)
+      await app.expectFocus('open-a')
+      await page.evaluate(() => fixture.hide(false))
+      await app.expectEvent(name, 'opened')
+      expect(await app.log()).toContain(`${name}:beforeOpen`)
+      await expect(app.root(name)).toBeVisible()
+      await app.expectLocked(name === 'a')
+      await app.expectFocus(name === 'a' ? 'content of a' : 'd-input')
+      await page.keyboard.press('Escape')
+      await app.expectEvent(name, 'closed')
+      await expect(app.root(name)).toBeHidden()
+      await app.expectLocked(false)
+      await app.expectFocus('open-a')
+    })
+  }
 })

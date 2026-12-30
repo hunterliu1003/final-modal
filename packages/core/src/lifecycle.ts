@@ -37,8 +37,8 @@ export interface ModalRegistry {
   stack: ModalStack
   /** Makes a modal known by its id. Gives back how to forget it. */
   add: (modal: ModalInstance) => () => void
-  /** Its id changed. */
-  renamed: (modal: ModalInstance) => void
+  /** Its id or its status changed. */
+  changed: (modal: ModalInstance) => void
   /** It opens, on top of the others. */
   opened: (modal: ModalInstance) => void
   /** It has closed, or is hidden together with what it is in. */
@@ -56,7 +56,7 @@ export interface LifecycleConfig {
   /** The open state its owner holds, or undefined when nobody does. */
   owner: () => boolean | undefined
   /** Open once mounted, when nobody holds the open state. */
-  defaultOpen?: boolean
+  defaultOpen?: () => boolean | undefined
   /**
    * An owner that holds the open state decides alone, as React and Solid expect of a controlled component: the modal then
    * only asks for a change, which happens once the owner renders it.
@@ -73,6 +73,8 @@ export interface LifecycleConfig {
   id?: () => ModalId | undefined
   /** What opens it from code, while nobody else holds its open state. */
   handle?: () => ModalHandle | undefined
+  /** What the handle opens it with, for `beforeOpen` too, only reaches a mounted modal by a render. */
+  awaitsProps?: boolean
   /** The modal it is declared in, for a framework that mounts what is inside a component before the component itself. */
   parent?: ModalParent
   transitions: {
@@ -96,6 +98,8 @@ export interface Lifecycle {
   reportClosed: () => void
   /** Resolves once the modal has opened or closed. Called while the modal is heading there, it settles with that change. */
   toggle: ModalToggle
+  /** Known by its id from now on, for a framework that tells the component around it earlier than this one that they are in the page. */
+  join: () => void
   /** Opens it if it starts open, was opened before, or was asked to open meanwhile. After `suspend()` it goes on where it was, without any event. */
   mount: () => void
   /** Calls back once it is mounted, right away when it is. */
@@ -120,13 +124,13 @@ function inOpeningOrder(opening: number, resume: () => void) {
 }
 
 export function createLifecycle(config: LifecycleConfig): Lifecycle {
-  const { defaultOpen = false, controlled = false, afterRender, modals, parent, transitions } = config
+  const { defaultOpen, controlled = false, afterRender, modals, parent, transitions } = config
   const store = createStore<LifecycleState>({ open: false, status: 'closed' })
   const instance: ModalInstance = { id: () => config.id?.(), get: store.get, toggle: toggle as ModalToggle }
   const handle = () => config.handle?.()
   const owner = () => config.owner() ?? handle()?.get().open
   /** One that another modal took over from may be gone only after that has opened. */
-  const events = reportTo(handle, ({ follower }) => follower() === sync, config.events)
+  const events = reportTo(handle, ({ follower }) => follower() === hear, config.events)
 
   /** Bumped by every open and close, so one toggled again before it finished does not report. */
   let run = 0
@@ -151,8 +155,8 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
   /** Bumped by everything that overtakes a mount that waits for its parent. */
   let mounts = 0
   const waitingForThis: (() => void)[] = []
-  /** Whether it opens once mounted. */
-  let wanted = defaultOpen
+  /** Whether it opens once mounted, when somebody asked for that. */
+  let wanted: boolean | undefined
 
   let forget: () => void = noop
   let followed: ModalHandle | undefined
@@ -160,8 +164,8 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
   let lastId = config.id?.()
 
   function join() {
-    forget = modals?.add?.(instance) ?? noop
-    follow(handle())
+    if (forget === noop)
+      forget = modals?.add?.(instance) ?? noop
   }
 
   function part() {
@@ -177,7 +181,14 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
       return
     unfollow()
     followed = next
-    unfollow = next?.follow(sync) ?? noop
+    unfollow = next?.follow(hear) ?? noop
+  }
+
+  function hear() {
+    if (config.awaitsProps && !lastOwned && owner())
+      afterRender(sync)
+    else
+      sync()
   }
 
   /** A listener that throws stops it as well, and so does one that takes the modal away. */
@@ -231,9 +242,13 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     return phase === 'unmounted' || (phase === 'suspended' && next)
   }
 
+  function startsOpen() {
+    return wanted ??= defaultOpen?.() ?? false
+  }
+
   /** It remembers what was asked for last. */
   function want(next: boolean) {
-    const before = told ?? owner() ?? wanted
+    const before = told ?? owner() ?? startsOpen()
     wanted = next
     if (next !== before)
       tell(next)
@@ -252,7 +267,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     const id = config.id?.()
     if (id !== lastId) {
       lastId = id
-      modals?.renamed?.(instance)
+      modals?.changed?.(instance)
     }
     const owned = owner()
     if (owned === lastOwned)
@@ -261,6 +276,9 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     told = undefined
     const next = !!owned
     if (waitsForMount(next) || next === store.get().open)
+      return
+    /** Destroyed, its handle takes the modal away without asking it, also when the props change before the framework gets to that. */
+    if (!next && handle()?.get().status === 'closed')
       return
     if (next !== asked && stopped(next))
       return
@@ -286,8 +304,11 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
       transitions.open(done)
     else
       transitions.close(done)
-    if (next !== (told ?? owner()) && !starting)
+    if (next !== (told ?? owner()) && !starting) {
       tell(next)
+      /** Some owners have changed by now, and can change back before the next `sync()`. */
+      lastOwned = owner()
+    }
 
     function done() {
       if (overtaken())
@@ -317,6 +338,8 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
       modals?.opened?.(instance)
     else if (status === 'closed')
       modals?.closed?.(instance)
+    else
+      modals?.changed?.(instance)
     events.statusChange(status)
   }
 
@@ -338,7 +361,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
       settle('toggled-again')
   }
 
-  function toggle(show = !(phase === 'unmounted' ? wanted : store.get().open)) {
+  function toggle(show = !(phase === 'unmounted' ? startsOpen() : store.get().open)) {
     /** From inside `beforeOpen` or `beforeClose`: only `stop()` keeps the change they are asked about from happening. */
     if (asking === !show)
       return Promise.resolve(show ? 'already-opened' : 'already-closed')
@@ -356,8 +379,10 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
   function mountNow() {
     const before = phase
     present = true
-    if (before !== 'mounted')
+    if (before !== 'mounted') {
       join()
+      follow(handle())
+    }
     if (before === 'suspended') {
       /** What was asked to open meanwhile goes above what was open before. */
       const current = mounts
@@ -379,7 +404,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     if (phase !== 'mounted' || store.get().open)
       return
     resume()
-    if ((owner() ?? wanted) && !stopped(true))
+    if ((owner() ?? startsOpen()) && !stopped(true))
       change(true, true)
   }
 
@@ -391,12 +416,14 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     transitions.resume?.()
     if (finish)
       afterRender(finish)
+    finish = undefined
   }
 
   function unmount() {
     mounts++
     present = false
     if (phase === 'unmounted') {
+      part()
       /** It may have been asked to open before it was mounted. */
       settle('destroyed')
       return
@@ -423,6 +450,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
         change(false)
     },
     toggle: instance.toggle,
+    join,
     mount() {
       const current = ++mounts
       if (parent)
@@ -504,8 +532,8 @@ export interface ModalLifecycleHooks {
 
 /** The transitions of a modal that shows itself: its hooks run once `mount()` told that it is in the page, and it rendered the new state. */
 export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: AfterRender) {
-  let resolveMounted: () => void = noop
-  const mounted = new Promise<void>(resolve => resolveMounted = resolve)
+  /** What waits for `mount()`, until that has come. */
+  let waiting: (() => void)[] | undefined = []
   /** Only the last open or close asked for before the render runs its hook, and none once unmounted. */
   let latest = 0
   let open = false
@@ -516,13 +544,7 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
   let hidden = false
 
   function after(next: boolean) {
-    return async (done: () => void) => {
-      wanted = next
-      const id = ++latest
-      await mounted
-      await new Promise<void>(resolve => afterRender(resolve))
-      if (id !== latest)
-        return
+    async function run(done: () => void) {
       open = next
       try {
         /** One that went with its page is closed, and opens once that is back. */
@@ -535,6 +557,16 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
         done()
       }
     }
+    return (done: () => void) => {
+      wanted = next
+      const id = ++latest
+      /** With the render and not a moment later: what the app does right after that can be to focus a field in the modal. */
+      const start = () => afterRender(() => id === latest && void run(done))
+      if (waiting)
+        waiting.push(start)
+      else
+        start()
+    }
   }
 
   return {
@@ -542,7 +574,9 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
     close: after(false),
     /** Also shows a modal again that went with `hide()`. */
     mount() {
-      resolveMounted()
+      const starts = waiting ?? []
+      waiting = undefined
+      starts.forEach(start => start())
       if (!away)
         return
       away = false
@@ -563,8 +597,12 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
       away = true
     },
     release(gone: boolean) {
-      if (gone)
-        latest++
+      if (!gone)
+        return
+      latest++
+      open = false
+      /** Preact 11 unmounts what it only hides. Back again, the modal opens by itself, and `mount()` would show it a second time. */
+      away = false
     },
   }
 }

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import type { Platform, PlatformName } from './platforms'
+import type { AppName, Platform, PlatformName } from './platforms'
 import type { Config, Platform as Manager, Name, Props, Sample } from './shared/fixture'
 import { test as base, expect } from '@playwright/test'
 import { PLATFORMS } from './platforms'
@@ -7,7 +7,10 @@ import { PLATFORMS } from './platforms'
 export { expect }
 
 /** `window.fixture`, see `connect()` in shared/fixture.ts. */
-interface WindowFixture extends Omit<Manager, 'handles'> {
+interface WindowFixture extends Omit<Manager, 'handles' | 'opened'> {
+  /** The ids of the modals that `openModals()` gives. */
+  opened: () => (PropertyKey | undefined)[]
+  openModals: Manager['opened']
   log: string[]
   samples: Sample[]
   hookCalls: string[]
@@ -39,6 +42,7 @@ export class App {
   /** What the page reported that a test did not expect: `allow()` those it does. */
   readonly problems: string[] = []
   private readonly allowed: RegExp[] = []
+  private config: Config = {}
 
   constructor(readonly page: Page, readonly platform: Platform) {
     page.on('pageerror', error => this.problems.push(String(error)))
@@ -49,6 +53,7 @@ export class App {
   }
 
   async goto(config: Config = {}, path: '/' | '/ssr' = '/') {
+    this.config = config
     await this.page.goto(`${path}?config=${encodeURIComponent(JSON.stringify(config))}`)
     await this.page.waitForFunction(() => 'fixture' in window)
   }
@@ -61,8 +66,20 @@ export class App {
     return this.problems.filter(problem => !this.allowed.some(pattern => pattern.test(problem)))
   }
 
+  /** Where the page owns a modal, one that is closed counts as gone, unless the test asks to keep it. */
   root(name: Name): Locator {
-    return this.page.locator(`#${name}`)
+    const staysThere = this.platform.inPlace && ['a', 'b', 'c'].includes(name) && !this.config[name]?.keepMounted
+    return this.page.locator(staysThere ? `#${name}:visible` : `#${name}`)
+  }
+
+  /** An open modal where it belongs: at the end of the body, or where the page has written it. */
+  inPlace(name: 'a' | 'b' | 'c'): Locator {
+    return this.page.locator(this.platform.inPlace ? `main > #${name}` : `body > #${name}`)
+  }
+
+  /** The root of a modal that stays where it is declared. */
+  rootIn(parent: string, name: Name) {
+    return this.page.locator(`${parent} ${this.platform.keepsHosts ? '' : '>'} #${name}`)
   }
 
   content(name: Name) {
@@ -93,8 +110,12 @@ export class App {
     await this.expectEvent(name, 'closed')
   }
 
+  /** Comes back once it has rendered: Angular does that in a task of its own. */
   async setProps(name: Name, patch: Props) {
-    await this.page.evaluate(([name, patch]) => fixture.setProps(name, patch), [name, patch] as const)
+    await this.page.evaluate(([name, patch]) => {
+      fixture.setProps(name, patch)
+      return new Promise<void>(resolve => setTimeout(resolve))
+    }, [name, patch] as const)
   }
 
   log() {
@@ -147,10 +168,12 @@ export function touch(target: Locator, ...steps: ['touchstart' | 'touchmove' | '
   }), steps)
 }
 
-export const test = base.extend<{ platform: PlatformName, app: App }>({
-  platform: ['vue', { option: true }],
-  app: async ({ page, platform }, use) => {
-    const app = new App(page, PLATFORMS[platform])
+export const test = base.extend<{ platformName: PlatformName, platform: AppName, app: App }>({
+  platformName: ['vue', { option: true }],
+  /** Without the version. */
+  platform: ({ platformName }, use) => use(PLATFORMS[platformName].app),
+  app: async ({ page, platformName }, use) => {
+    const app = new App(page, PLATFORMS[platformName])
     await use(app)
     expect(app.unexpected).toEqual([])
   },

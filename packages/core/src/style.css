@@ -1,7 +1,9 @@
 /* Layered, so that any unlayered style or a later layer such as Tailwind utilities overrides it. */
 @layer vfm {
+  /* Libraries such as Radix UI turn this off on the body while a dialog or a menu of theirs is open. */
   .vfm--fixed {
     position: fixed;
+    pointer-events: auto;
   }
   .vfm--absolute {
     position: absolute;
@@ -22,6 +24,10 @@
     overflow: visible;
     color: inherit;
     background: none;
+  }
+  /* Its overlay is an element. Important, against a style of the page for the backdrops of its dialogs. */
+  .vfm[popover]::backdrop {
+    display: none !important;
   }
   .vfm--overlay {
     z-index: -1;

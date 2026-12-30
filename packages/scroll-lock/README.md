@@ -30,6 +30,8 @@ It is what locks the page under the modals of [Final Modal](https://final-modal.
 npx nypm install @final-modal/scroll-lock@beta
 ```
 
+It is in beta: please [tell us](https://github.com/hunterliu1003/final-modal/issues) what does not work.
+
 ## Basic Usage
 
 ```ts
@@ -110,6 +112,18 @@ The gap is reserved by the first lock and restored by the last unlock, so nested
 
 iOS ignores `overflow: hidden` on the page, so on iOS a lock cancels `touchmove` on the locked element instead. Touches inside an element that can still scroll in the direction of the finger, vertically or horizontally, are left alone, so lists and carousels inside a modal keep scrolling without rubber-banding the page behind it. Multi-touch gestures such as pinch to zoom are never cancelled.
 
+To show the field that is typed in, the keyboard of iOS scrolls the page, and leaves it there when it goes. The lock takes the page back to where it was, unless your app has scrolled it meanwhile.
+
+## Copies of a Page
+
+Turbo Drive keeps a copy of `<body>` for the way back. One made during a lock has the styles of the lock, and would stay locked: `unlockCopy()` gives it back its own. Locking the copy and unlocking it again does the same.
+
+```ts
+import { unlockCopy } from "@final-modal/scroll-lock";
+
+document.addEventListener("turbo:render", () => unlockCopy(document.body));
+```
+
 ## Clear All Locks
 
 Reset all scroll locks across all targets:
@@ -128,7 +142,7 @@ clearAllScrollLocks(); // all targets unlocked
 
 ## Isolated Instances
 
-The functions exported from the package share one lock registry. `createScrollLock()` returns the same functions bound to a registry of their own, so a library or widget can count and clear its locks without touching the ones the app made:
+The functions exported from the package share one lock registry. `createScrollLock()` returns the functions that lock and unlock bound to a registry of their own, so a library or widget can count and clear its locks without touching the ones the app made:
 
 ```ts
 import { createScrollLock, lockScroll } from "@final-modal/scroll-lock";
@@ -206,6 +220,18 @@ function isScrollLocked(target: ScrollLockTarget): boolean;
 
 - `boolean` - `true` if the element is locked, `false` otherwise
 
+### `unlockCopy(target)`
+
+Give the copy of a locked element its own styles back, see [Copies of a Page](#copies-of-a-page). Does nothing with an element that is locked itself, or never was.
+
+```typescript
+function unlockCopy(target?: ScrollLockTarget): void;
+```
+
+**Parameters:**
+
+- `target?: ScrollLockTarget` - The copy (defaults to `document.body`)
+
 ### `clearAllScrollLocks()`
 
 Clear all scroll locks on all targets.
@@ -231,7 +257,7 @@ function createScrollLock(): {
 
 **Returns:**
 
-- The same functions and constants the package exports, bound to the new instance. The top-level exports are one shared instance created this way.
+- The functions and constants the package exports, bound to the new instance, but for `unlockCopy()`, which needs none. The top-level exports are one shared instance created this way.
 
 ### Types
 
@@ -266,6 +292,7 @@ interface LockState {
   originalOverflowY?: string;
   reservedScrollBarGap?: ReservedScrollBarGap;
   stopTouchEventListener?: () => void;
+  stopKeepingPlace?: () => void;
   stopWatchingStyle?: () => void;
 }
 

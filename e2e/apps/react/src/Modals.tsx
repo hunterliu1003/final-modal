@@ -2,8 +2,12 @@ import type { FinalModalProps, ModalLifecycleProps } from '@final-modal/react'
 import type { ReactNode } from 'react'
 import type { ContentNode, Fixture, Name, Props } from '../../../shared/fixture'
 import { FinalDialog, FinalModal, useModal, useModalLifecycle, useModals } from '@final-modal/react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { flushSync } from 'react-dom'
 import { useFixture } from './fixture'
+
+/** Right after each render: Preact has painted before it runs `useEffect`. React 18 warns about layout effects on a server. */
+const useRendered = typeof document === 'undefined' ? useEffect : useLayoutEffect
 
 export function NamedModal({ name }: { name: Name }) {
   const { fixture, state } = useFixture()
@@ -94,6 +98,12 @@ export function ModalContent({ name, close, text }: { name: Name, close: () => v
   )
 }
 
+/** Preact only writes the attribute, which the browser no longer heeds once the page has loaded. */
+function heedAutofocus(element: HTMLElement | null) {
+  if (element?.autofocus)
+    element.focus()
+}
+
 function renderNodes(nodes: ContentNode[], close: () => void): ReactNode {
   return nodes.map(({ tag: Tag, class: className, text, type, value, focusOnMount, onClick, onKeydown, onMousedown, children, ...attributes }, index) => (
     <Tag
@@ -102,6 +112,7 @@ function renderNodes(nodes: ContentNode[], close: () => void): ReactNode {
       className={className}
       type={(Tag === 'button' && !value ? 'button' : type) as undefined}
       autoFocus={focusOnMount}
+      ref={heedAutofocus}
       onClick={onClick && (() => onClick(close))}
       onKeyDown={onKeydown}
       onMouseDown={onMousedown}
@@ -121,17 +132,17 @@ function useHandle(name: 'h' | 'k') {
   })
   const { status } = modal
   const seen = useRef(status)
-  useEffect(() => {
+  useRendered(() => {
     if (seen.current !== status)
       events.status(status)
     seen.current = status
   }, [events, status])
   const latest = useRef(modal)
-  useEffect(() => {
+  useRendered(() => {
     latest.current = modal
   })
   return {
-    open: () => latest.current.open(),
+    open: (as?: Name) => latest.current.open(as && propsOf(fixture, as, state.props[as])),
     close: () => latest.current.close(),
     destroy: () => latest.current.destroy(),
     status: () => latest.current.status,
@@ -148,9 +159,11 @@ export function PageModals() {
   const k = useHandle('k')
   const latest = useRef(modals)
 
-  useEffect(() => {
+  useRendered(() => {
     latest.current = modals
-    fixture.connect({ ...modals, opened: () => [...latest.current.opened], handles: { h, k } })
+  })
+  useEffect(() => {
+    fixture.connect({ ...modals, opened: () => latest.current.opened, handles: { h, k }, rendered: () => flushSync(() => {}) })
   })
 
   return (

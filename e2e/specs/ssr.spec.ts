@@ -5,6 +5,7 @@ const urlOf = (config: Config) => `/ssr?config=${encodeURIComponent(JSON.stringi
 
 test.describe('rendered by a server', () => {
   test('an open modal is in the HTML, and hydration takes it over without a transition', async ({ app, page }) => {
+    test.skip(!app.platform.sendsOpen, 'An open modal waits for the browser.')
     const config = { open: ['a' as const], a: { contentTransition: 'slow', overlayTransition: 'slow' } }
     await page.addInitScript(() => {
       const seen = Object.assign(window, { classes: [] as string[] })
@@ -19,7 +20,9 @@ test.describe('rendered by a server', () => {
     })
     const html = await (await page.request.get(urlOf(config))).text()
     expect(html).toMatch(/id="a"/)
-    expect(html).toMatch(/z-index:\s*1000/)
+    /** On an element that the page has written, the stylesheet sets it. */
+    if (!app.platform.inPlace)
+      expect(html).toMatch(/z-index:\s*1000/)
     expect(html).toMatch(/id="a-close"/)
 
     await app.goto(config, '/ssr')
@@ -37,12 +40,28 @@ test.describe('rendered by a server', () => {
     await app.expectLocked(false)
   })
 
+  test('somebody who is in an open modal before the script keeps the focus and the scroll position', async ({ app, page }) => {
+    test.skip(!app.platform.sendsOpen, 'An open modal waits for the browser.')
+    let arrive = () => {}
+    const script = new Promise<void>(resolve => arrive = resolve)
+    await page.route('**/client.js', route => script.then(() => route.continue()))
+    await page.goto(urlOf({ open: ['a'], content: { a: 'list' } }), { waitUntil: 'commit' })
+    await page.focus('#a-input')
+    const list = page.locator('#a-list')
+    await list.evaluate(element => element.scrollTo(0, 100))
+    arrive()
+    await page.waitForFunction(() => 'fixture' in window)
+    await app.expectEvent('a', 'opened')
+    await app.expectFocus('a-input')
+    expect(await list.evaluate(element => element.scrollTop)).toBe(100)
+  })
+
   test('a closed modal opens after hydration', async ({ app, page }) => {
     await app.goto({}, '/ssr')
     await page.click('#open-a')
     await app.expectEvent('a', 'opened')
     await expect(app.root('a')).toBeVisible()
-    expect(await app.root('a').evaluate(root => root.parentElement!.localName)).toBe('body')
+    expect(await app.root('a').evaluate(root => root.parentElement!.localName)).toBe(app.platform.inPlace ? 'main' : 'body')
   })
 
   test('a modal that was open is in the body the next time it opens', async ({ app, page }) => {
@@ -51,7 +70,7 @@ test.describe('rendered by a server', () => {
     await page.click('#a-close')
     await expect(app.root('a')).toHaveCount(0)
     await page.click('#open-a')
-    await expect(page.locator('body > #a')).toBeVisible()
+    await expect(app.inPlace('a')).toBeVisible()
     await app.expectFocus('content of a')
   })
 
@@ -110,9 +129,10 @@ test.describe('rendered by a server, before any script runs', () => {
   test.use({ javaScriptEnabled: false })
 
   test('an open modal can be seen, but no closed one and no dialog', async ({ app, page }) => {
+    test.skip(!app.platform.sendsOpen, 'An open modal waits for the browser.')
     await page.goto(urlOf({ open: ['a', 'd'], b: { keepMounted: true } }))
     await expect(app.content('a')).toBeVisible()
-    await expect(app.root('b')).toHaveCount(app.platform.portalsOnServer ? 1 : 0)
+    await expect(app.root('b')).toHaveCount(app.platform.sendsClosed ? 1 : 0)
     for (const part of [app.root('b'), app.overlay('b'), app.content('b'), app.root('d')])
       await expect(part).toBeHidden()
     await expect(app.root('c')).toHaveCount(0)

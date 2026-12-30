@@ -1,0 +1,57 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "pnpm",
+    "analytics": false
+  },
+  "projects": {
+    "app": {
+      "projectType": "application",
+      "root": "",
+      "architect": {
+        "client": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/client.ts",
+            "index": false,
+            "tsConfig": "tsconfig.json"
+          },
+          "configurations": {
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            },
+            "production": {}
+          }
+        },
+        "server": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/server.ts",
+            "index": false,
+            "tsConfig": "tsconfig.json",
+            "optimization": false,
+            "externalDependencies": [
+              "@angular/common",
+              "@angular/compiler",
+              "@angular/core",
+              "@angular/platform-browser",
+              "@angular/platform-server",
+              "@final-modal/angular"
+            ]
+          }
+        },
+        "island": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/island.ts",
+            "index": false,
+            "tsConfig": "tsconfig.json",
+            "optimization": false
+          }
+        }
+      }
+    }
+  }
+}

@@ -39,7 +39,11 @@ vue-final-modal is growing into a family of packages, one per framework. The `@f
 | Package | Description |
 | --- | --- |
 | [@final-modal/vue](./packages/vue) | The modals for Vue 3 and Nuxt |
-| [@final-modal/react](./packages/react) | The modals for React |
+| [@final-modal/react](./packages/react) | The modals for React and Preact |
+| [@final-modal/svelte](./packages/svelte) | The modals for Svelte 5 |
+| [@final-modal/solid](./packages/solid) | The modals for Solid 2 |
+| [@final-modal/angular](./packages/angular) | The modals for Angular |
+| [@final-modal/web](./packages/web) | The modals as custom elements, for any framework or none |
 | [@final-modal/core](./packages/core) | What they have in common, without a framework |
 | [@final-modal/scroll-lock](./packages/scroll-lock) | The scroll lock behind `lockScroll` |
 | [vue-final-modal](./packages/vue-final-modal) | Passes everything on to `@final-modal/vue` |
@@ -65,7 +69,7 @@ pnpm install
 # Run Storybook, with the modals of every platform: http://localhost:6006/
 pnpm storybook
 
-# Run the one of a single platform (vue or react). With `--host 0.0.0.0`, a phone can open it as well
+# Run the one of a single platform (vue, react, svelte or web). With `--host 0.0.0.0`, a phone can open it as well
 pnpm storybook react
 
 # Check that every story opens
@@ -77,8 +81,11 @@ pnpm --filter @final-modal/vue dev
 # Run docs: http://localhost:3000/
 pnpm dev:docs
 
-# Run the behavior tests of a platform (vue or react)
+# Run the behavior tests of a platform (vue, react, svelte, solid, angular or web)
 PLATFORM=vue pnpm --filter e2e run test
+
+# Run them on the oldest version that its package supports, or on Preact (vue-3.3, react-18, preact-10, preact-11 or svelte-5.33)
+PLATFORM=vue-3.3 pnpm --filter e2e run test
 ```
 
 ## Contributors
