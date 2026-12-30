@@ -48,7 +48,7 @@ For a route of its own, render the modal in the layout that has the list, and le
 ```tsx
 import { FinalModal } from '@final-modal/solid'
 import { useNavigate, useParams } from '@solidjs/router'
-import { createMemo, createSignal } from 'solid-js'
+import { createMemo, createSignal, flush } from 'solid-js'
 import { Work } from './Work'
 
 export function WorkModal() {
@@ -65,6 +65,8 @@ export function WorkModal() {
       open={open()}
       onOpenChange={() => {
         setOpen(false)
+        // Or it would wait until the page of the list has loaded.
+        flush()
         navigate('/works', { scroll: false })
       }}
     >
