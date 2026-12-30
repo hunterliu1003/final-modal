@@ -125,6 +125,19 @@ test.describe('a click outside the content', () => {
   })
 })
 
+test('a click in a modal reaches what is in there before it reaches the page', async ({ app, page }) => {
+  await app.goto()
+  await app.open('a')
+  await app.clearLog()
+  /** A router can listen there, which follows a link unless its own listener prevents that. */
+  await page.evaluate(() => document.documentElement.addEventListener('click', () => fixture.log.push('click on the page')))
+  await page.click('#a-close')
+  await app.expectEvent('a', 'closed')
+  const log = await app.log()
+  expect(log[0]).toBe('a:beforeClose')
+  expect(log).toContain('click on the page')
+})
+
 test.describe('the second click of a double one', () => {
   async function centerOf(page: Page, selector: string): Promise<Point> {
     const { x, y, width, height } = (await page.locator(selector).boundingBox())!
