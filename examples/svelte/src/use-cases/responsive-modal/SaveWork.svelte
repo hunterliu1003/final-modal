@@ -7,7 +7,7 @@
 
   const oldCount = untrack(() => lists.length)
 
-  const checkboxes: HTMLInputElement[] = []
+  const checkboxes = $state<HTMLInputElement[]>([])
   let input: HTMLInputElement
   let name = $state('')
 
