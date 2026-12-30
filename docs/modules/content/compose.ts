@@ -10,19 +10,27 @@ const CONTENT = path.resolve(import.meta.dirname, '../../content')
 /**
  * What a page can write besides Markdown:
  * - `<!-- include shared/partials/props.md -->`, where `{site}` is the folder of this site
- * - `<!-- only vue react -->` or `<!-- except web -->`, up to `<!-- /only -->` or `<!-- /except -->`, around lines or, inside of those as well, around words
+ * - `<!-- only vue react -->` or `<!-- except web -->`, up to `<!-- /only -->` or `<!-- /except -->`, around lines or around words. One of them can be inside of the other
  * - `$[modal]`, a name of names.ts
  * - `<!-- example confirm-modal -->`, the running example and its source
  * - `<!-- app astro -->`, the same for an example that is an app of its own
  */
 export function compose(body: string): string {
-  return body
-    .replace(/^<!-- (only|except) ([a-z ]+) -->\n([\s\S]*?)^<!-- \/\1 -->\n?/gm, (_, kind, sites, lines) => isFor(kind, sites) ? lines : '')
-    .replace(/<!-- (only|except) ([a-z ]+) -->(.*?)<!-- \/\1 -->/g, (_, kind, sites, words) => isFor(kind, sites) ? words : '')
+  return leaveOut(body)
     .replace(/<!-- include (\S+) -->/g, (_, file) => compose(readFileSync(path.join(CONTENT, file.replace('{site}', site)), 'utf8').trimEnd()))
     .replace(/\$\[(\w+)\]/g, (_, name) => nameOf(name))
     .replace(/^<!-- example (\S+)((?: \S+)*) -->$/gm, (_, name, attributes) => example(name, attributes.trim()))
     .replace(/^<!-- app (\S+)((?: \S+)*) -->$/gm, (_, name, attributes) => app(name, attributes.trim()))
+}
+
+function leaveOut(text: string): string {
+  const left = text
+    .replace(/^<!-- (only|except) ([a-z ]+) -->\n([\s\S]*?)^<!-- \/\1 -->\n?/gm, (_, kind, sites, lines) => isFor(kind, sites) ? leaveOut(lines) : '')
+    .replace(/<!-- (only|except) ([a-z ]+) -->(.*?)<!-- \/\1 -->/g, (_, kind, sites, words) => isFor(kind, sites) ? leaveOut(words) : '')
+  const marker = left.match(/<!-- \/?(?:only|except)\b.*?-->/)
+  if (marker)
+    throw new Error(`${marker[0]} has no counterpart in: ${left.slice(0, 200)}`)
+  return left
 }
 
 function isFor(kind: string, sites: string) {
