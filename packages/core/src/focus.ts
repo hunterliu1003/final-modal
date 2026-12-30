@@ -126,7 +126,8 @@ function follow(options: () => false | FocusTrapOptions | undefined): FocusTrapO
 
 export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTrapOptions | undefined, afterRender: AfterRender) {
   let trap: FocusTrap | undefined
-  let trapped: HTMLElement | undefined
+  /** The root while it is open. Most frameworks take it off the page before they tell, or render it again elsewhere. */
+  let known: HTMLElement | undefined
   /** What had the focus in this modal when another one opened on top. */
   let left: Element | null = null
   let covered = false
@@ -136,13 +137,12 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   let returning = false
 
   /** The trap that starts last has the keyboard, so the one of a covered modal waits. */
-  function activate() {
-    const root = entry.element()
+  function activate(root = entry.element()) {
     if (!waiting || covered || !root || !hasPage())
       return
     waiting = false
     rememberFor(root)
-    trapped = root
+    known = root
     const tree = treeOf(root)
     /** From inside a closed shadow root the trap does not hear that the focus goes elsewhere. */
     if (tree instanceof ShadowRoot)
@@ -237,6 +237,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       if (!root)
         return
       rememberFor(root)
+      known = root
       if (focusTrap() === false)
         return
       waiting = true
@@ -244,10 +245,15 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       requestAnimationFrame(() => setTimeout(activate))
     },
     blur() {
-      const root = entry.element()
-      /** What has the focus before the trap starts gives it back like any other: an input with `autofocus`, or what another modal gave it back to. */
-      if (root && contains(root, getActiveElement(root)))
-        activate()
+      const root = entry.element() ?? known
+      known = undefined
+      const focused = getActiveElement(root)
+      /**
+       * What has the focus before the trap starts gives it back like any other: an input with `autofocus`, or what another modal gave it back to.
+       * It has gone with a modal that is off the page already.
+       */
+      if (root && (contains(root, focused) || (!root.isConnected && focused === document.body)))
+        activate(root)
       /** A trap activated after close() would pause the parent modal's trap and lose focus once this modal's element is removed. */
       waiting = false
       if (!trap)
@@ -285,7 +291,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     /** Some frameworks can only move a modal to another place by rendering it again there. */
     follow() {
       const root = entry.element()
-      if (!trap || !root || root === trapped)
+      if (!trap || !root || root === known)
         return
       end({ returnFocus: false })
       waiting = true
