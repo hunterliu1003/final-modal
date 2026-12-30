@@ -59,8 +59,6 @@ export function makeViewer(viewer: FinalModalElement, thumbnails: NodeListOf<HTM
   viewer.contentTransition = {
     name: 'viewer',
     onEnter() {
-      /** They stay in the page, and would be where somebody has scrolled them the last time. */
-      viewer.querySelectorAll('figcaption').forEach(caption => caption.scrollTop = 0)
       setPlace(thumbnails[index])
       stopSliding = onSlide(strip, { index: () => index, count: () => slides.length, end: goTo })
       return flyTo('in')
@@ -73,6 +71,12 @@ export function makeViewer(viewer: FinalModalElement, thumbnails: NodeListOf<HTM
     },
     onAfterLeave: () => setPlace(),
   }
+
+  viewer.addEventListener('beforeopen', () => {
+    /** The captions stay in the page, and would be where somebody has scrolled them the last time. */
+    if (viewer.status === 'closed')
+      requestAnimationFrame(() => viewer.querySelectorAll('figcaption').forEach(caption => caption.scrollTop = 0))
+  })
 
   thumbnails.forEach((thumbnail, i) => thumbnail.addEventListener('click', () => {
     goTo(i)
