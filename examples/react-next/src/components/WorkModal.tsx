@@ -4,10 +4,21 @@ import type { KeyboardEvent } from 'react'
 import { FinalModal } from '@final-modal/react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { artwork } from '@/art'
 import { Work } from './Work'
 import '@/artwork-page/work-modal.css'
+
+function linkInList(slug = '') {
+  return document.getElementById(slug)?.querySelector('a')
+}
+
+/** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
+function showInList(slug?: string) {
+  const { top = 0, bottom = 0 } = linkInList(slug)?.getBoundingClientRect() ?? {}
+  if (bottom < 0 || top > innerHeight)
+    window.scrollBy(0, (top + bottom - innerHeight) / 2)
+}
 
 export function WorkModal() {
   const router = useRouter()
@@ -15,14 +26,12 @@ export function WorkModal() {
 
   /** The work that was open last: at `/` there is none any more, but the modal still has to leave with one. */
   const [shown, setShown] = useState(slug)
-  /** The work that was told to close: the modal leaves at once, and does not wait for the router. */
-  const [closing, setClosing] = useState<string>()
   if (slug && slug !== shown)
     setShown(slug)
-  if (!slug && closing)
-    setClosing(undefined)
 
-  const open = slug !== undefined && slug !== closing
+  /** Told to close, the modal leaves at once: it waits neither for the browser to go back, nor for the list from the server. */
+  const [isLeaving, startLeaving] = useTransition()
+  const open = slug !== undefined && !isLeaving
 
   /** After a swipe back, a phone shows the list before the router knows: the modal must not leave a second time. */
   const [swiped, setSwiped] = useState(false)
@@ -44,21 +53,23 @@ export function WorkModal() {
    * Goes back when the modal was opened from the list, so that Forward opens it again. Otherwise the list takes the place of the work,
    * also when more has happened since: a frame shares its history with the page around it, and Back would undo what was done there.
    */
-  function showList() {
-    setClosing(slug)
-    /** Next does not know what comes before a page, but browsers do, since 2026 all of them. In the same document it is always the list. */
+  function onOpenChange() {
+    /**
+     * Next does not know what comes before a page, but browsers do, since 2026 all of them.
+     * In the same document that is the list, or a work that was left for the next one before the list had come from the server.
+     */
     const before = window.navigation?.entries()[navigation.currentEntry!.index - 1]
-    if (before?.sameDocument && history.length === entries.current)
-      router.back()
-    else
-      router.replace('/', { scroll: false })
+    startLeaving(before?.sameDocument && !before.url!.includes('/works/') && history.length === entries.current
+      ? goBack
+      : () => router.replace('/', { scroll: false }))
   }
 
-  /** Should Back have led elsewhere after all: while the address names the work, it could not be opened again. */
-  function onClosed() {
-    setSwiped(false)
-    if (slug)
-      router.replace('/', { scroll: false })
+  /** Should the browser not go back after all, the modal is open again. */
+  async function goBack() {
+    await navigation.back().committed?.catch(() => {})
+    /** By the next frame the router has heard of it, and its own transition belongs to this one. And the browser has put the list where it was. */
+    await new Promise(requestAnimationFrame)
+    showInList(shown)
   }
 
   /** The page works before its script does: the focus of a visitor who is in it already stays where it is. */
@@ -66,16 +77,17 @@ export function WorkModal() {
     return document.activeElement?.closest('.work-modal') ? undefined : '.work'
   }
 
-  /** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
   function setReturnFocus(previous: HTMLElement | SVGElement) {
-    const link = document.getElementById(shown!)?.querySelector('a')
-    if (!link)
-      return previous
-    const { top, bottom } = link.getBoundingClientRect()
-    if (bottom < 0 || top > innerHeight)
-      window.scrollBy(0, (top + bottom - innerHeight) / 2)
-    return link
+    return linkInList(shown) ?? previous
   }
+
+  useEffect(() => {
+    if (open)
+      return
+    /** Not at once: when the visitor goes back with the browser, that puts the list where it was only after the router has answered. */
+    const frame = requestAnimationFrame(() => showInList(shown))
+    return () => cancelAnimationFrame(frame)
+  }, [open, shown])
 
   function onKeyDown({ key, altKey, ctrlKey, metaKey, shiftKey, currentTarget }: KeyboardEvent) {
     const rel = key === 'ArrowLeft' ? 'prev' : key === 'ArrowRight' && 'next'
@@ -86,9 +98,9 @@ export function WorkModal() {
   return (
     <FinalModal
       open={open}
-      onOpenChange={showList}
+      onOpenChange={onOpenChange}
       onOpened={() => setSwiped(false)}
-      onClosed={onClosed}
+      onClosed={() => setSwiped(false)}
       className="work-modal"
       overlayClassName="work-modal__overlay"
       contentClassName="work-modal__content"

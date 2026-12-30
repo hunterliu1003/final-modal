@@ -114,7 +114,7 @@ export function PaymentPanel({ lines, address, shipping, cards, charge, onPaid }
           <div className="payment__fields">
             {shipping.map(option => (
               <label key={option.name} className="choice">
-                <input type="radio" name={`${id}-shipping`} checked={option === speed} onChange={() => setSpeed(option)} />
+                <input type="radio" name={`${id}-shipping`} checked={option.name === speed.name} onChange={() => setSpeed(option)} />
                 <span>{option.name}</span>
                 <span>{money(option.price)}</span>
                 <small>{`By ${arrival(option, 'short')}`}</small>
@@ -131,7 +131,7 @@ export function PaymentPanel({ lines, address, shipping, cards, charge, onPaid }
                 <input
                   type="radio"
                   name={`${id}-card`}
-                  checked={option === card}
+                  checked={option.ending === card.ending}
                   onChange={() => {
                     setCard(option)
                     setProblem('')

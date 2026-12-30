@@ -12,9 +12,11 @@ async function arrived(page: Page, name: string) {
   await expect(work(page).locator(':focus')).toHaveCount(1)
 }
 
+/** The title is the last to change: the router has arrived by then. */
 async function left(page: Page) {
   await expect(work(page)).toHaveCount(0)
   await expect(page).toHaveURL('')
+  await expect(page).toHaveTitle('The collection · Atrium')
 }
 
 /** Notes on the page when something starts to move in the modal. */
@@ -53,7 +55,6 @@ test('opens over the list, and Back and Forward close and open it', async ({ pag
   await page.goBack()
   await left(page)
   await expect(page.locator('html')).not.toHaveAttribute('data-emptied')
-  await expect(page).toHaveTitle('The collection · Atrium')
   await expect(wheatField).toBeFocused()
   expect(await place(page)).toBe(before)
 
@@ -115,6 +116,58 @@ test('previous and next take the place of the work, and the focus returns to the
   await left(page)
   await expect(link(page, 'Hippopotamus')).toBeFocused()
   await expect(link(page, 'Hippopotamus')).toBeInViewport()
+})
+
+/** As on a phone. On a fast machine, the browser is back before the focus is. */
+test('goes back once, to the last work, with a browser that takes its time', { tag: '@desktop' }, async ({ page }) => {
+  await page.addInitScript(() => {
+    const late = <Result>(go: () => Result) => new Promise<Result>(resolve => setTimeout(() => resolve(go()), 200))
+    for (const name of ['back', 'go'] as const) {
+      const method = History.prototype[name]
+      History.prototype[name] = function (by?: number) {
+        late(() => method.call(this, by))
+      }
+    }
+    if (window.navigation) {
+      const back = navigation.back.bind(navigation)
+      navigation.back = () => {
+        const result = late(back)
+        return { committed: result.then(({ committed }) => committed!), finished: result.then(({ finished }) => finished!) }
+      }
+    }
+  })
+  /** Where a second step back leads. */
+  await page.goto('works/irises')
+  await page.goto('')
+  await link(page, 'Under the Wave').press('Enter')
+  await arrived(page, 'Under the Wave off Kanagawa')
+  await link(page, 'Previous: Hippopotamus').press('Enter')
+  await arrived(page, 'Hippopotamus (“William”)')
+
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(500)
+  await left(page)
+  await expect(link(page, 'Hippopotamus')).toBeFocused()
+  await expect(link(page, 'Hippopotamus')).toBeInViewport()
+})
+
+/** Some apps ask the server for the list first. */
+test('opens the work again when the visitor is faster than the network', { tag: '@desktop' }, async ({ page }) => {
+  await page.route('**', async (route) => {
+    if (route.request().resourceType() === 'fetch')
+      await page.waitForTimeout(1000)
+    await route.continue()
+  })
+  await page.goto('works/ejiri')
+  await arrived(page, 'Ejiri in Suruga Province')
+  await page.keyboard.press('Escape')
+  await expect(work(page)).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await arrived(page, 'Ejiri in Suruga Province')
+  await page.keyboard.press('Escape')
+  await left(page)
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
 test('in a frame, Close shows the list, and the page around it stays as it is', async ({ page }) => {

@@ -32,8 +32,6 @@ export function WorkModal() {
       entries = history.length
   })
 
-  const showList = () => navigate(import.meta.env.BASE_URL, { replace: true, scroll: false })
-
   /**
    * Goes back when the modal was opened from the list, so that Forward opens it again. Otherwise the list takes the place of the work,
    * also when more has happened since: a frame shares its history with the page around it, and Back would undo what was done there.
@@ -43,16 +41,9 @@ export function WorkModal() {
     /** The router does not say what comes before a page, but browsers do, since 2026 all of them. In the same document it is always the list. */
     const before = window.navigation?.entries()[navigation.currentEntry!.index - 1]
     if (before?.sameDocument && history.length === entries)
-      navigate(-1)
+      navigation.back()
     else
-      showList()
-  }
-
-  /** Should Back have led elsewhere after all: while the address names the work, it could not be opened again. */
-  function onClosed() {
-    setSwiped(false)
-    if (params.slug)
-      showList()
+      navigate(import.meta.env.BASE_URL, { replace: true, scroll: false })
   }
 
   /** The page works before its script does: the focus of a visitor who is in it already stays where it is. */
@@ -60,16 +51,22 @@ export function WorkModal() {
     return document.activeElement?.closest('.work-modal') ? undefined : '.work'
   }
 
+  const linkInList = (slug = '') => document.getElementById(slug)?.querySelector('a')
+  const setReturnFocus = (previous: HTMLElement | SVGElement) => linkInList(shown()) ?? previous
+
   /** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
-  function setReturnFocus(previous: HTMLElement | SVGElement) {
-    const link = document.getElementById(shown()!)?.querySelector('a')
+  createEffect(() => params.slug ? undefined : shown(), (slug) => {
+    const link = linkInList(slug)
     if (!link)
-      return previous
-    const { top, bottom } = link.getBoundingClientRect()
-    if (bottom < 0 || top > innerHeight)
-      window.scrollBy(0, (top + bottom - innerHeight) / 2)
-    return link
-  }
+      return
+    /** Only now: on the way back, the browser puts the list where it was, and does so after the router has answered. */
+    const frame = requestAnimationFrame(() => {
+      const { top, bottom } = link.getBoundingClientRect()
+      if (bottom < 0 || top > innerHeight)
+        window.scrollBy(0, (top + bottom - innerHeight) / 2)
+    })
+    return () => cancelAnimationFrame(frame)
+  })
 
   const onKeyDown: JSX.EventHandler<HTMLElement, KeyboardEvent> = ({ key, altKey, ctrlKey, metaKey, shiftKey, currentTarget }) => {
     const rel = { ArrowLeft: 'prev', ArrowRight: 'next' }[key]
@@ -82,7 +79,7 @@ export function WorkModal() {
       open={open()}
       onOpenChange={onOpenChange}
       onOpened={() => setSwiped(false)}
-      onClosed={onClosed}
+      onClosed={() => setSwiped(false)}
       class="work-modal"
       overlayClass="work-modal__overlay"
       contentClass="work-modal__content"
