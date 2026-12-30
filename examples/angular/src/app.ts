@@ -5,7 +5,7 @@ import { basics } from './basics'
 import { demos } from './demos'
 import { examples } from './examples'
 
-const slug = new URLSearchParams(location.search).get('example') ?? ''
+const slug = new URLSearchParams(location.search).get('example')
 
 @Component({
   selector: 'app-root',
@@ -33,7 +33,7 @@ const slug = new URLSearchParams(location.search).get('example') ?? ''
 })
 export class App {
   readonly examples = [...examples, ...basics]
-  readonly load = demos[slug]
+  readonly load = Object.entries(demos).find(([name]) => name === slug)?.[1]
   readonly demo = signal<Type<unknown> | null>(null)
 
   constructor() {
