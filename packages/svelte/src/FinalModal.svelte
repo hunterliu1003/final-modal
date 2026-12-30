@@ -93,6 +93,7 @@
     onOpened,
     onBeforeClose,
     onClosed,
+    onClickOutside,
     hideOverlay,
     overlayBehavior,
     clickToClose,
@@ -106,18 +107,22 @@
     threshold,
     showSwipeBanner,
     preventNavigationGestures,
+    appendTo,
     keepMounted: keepMounted ?? entry()?.keepAlive,
+    contentTransition,
+    overlayTransition,
   })
 
-  const { events, ...config } = lifecycleConfig(latest, entry)
+  const config = lifecycleConfig(latest, entry)
+  const { events, options } = config
   const modal = createModal({
     ...config,
-    events: { ...events, clickOutside: () => onClickOutside?.() },
+    events: { ...events, clickOutside: () => options().onClickOutside?.() },
     transitions: createTransitions({
-      content: readTransition(() => contentTransition),
-      overlay: readTransition(() => overlayTransition),
+      content: readTransition(() => options().contentTransition),
+      overlay: readTransition(() => options().overlayTransition),
     }),
-    topLayer: root => appendTo === false && isClipped(root),
+    topLayer: root => options().appendTo === false && isClipped(root),
   })
 
   const uid = $props.id()

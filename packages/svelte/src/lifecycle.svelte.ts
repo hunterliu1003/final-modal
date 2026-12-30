@@ -87,18 +87,38 @@ function call(callback: () => void, event?: StoppableEvent) {
   }
 }
 
-/** The props are read untracked: an effect that opens or closes a modal must not follow them. */
-export function lifecycleConfig<Props extends ModalLifecycleProps>(props: () => Props, entry: GetEntry): Omit<LifecycleConfig, 'transitions'> & { options: () => Props } {
-  /** As they were when the component went. Core asks for them after that too, such as to give the focus back, and what they are made of can be gone by then. */
-  let last: Props | undefined
+/**
+ * For core, which asks for the props whenever it likes. After `photo = undefined`, a modal in `{#if photo}` stays until Svelte renders again, and gives
+ * the focus back even later: what cannot be read any more is as it was rendered last. An effect that opens or closes a modal must not follow them.
+ */
+function readProps<Props extends object>(props: () => Props): () => Props {
+  /** A copy: from `$props()` itself, or a `$state`, each value would only be read later, by core. */
+  const read = () => ({ ...props() })
+  let rendered: Props | undefined
+  let gone = false
   $effect.pre(() => {
-    const current = { ...props() }
-    last = undefined
+    rendered = read()
+    gone = false
     return () => {
-      last = current
+      gone = true
     }
   })
-  const options = () => last ?? untrack(props)
+  return () => {
+    if (rendered && gone)
+      return rendered
+    try {
+      return untrack(read)
+    }
+    catch (error) {
+      if (rendered)
+        return rendered
+      throw error
+    }
+  }
+}
+
+export function lifecycleConfig<Props extends ModalLifecycleProps>(props: () => Props, entry: GetEntry): Omit<LifecycleConfig, 'transitions'> & { options: () => Props } {
+  const options = readProps(props)
 
   /** In JavaScript it may be what the modal shows, as in `open={photo}`. */
   const owner = () => {
@@ -134,7 +154,8 @@ export function connect(props: () => object, { mount, sync, unmount }: { mount: 
   onMount(() => unmount)
   onMount(mount)
   $effect(() => {
-    props()
+    /** One by one: `$props()` itself, or a `$state`, is followed only in what is read from it. */
+    Object.values(props())
     untrack(sync)
   })
 }
@@ -212,8 +233,7 @@ export function useModalLifecycle(props: () => ModalLifecycleProps, hooks: Modal
   const lifecycle = createLifecycle({ ...config, transitions })
   const read = readable(lifecycle)
 
-  /** One by one: `$props()` itself, or a `$state`, is followed only in what is read from it. */
-  connect(() => Object.values(props()), {
+  connect(props, {
     mount() {
       lifecycle.mount()
       transitions.mount()
