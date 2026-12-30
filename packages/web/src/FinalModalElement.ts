@@ -1,7 +1,7 @@
 import type { ElementView, LayerState, ModalState, ModalView } from '@final-modal/core'
 import type { Listens, ModalEventMap } from './ModalElement'
 import type { FinalModalOptions } from './options'
-import { contains, createModal, createTransitions, getActiveElement, getModalView, isClipped, moveInto } from '@final-modal/core'
+import { contains, createModal, createTransitions, focusInside, getActiveElement, getModalView, isClipped, moveInto } from '@final-modal/core'
 import { h, setClasses, setDefault } from './dom'
 import { ModalElement } from './ModalElement'
 import { modalOptions } from './options'
@@ -129,7 +129,7 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
       const focused = getActiveElement(this)
       if (focused !== this && contains(this, focused))
         return
-      element.focus()
+      focusInside(this.#box ?? this, element)
     }
   }
 
