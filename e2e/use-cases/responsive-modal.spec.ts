@@ -1,7 +1,7 @@
-import type { Page } from '@playwright/test'
+import type { FrameLocator, Page } from '@playwright/test'
 import { expect, expectAccessible, press, settled, test, touch, visit } from './support'
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const button = (app: Page | FrameLocator, name: string) => app.getByRole('button', { name, exact: true })
 const modal = (page: Page, name?: string) => page.getByRole('dialog', { name })
 const top = async (page: Page) => Math.round((await page.locator('.responsive-modal__content').boundingBox())!.y)
 
@@ -122,6 +122,20 @@ test('copies the link and the citation, and says so, and hands the link to the s
   await expect(page).toHaveTitle(/^The Unicorn Rests in a Garden, 1495–1505\. .*\/unicorn$/)
   await button(page, 'More ways to share').click()
   await expect(page).toHaveTitle('The Unicorn Rests in a Garden, https://atrium.example/unicorn')
+})
+
+test('copies in a frame of another origin, too, where the clipboard is blocked', async ({ page, context }) => {
+  /** Not the page of the test, which takes what Chromium says about that for a problem. */
+  const outside = await context.newPage()
+  await outside.setContent(`<iframe src="${page.url()}" title="Example" style="width: 100%; height: 600px"></iframe><textarea></textarea>`)
+  const app = outside.frameLocator('iframe')
+  await button(app, 'Share').click()
+  await button(app, 'Copy link').click()
+  await expect(app.getByRole('status').filter({ hasText: 'Copied' })).toHaveCount(1)
+
+  const field = outside.locator('textarea')
+  await field.press('ControlOrMeta+V')
+  await expect(field).toHaveValue('https://atrium.example/unicorn')
 })
 
 test('saves to a list and to a new one, and remembers it', async ({ page }) => {
