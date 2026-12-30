@@ -99,10 +99,13 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
     return [modalStyles(document), this.#sheet]
   }
 
-  /** As a `<dialog>` does. */
+  /** As a `<dialog>` does: the first one that can take it. */
   #autofocus() {
-    if (!contains(this, getActiveElement(this)))
-      this.querySelector<HTMLElement>('[autofocus]')?.focus()
+    for (const element of this.querySelectorAll<HTMLElement>('[autofocus]')) {
+      if (contains(this, getActiveElement(this)))
+        return
+      element.focus()
+    }
   }
 
   protected render(waiting: boolean) {
