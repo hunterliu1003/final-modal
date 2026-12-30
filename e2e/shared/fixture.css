@@ -119,7 +119,8 @@ body {
   scrollbar-gutter: stable;
 }
 .transformed main,
-.transformed dialog {
+.transformed dialog,
+.transformed-page body {
   transform: translateX(0);
 }
 .zoomed {

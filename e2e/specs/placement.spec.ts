@@ -24,6 +24,12 @@ test.describe('where a modal is rendered', () => {
     expect(await app.root('a').boundingBox()).toEqual(around)
   })
 
+  test('covers the window of a page with a transform', async ({ app }) => {
+    await app.goto({ css: ['transformed-page'] })
+    await app.open('a')
+    await expect.poll(() => app.root('a').boundingBox()).toEqual({ x: 0, y: 0, width: 1000, height: 700 })
+  })
+
   test('moved while it is open by another appendTo, it keeps the keyboard', async ({ app, page }) => {
     await app.goto()
     await app.open('a')

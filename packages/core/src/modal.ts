@@ -244,9 +244,10 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     return enterTopLayer(root)
   }
 
-  /** By a transform of the dialog it was moved into. */
+  /** By a transform of the dialog it was moved into, or of the page itself. */
   function isCaught(root: HTMLElement) {
-    return root.parentElement === store.get().coveringDialog && isClipped(root)
+    const { parentElement } = root
+    return (parentElement === root.ownerDocument.body || parentElement === store.get().coveringDialog) && isClipped(root)
   }
 
   function raise() {
