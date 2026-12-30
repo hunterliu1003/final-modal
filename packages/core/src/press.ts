@@ -58,6 +58,17 @@ export function trackPresses() {
     trail.last = element
   }
 
+  /** Once what it opens has opened. */
+  function forget() {
+    const pressed = press.element
+    /** Angular renders what the click has changed in a timer of its own, which starts after the first of these two. */
+    setTimeout(() => setTimeout(() => {
+      /** A busy page runs input before timers, so the next press may come first: only forget the press of this click. */
+      if (press.element === pressed)
+        press.element = null
+    }))
+  }
+
   document.addEventListener('focusin', e => visit(targetOf(e)), true)
   document.addEventListener('pointerdown', (e) => {
     const target = targetOf(e)
@@ -87,14 +98,11 @@ export function trackPresses() {
       e.stopImmediatePropagation()
     }
     press.stray = false
-    const clicked = press.element
-    /** Angular renders what the click has changed in a timer of its own, which starts after the first of these two. */
-    setTimeout(() => setTimeout(() => {
-      /** A busy page runs input before timers, so the next press may come first: only forget the press of this click. */
-      if (press.element === clicked)
-        press.element = null
-    }))
+    forget()
   }, true)
+  /** The other buttons of the mouse, and a long press. */
+  document.addEventListener('auxclick', forget, true)
+  document.addEventListener('contextmenu', forget, true)
   /** A finger that scrolls the page presses something as well, but no click follows. */
   for (const name of ['keydown', 'pointercancel']) {
     document.addEventListener(name, () => {
