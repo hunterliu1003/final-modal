@@ -121,6 +121,8 @@ jobs:
             apps: react react-next
           - platform: svelte
             apps: svelte svelte-kit
+          - platform: solid
+            apps: solid solid-ssr
           - platform: web
             apps: web web-astro
     steps:
