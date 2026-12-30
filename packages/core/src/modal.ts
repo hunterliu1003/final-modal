@@ -422,8 +422,11 @@ export function createModal({ options, events, transitions, topLayer, ...config 
 
   /** The browser closes them with Esc, one after another, and a dialog only then. */
   function hasPopover() {
-    return Array.from(elements.root?.querySelectorAll<HTMLElement>('[popover]') ?? [])
+    const { root } = elements
+    return Array.from(root?.querySelectorAll<HTMLElement>('[popover]') ?? [])
       .some(element => element.popover !== 'manual' && element.matches(':popover-open'))
+      /** The list of a select with `appearance: base-select` is one, too. */
+      || (!!globalThis.CSS?.supports?.('selector(:open)') && !!root?.querySelector('select:open'))
   }
 
   /** Inside a dialog, Esc also asks the dialog to close, even when the content keeps the key from getting here. */
