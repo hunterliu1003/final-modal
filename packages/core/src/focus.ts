@@ -114,6 +114,16 @@ function focusedIn(root: HTMLElement) {
   return contains(root, focused) ? focused as HTMLElement : undefined
 }
 
+/** Each function is the one that the options have when it is called: those that React gave when the trap started still see the values of that render. */
+function follow(options: () => false | FocusTrapOptions | undefined): FocusTrapOptions {
+  return Object.fromEntries(Object.entries(options() || {}).map(([name, value]) => [name, typeof value !== 'function'
+    ? value
+    : (...args: unknown[]) => {
+        const latest = (options() || {})[name as keyof FocusTrapOptions] ?? value
+        return typeof latest === 'function' ? latest(...args) : latest
+      }]))
+}
+
 export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTrapOptions | undefined, afterRender: AfterRender) {
   let trap: FocusTrap | undefined
   let trapped: HTMLElement | undefined
@@ -137,7 +147,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     /** From inside a closed shadow root the trap does not hear that the focus goes elsewhere. */
     if (tree instanceof ShadowRoot)
       document.addEventListener('focusin', regain)
-    const { initialFocus, setReturnFocus: _, ...others } = focusTrap() || {}
+    const { initialFocus, setReturnFocus: _, ...others } = follow(focusTrap)
     let asked = false
     left = null
     trap = createFocusTrap(root, {
@@ -150,7 +160,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       setReturnFocus(previous) {
         /** The focus was inside already when the content had focused itself, or the trap started later than the modal. */
         const target = returnTarget(entry) || (!contains(root, previous) && previous)
-        /** Read only now: the function that React gave when the trap started still sees the values of that render. */
+        /** Also one that came while it was open. */
         const { setReturnFocus } = focusTrap() || {}
         if (setReturnFocus !== undefined)
           return typeof setReturnFocus === 'function' ? setReturnFocus(target || previous) : setReturnFocus
