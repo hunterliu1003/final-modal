@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { FinalModal } from '@final-modal/react'
 import { useCallback, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { makeMovable } from './movable'
 import './notes-window.css'
 
@@ -22,7 +23,10 @@ export default function Demo() {
   const field = useRef<HTMLTextAreaElement>(null)
 
   /** Not inline: React would run a new function with every render, also in the middle of a drag. */
-  const movable = useCallback((bar: HTMLButtonElement) => makeMovable(bar, setPlace), [])
+  const movable = useCallback((bar: HTMLButtonElement) => makeMovable(bar, (place) => {
+    /** React renders a move of the pointer after the next frame, and the window would trail behind. */
+    flushSync(() => setPlace(place))
+  }), [])
 
   return (
     <>
