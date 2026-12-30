@@ -16,7 +16,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['list']] : 'line',
   use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport } },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport, launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } } },
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport, ...(wsEndpoint && { connectOptions: { wsEndpoint, exposeNetwork: '<loopback>' } }) } },
   ],
   webServer: {
