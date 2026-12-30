@@ -4,12 +4,14 @@ import { createAttachmentKey } from 'svelte/attachments'
 function replaceStyle({ style }: HTMLElement, before: string, after: string) {
   if (before === after)
     return
-  const { style: written } = document.createElement('i')
-  written.cssText = before
-  const others = Array.from(style)
-    .filter(name => !written.getPropertyValue(name))
-    .map(name => `${name}: ${style.getPropertyValue(name)}${style.getPropertyPriority(name) && ' !important'}; `)
-  style.cssText = others.join('') + after
+  const [written, others] = [before, style.cssText].map((text) => {
+    const { style } = document.createElement('i')
+    style.cssText = text
+    return style
+  })
+  for (const name of Array.from(written!))
+    others!.removeProperty(name)
+  style.cssText = `${others!.cssText} ${after}`
 }
 
 /**
