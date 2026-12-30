@@ -167,7 +167,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        site: [hub, vue, react, svelte, web]
+        site: [hub, vue, react, svelte, solid, angular, web]
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
