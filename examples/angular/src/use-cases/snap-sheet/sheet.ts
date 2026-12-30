@@ -79,8 +79,8 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
     highest = 0
     heights = stops.map(({ height }) => {
       const pixels = height === 'header' ? header.offsetHeight + margin : height > 1 ? height : height * dialog.clientHeight
-      /** With large text, the header alone can be higher than the next stop. */
-      highest = Math.max(highest, pixels)
+      /** With large text, the header alone can be higher than the next stop, or than the screen. */
+      highest = Math.min(Math.max(highest, pixels), dialog.clientHeight)
       return highest
     })
     spans = panel.offsetWidth === dialog.clientWidth
@@ -112,8 +112,8 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
     })
   }
 
-  /** Takes the sheet to its stop, from where it is and with the speed it has, or a part of it. */
-  function spring(part = 1) {
+  /** Takes the sheet to its stop, from where it is and with the speed it has, or a part of it. That of a list that glides on is not its own. */
+  function spring(part = motion === 'glide' ? 0 : 1) {
     motion = undefined
     velocity = clamp(velocity * part, -TOP_SPEED, TOP_SPEED)
     animate((time) => {
@@ -142,11 +142,15 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
       const decay = Math.exp(-time / GLIDE)
       const next = scrolled + velocity * GLIDE * (1 - decay)
       velocity *= decay
-      scrollTo(next)
-      if (Math.abs(velocity) < 0.02)
-        motion = undefined
-      else if (scrolled !== next)
-        spring(0.4)
+      /** Something else may have scrolled the list, such as a page that shows a work in it. */
+      if (Math.abs(velocity) < 0.02 || Math.abs(list.scrollTop - scrolled) > 1) {
+        spring()
+      }
+      else {
+        scrollTo(next)
+        if (scrolled !== next)
+          spring(0.4)
+      }
       return motion === 'glide'
     })
   }
@@ -168,30 +172,33 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
     show(pulled > highest ? highest + give(pulled - highest) : pulled)
   }
 
+  function settleAt(target: number) {
+    stop = heights.indexOf(target)
+    settle(stop)
+  }
+
   /** Takes the stop next to where the speed leads. Below the lowest one, that can be the edge of the screen. */
   function release() {
-    if (scrolls && pulled === highest)
+    if (scrolls && pulled === highest) {
+      settleAt(highest)
       return glide()
+    }
     const aim = height + velocity * REACH
     const all = height < heights[0]! ? [0, ...heights] : heights
     const ahead = all.filter(next => (next - height) * velocity > 0)
     const target = (Math.abs(velocity) > FLICK && ahead.length ? ahead : all)
       .reduce((best, next) => Math.abs(next - aim) < Math.abs(best - aim) ? next : best)
-    if (target) {
-      stop = heights.indexOf(target)
-      settle(stop)
-    }
-    else {
+    if (target)
+      settleAt(target)
+    else
       close()
-    }
     spring()
   }
 
   const stopDrag = onDrag(panel, {
-    start({ y, event }) {
-      scrolls = list.contains(event.target as Node)
-      /** The mouse selects text in the list, and has a wheel to scroll it. */
-      if (leaving || (scrolls && event.pointerType === 'mouse'))
+    start({ x, y, event }) {
+      /** The mouse selects text in the list, and has a wheel to scroll it. A finger that goes sideways moves something in there. */
+      if (leaving || (event.pointerType === 'mouse' ? scrolls : Math.abs(x) > Math.abs(y)))
         return false
       cancelAnimationFrame(frame)
       motion = 'drag'
@@ -200,11 +207,15 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
       fingerY = y
     },
     move({ y }) {
+      /** A key has taken the sheet somewhere else meanwhile. */
+      if (motion !== 'drag')
+        return
       pull(fingerY - y)
       fingerY = y
     },
     end({ velocityY }, cancelled) {
-      motion = undefined
+      if (motion !== 'drag')
+        return
       /** Beyond the highest stop the sheet has hardly moved, however fast the finger was. */
       velocity = cancelled || height > highest ? 0 : -velocityY
       release()
@@ -213,20 +224,19 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
 
   const listeners = new AbortController()
   const { signal } = listeners
-  /** Else the browser takes over the finger to scroll the list, and does not give it back at the end of it. */
-  panel.addEventListener('touchmove', event => event.touches.length === 1 && event.preventDefault(), { passive: false, signal })
-  panel.addEventListener('pointerdown', () => {
+  panel.addEventListener('pointerdown', ({ target, isPrimary }) => {
+    if (!isPrimary)
+      return
+    scrolls = list.contains(target as Node)
     caught = motion === 'glide'
-    if (caught) {
-      cancelAnimationFrame(frame)
-      motion = undefined
-    }
+    if (caught)
+      spring()
   }, { signal })
   panel.addEventListener('click', event => caught && event.detail && event.stopPropagation(), { capture: true, signal })
 
   const observer = new ResizeObserver(() => {
     measure()
-    if (!motion)
+    if (motion !== 'drag')
       spring()
   })
   observer.observe(header)
@@ -247,6 +257,9 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
       spring()
     },
     moveTo(next: number) {
+      /** What `settle` has told comes back here. */
+      if (next === stop)
+        return
       stop = next
       spring()
     },

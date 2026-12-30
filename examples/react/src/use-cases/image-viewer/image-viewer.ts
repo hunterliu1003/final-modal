@@ -43,6 +43,13 @@ export async function fly(picture: HTMLElement, thumbnail: HTMLElement, directio
   await flight.finished.catch(() => {})
 }
 
+/** Scrolls the page to a thumbnail and its `scroll-margin`. `scrollIntoView` would scroll the page around a frame as well. */
+export function reveal(thumbnail: HTMLElement) {
+  const { top, bottom } = thumbnail.getBoundingClientRect()
+  const margin = Number.parseFloat(getComputedStyle(thumbnail).scrollMarginTop)
+  window.scrollBy({ top: Math.min(top - margin, 0) || Math.max(bottom + margin - innerHeight, 0), behavior: 'instant' })
+}
+
 /** In pixels per millisecond: faster than this, a short swipe is enough. */
 const FLICK = 0.3
 
@@ -54,8 +61,16 @@ interface SlideOptions {
 
 /** Lets a finger or the mouse move a strip of slides sideways, also while it is still on its way. */
 export function onSlide(strip: HTMLElement, { index, count, end }: SlideOptions) {
-  const width = () => strip.parentElement!.offsetWidth
+  const content = strip.parentElement!
+  const width = () => content.offsetWidth
   let caught = 0
+
+  /** Zoomed in by two fingers, one looks around. The modal does not swipe then either. */
+  function onZoom() {
+    content.toggleAttribute('data-zoomed', visualViewport!.scale > 1.01)
+  }
+  visualViewport!.addEventListener('resize', onZoom)
+  onZoom()
 
   function letGo() {
     strip.style.transition = ''
@@ -63,10 +78,12 @@ export function onSlide(strip: HTMLElement, { index, count, end }: SlideOptions)
   }
 
   const stop = onDrag(strip, {
+    /** Where the modal decides which way a swipe goes, or a drag could be both. */
+    slop: 9,
     start({ x, y, event }) {
       /** The mouse selects text in a caption. */
       const selecting = event.pointerType === 'mouse' && (event.target as Element).closest('figcaption')
-      if (selecting || Math.abs(x) <= Math.abs(y))
+      if (selecting || content.hasAttribute('data-zoomed') || Math.abs(x) <= Math.abs(y))
         return false
       const { left } = strip.getBoundingClientRect()
       strip.style.transition = 'none'
@@ -88,6 +105,7 @@ export function onSlide(strip: HTMLElement, { index, count, end }: SlideOptions)
   })
 
   return () => {
+    visualViewport!.removeEventListener('resize', onZoom)
     stop()
     letGo()
   }

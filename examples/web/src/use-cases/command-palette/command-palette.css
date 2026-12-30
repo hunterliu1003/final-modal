@@ -9,9 +9,6 @@
 .palette__overlay { background: var(--scrim); }
 
 .palette__content {
-  display: flex;
-  flex-direction: column;
-  max-height: min(34rem, 76dvh);
   overflow: clip;
   border-radius: 1.25rem;
   background: var(--surface);
@@ -44,23 +41,28 @@
   display: inline-flex;
   align-items: center;
   gap: .25rem;
-  height: 2rem;
+  max-width: 60%;
+  min-height: 2.75rem;
   padding: 0 .75rem 0 .5rem;
   border-radius: .625rem;
   background: var(--hover);
   font-size: .9375rem;
   font-weight: 550;
-  white-space: nowrap;
+  line-height: 1.1;
+  text-align: start;
 }
 
 .palette__results {
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: clip;
   transition: height .22s var(--ease);
 }
 
 .palette__list {
+  /** The search field above it and the hints below it take 6.75rem. */
+  max-height: calc(min(34rem, 76dvh) - 6.75rem);
   padding: .5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
   animation: palette-forward .24s var(--ease);
 
   &[data-direction='back'] { animation-name: palette-back; }
@@ -84,12 +86,14 @@
   padding: .375rem .75rem;
   border-radius: .75rem;
   cursor: pointer;
-  scroll-margin: .5rem;
+  /** Above the first command of a group, its label shows as well. */
+  scroll-margin-block: 3rem .5rem;
 
   /** The outline shows where the system picks the colors, and leaves out the background. */
   &[aria-selected='true'] { outline: 2px solid transparent; background: var(--hover); }
 
-  & > .icon { width: 2.25rem; height: 1.25rem; color: var(--muted); }
+  & > .icon { color: var(--muted); }
+  & > .icon:first-child { width: 2.25rem; }
 
   & img {
     width: 2.25rem;
@@ -102,9 +106,8 @@
 .palette__name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 .palette__hint { color: var(--muted); font-size: .875rem; white-space: nowrap; }
@@ -122,8 +125,9 @@
   & span { display: inline-flex; align-items: center; gap: .375rem; }
 }
 
-@media (hover: none) {
+@media (hover: none), (max-height: 20rem) {
   .palette__keys { display: none; }
+  .palette__list { max-height: calc(min(34rem, 76dvh) - 3.75rem); }
 }
 
 @media (max-width: 30rem) {

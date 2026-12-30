@@ -208,6 +208,9 @@
 .save__list--new {
   overflow: clip;
   animation: save-new .3s var(--ease);
+
+  /** It gets the focus while the row still opens: scroll far enough for all of the row. */
+  & .checkbox { scroll-margin-bottom: 4rem; }
 }
 
 @keyframes save-new {

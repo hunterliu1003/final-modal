@@ -2,10 +2,12 @@ import type { Artwork } from '../../art'
 import type { Command, CommandGroup } from './commands'
 import { artImage, artworks } from '../../art'
 
-export const rooms = ['North Hall 1', 'North Hall 2', 'East Wing 1', 'East Wing 2', 'West Wing 1', 'Storage']
+const rooms = [...new Set(artworks.map(({ room }) => room))].sort().concat('Storage')
 export const sortings = { title: 'Title', artist: 'Artist', date: 'Date' }
 export type Sorting = keyof typeof sortings
 export type Theme = 'light' | 'dark' | 'system'
+
+export const shortcut = navigator.userAgent.includes('Mac') ? '⌘K' : 'Ctrl K'
 
 /** The id of a command names what it does, and to what: `sort:artist`. */
 const command = (id: string, label: string, icon: string, more?: Partial<Command>): Command => ({ id, label, icon, ...more })
@@ -34,6 +36,7 @@ export function commandsFor(selected: string | undefined): CommandGroup[] {
         hint: artist,
         image: artImage(slug),
         keywords: artist,
+        goesTo: slug,
       })),
     },
     {

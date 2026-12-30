@@ -102,7 +102,9 @@ type Tree = [x: number, y: number, radius: number]
 function promenade(count: number, rx: number, ry: number) {
   return Array.from({ length: count }, (_, index): Tree => {
     const angle = (index + 0.5) / count * 2 * Math.PI
-    return [180 + rx * Math.sin(angle), 165 + ry * Math.cos(angle), 9]
+    /** The last digits of a sine are not the same on every server and in every browser. */
+    const [x, y] = [180 + rx * Math.sin(angle), 165 + ry * Math.cos(angle)].map(value => Math.round(value * 10) / 10)
+    return [x!, y!, 9]
   })
 }
 

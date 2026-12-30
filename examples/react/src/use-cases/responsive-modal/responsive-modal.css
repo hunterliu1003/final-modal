@@ -108,6 +108,12 @@
   .responsive-modal__footer { justify-content: end; }
 }
 
+/** On a low screen the header and the footer scroll along, or they would leave no room for the rest. */
+@media (height < 22rem) {
+  .responsive-modal__content { overflow: auto; overscroll-behavior: none; touch-action: auto; }
+  .responsive-modal__body { overflow: visible; }
+}
+
 .responsive-modal-overlay-enter-active, .responsive-modal-overlay-leave-active { transition: opacity .25s; }
 .responsive-modal-overlay-enter-from, .responsive-modal-overlay-leave-to { opacity: 0; }
 

@@ -29,8 +29,7 @@
             ],
             "styles": [
               "@final-modal/angular/style.css",
-              "@fontsource-variable/hanken-grotesk",
-              "@fontsource-variable/newsreader/standard-italic.css",
+              "src/fonts.css",
               "src/theme.css",
               "src/icons.css"
             ]

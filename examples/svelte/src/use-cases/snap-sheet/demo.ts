@@ -24,3 +24,13 @@ export function describe(room: string | undefined, work: Artwork | undefined) {
     return { title: room, line: count(worksIn(room)), back: 'Show all works' }
   return { title: 'On view', line: `${count(artworks)} in ${rooms.length} rooms`, back: 'Close' }
 }
+
+/** Only the list scrolls to it. In Safari, `focus()` would scroll the page around a frame, too. */
+export function focusOn(element: HTMLElement) {
+  element.focus({ preventScroll: true })
+  const list = element.closest('.sheet__list')
+  if (list) {
+    const { top, height } = list.getBoundingClientRect()
+    list.scrollTop += element.getBoundingClientRect().top - top - height / 2
+  }
+}
