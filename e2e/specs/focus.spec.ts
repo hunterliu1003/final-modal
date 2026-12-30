@@ -76,6 +76,16 @@ test.describe('focus while a modal is open', () => {
     }
   })
 
+  test('with autofocus, the content is no stop of the Tab key either', async ({ app, page }) => {
+    test.skip(!app.platform.inPlace, 'Only the content of a custom element tells it by an attribute.')
+    await app.goto({ content: { a: 'focus-on-mount' } })
+    await app.open('a')
+    for (const where of ['a-input', 'a-close', 'a-input']) {
+      await app.expectFocus(where)
+      await page.keyboard.press('Tab')
+    }
+  })
+
   test('the content gets the focus when initialFocus matches nothing', async ({ app }) => {
     await app.goto({ a: { focusTrap: { initialFocus: '#nope' } } })
     await app.open('a')
