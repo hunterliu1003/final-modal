@@ -17,10 +17,10 @@
 
   const id = $props.id()
   let header: HTMLElement
-  const modals = useModals()
 
-  /** How many panels lie on top of this one. One that leaves does not count any more, and keeps its own place in the stack. */
+  const modals = useModals()
   let last = 0
+  /** How many panels lie on top of this one. One that leaves does not count any more, and keeps its own place in the stack. */
   const above = $derived.by(() => {
     const staying = modals.opened.filter(({ status }) => status !== 'closing')
     const index = staying.findIndex(({ modalId }) => modalId === id)
