@@ -373,6 +373,18 @@ test.describe('focus after a modal has closed', () => {
     expect(await app.focused()).toBe('page-button')
   })
 
+  test('the functions in the options are those of the last render', async ({ app, page }) => {
+    const report = (text: string) => page.evaluate((text) => {
+      fixture.setProps('a', { focusTrap: { onDeactivate: () => document.title = text } })
+    }, text)
+    await app.goto()
+    await report('first')
+    await app.openByClick('a')
+    await report('last')
+    await closeWithEsc(app, 'a')
+    expect(await page.title()).toBe('last')
+  })
+
   test('a trap that started later than the modal does not take the focus from where the app puts it', async ({ app, page }) => {
     await app.goto({ a: { focusTrap: false, contentTransition: 'slow' } })
     await page.click('#open-a')
