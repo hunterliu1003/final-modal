@@ -1,0 +1,41 @@
+<main class="stage">
+  <h1>14 works</h1>
+  <p>Any time, anywhere</p>
+  <button type="button" class="button" command="--open" commandfor="filter"><i class="icon icon--filter"></i>Filter</button>
+</main>
+
+<final-modal
+  id="filter"
+  class="filter"
+  overlay-transition="filter"
+  content-transition="filter"
+  swipe-to-close="down"
+  aria-labelledby="filter-title"
+>
+  <div slot="overlay" class="filter__overlay"></div>
+  <div class="filter__content">
+    <div class="filter__handle"></div>
+    <h2 id="filter-title">Filter</h2>
+    <div class="filter__options">
+      <fieldset>
+        <legend>Period</legend>
+        <div>
+          <label><input type="radio" name="period" value="" checked>Any time</label>
+          <label><input type="radio" name="period" value="Before 1800">Before 1800</label>
+          <label><input type="radio" name="period" value="1800s">1800s</label>
+          <label><input type="radio" name="period" value="1900s">1900s</label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Place</legend>
+        <div>
+          <label><input type="radio" name="place" value="" checked>Anywhere</label>
+          <label><input type="radio" name="place" value="North Hall">North Hall</label>
+          <label><input type="radio" name="place" value="East Wing">East Wing</label>
+          <label><input type="radio" name="place" value="West Wing">West Wing</label>
+        </div>
+      </fieldset>
+    </div>
+    <button type="button" class="button button--primary" command="--close" commandfor="filter">Show 14 works</button>
+  </div>
+</final-modal>
