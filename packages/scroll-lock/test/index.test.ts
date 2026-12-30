@@ -590,6 +590,31 @@ describe("iOS", () => {
     });
   });
 
+  it("lets the finger drag a slider and the end of a selection", () => {
+    document.body.innerHTML = `<input type="range"><textarea>some words</textarea><p>some <b>words</b></p>`;
+    const [slider, field, text] = document.body.children as unknown as [
+      Element,
+      HTMLTextAreaElement,
+      Element,
+    ];
+    ios.lockScroll(document.body);
+    const isPrevented = (target: Element) => {
+      touch("touchstart", target, [[10, 100]]);
+      return touch("touchmove", target, [[80, 100]]).defaultPrevented;
+    };
+
+    expect(isPrevented(slider)).toBe(false);
+    expect(isPrevented(field)).toBe(true);
+    field.setSelectionRange(0, 4);
+    expect(isPrevented(field)).toBe(false);
+
+    expect(isPrevented(text)).toBe(true);
+    document.getSelection()!.selectAllChildren(text.querySelector("b")!);
+    expect(isPrevented(text)).toBe(false);
+    document.getSelection()!.removeAllRanges();
+    expect(isPrevented(text)).toBe(true);
+  });
+
   it("lets a scrollable child scroll while it still can", () => {
     const list = scrollable(document.body, { scrollTop: 50 });
     const item = document.createElement("p");

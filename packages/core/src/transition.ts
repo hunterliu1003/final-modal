@@ -142,10 +142,17 @@ export function createTransitions(transitions: Record<ModalLayer, () => ModalTra
             render({ shown: true, classes: classesOf(options, phase, 'Active', 'To') })
             if (hook && hook.length > 1)
               return
-            if (hooked instanceof Promise)
-              hooked.finally(finish)
-            else
+            if (isThenable(hooked)) {
+              Promise.resolve(hooked).then(finish, (error) => {
+                finish()
+                /** What `finished` of an animation gives when that is cancelled, as when the transition was overtaken. */
+                if (error?.name !== 'AbortError')
+                  throw error
+              })
+            }
+            else {
               afterRender(ifCurrent(() => whenEnded(el, durationOf(options, phase), finish)))
+            }
           })()
         }))
       }
@@ -182,6 +189,11 @@ function classesOf(options: TransitionOptions, phase: Phase, ...steps: ('From' |
 
 function durationOf({ duration }: TransitionOptions, phase: Phase) {
   return typeof duration === 'object' ? duration[phase] : duration
+}
+
+/** Also what an animation library returns, such as the tween of GSAP or the controls of Motion, which are no promises themselves. */
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return typeof (value as PromiseLike<unknown> | null | undefined)?.then === 'function'
 }
 
 /**

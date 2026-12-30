@@ -30,6 +30,7 @@ const MODAL_STYLES = `
   overflow: visible;
   color: inherit;
   background: none;
+  pointer-events: auto;
 }
 :host([hidden]), [hidden] { display: none !important }
 :host::backdrop { display: none !important }

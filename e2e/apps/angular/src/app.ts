@@ -1,6 +1,6 @@
 import type { Type, ViewRef } from '@angular/core'
 import type { Name } from '../../../shared/fixture'
-import { afterNextRender, Component, DestroyRef, Directive, effect, inject, Injectable, input, signal, TemplateRef, untracked, ViewContainerRef } from '@angular/core'
+import { afterNextRender, ApplicationRef, Component, DestroyRef, Directive, effect, inject, Injectable, input, signal, TemplateRef, untracked, ViewContainerRef } from '@angular/core'
 import { FinalModals, injectModal } from '@final-modal/angular'
 import { NodeList } from './content'
 import { FIXTURE, HOST, STATE } from './fixture'
@@ -54,7 +54,8 @@ class PageModals {
   constructor() {
     const handles = { h: this.createHandle('h'), k: this.createHandle('k') }
     const { open, close, toggle, closeAll, opened } = inject(FinalModals)
-    afterNextRender(() => this.fixture.connect({ open, close, toggle, closeAll, opened, handles }))
+    const app = inject(ApplicationRef)
+    afterNextRender(() => this.fixture.connect({ open, close, toggle, closeAll, opened, handles, rendered: () => app.whenStable() }))
   }
 
   private createHandle(name: 'h' | 'k') {
