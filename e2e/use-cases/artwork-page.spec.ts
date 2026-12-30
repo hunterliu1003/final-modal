@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, test, visitInFrame } from './support'
+import { expect, expectAccessible, settled, test, visitInFrame } from './support'
 
 const work = (page: Page) => page.getByRole('dialog')
 const link = (page: Page, name: string) => page.getByRole('link', { name })
@@ -221,6 +221,19 @@ test('comes open from the server, and stays as it is', async ({ page, request })
   await expect(page.locator('html')).not.toHaveAttribute('data-moved')
   await page.keyboard.press('ArrowRight')
   await expect(page.locator('html')).toHaveAttribute('data-moved')
+})
+
+test('leaves the focus where a visitor has put it before the script was there', { tag: '@desktop' }, async ({ page }) => {
+  let arrive = () => {}
+  const script = new Promise<void>(resolve => arrive = resolve)
+  await page.route('**/*.js', route => script.then(() => route.continue()))
+  await page.goto('works/ejiri', { waitUntil: 'commit' })
+  await link(page, 'Next: Sudden Shower').focus()
+  arrive()
+  /** Now the page belongs to the script, and does not scroll behind the modal. */
+  await expect(page.locator('body')).toHaveCSS('overflow', 'hidden')
+  await settled(page)
+  await expect(link(page, 'Next: Sudden Shower')).toBeFocused()
 })
 
 test('answers with 404 where no work hangs', async ({ context }) => {
