@@ -1,7 +1,7 @@
 import type { Platform } from '../../sites'
 import { SITES } from '../../sites'
 
-/** Drop it once the first stable versions are out. */
+/** Empty once the first stable versions are out. */
 const TAG = '@beta'
 
 const NAMES_IN_MOST = {
@@ -89,5 +89,6 @@ export function namesOf(platform: Platform): Record<string, string> {
     developers: platform === 'web' ? 'web developers' : `${framework} developers`,
     package: `@final-modal/${platform}`,
     install: `@final-modal/${platform}${TAG}`,
+    beta: TAG && 'It is in beta: please [tell us](https://github.com/hunterliu1003/final-modal/issues) what does not work.',
   }
 }
