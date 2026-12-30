@@ -1,8 +1,11 @@
+/** Registered, it can fade from work to work. A change of theme shows at once then, as it does on the text. */
+@property --color { syntax: '<color>'; inherits: true; initial-value: #000; }
+
 /** The wall behind a work is painted in the color of the work, as light or dark as the theme. It fades as the work is pulled down. */
 .viewer__backdrop {
   background: light-dark(oklch(from var(--color) .925 calc(c * .6) h), oklch(from var(--color) .23 calc(c * .7) h));
   opacity: calc(1 - 1.2 * var(--vfm-swipe-progress, 0));
-  transition: background-color .3s var(--ease);
+  transition: --color .3s var(--ease);
 }
 
 .viewer__content {
@@ -11,6 +14,9 @@
   touch-action: pinch-zoom;
   -webkit-user-select: none;
   user-select: none;
+
+  /** Set by `onSlide`: one finger looks around then, also from a label that scrolls. */
+  &[data-zoomed], &[data-zoomed] * { overscroll-behavior: auto; touch-action: auto; }
 }
 
 .viewer__bar {

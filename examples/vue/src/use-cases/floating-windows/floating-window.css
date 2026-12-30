@@ -67,6 +67,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: .25rem 1rem 1rem;
+  border-radius: 0 0 1.125rem 1.125rem;
 }
 
 .window__corner {
@@ -81,7 +82,10 @@
 
   &:focus-visible { outline-offset: -2px; background: var(--surface); }
 
-  @media (pointer: coarse) { width: 2.75rem; height: 2.75rem; }
+  /** A finger needs 44 pixels. Some of them are outside of the window, to cover less of what is in there. */
+  @media (pointer: coarse) {
+    &::before { content: ''; position: absolute; inset: -.25rem -.75rem -.75rem -.25rem; }
+  }
 
   &::after {
     content: '';

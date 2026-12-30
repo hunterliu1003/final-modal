@@ -194,14 +194,18 @@
   &[aria-current='true'] img { scale: 1.5; box-shadow: 0 0 0 1px var(--surface), 0 0 0 2.5px var(--accent); }
 }
 
+/** On a small screen, large text has to leave room for the list. */
+.works__header, .sheet__list { --gutter: min(1.25rem, 6.25vw); }
+
 .works__header {
   display: flex;
   align-items: start;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0 .75rem 1rem 1.25rem;
+  gap: min(1rem, 4vw);
+  padding: 0 min(.75rem, 4vw) 1rem var(--gutter);
+  font-size: min(1rem, 8vw, 6.25vh);
 
-  & h2 { font-size: 1.25rem; outline: 0; }
+  & h2 { font-size: 1.25em; outline: 0; }
   & .icon-button { margin-top: -.25rem; }
 }
 
@@ -209,7 +213,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  margin-inline: 1.25rem;
+  margin-inline: var(--gutter);
   padding: .75rem 0 .5rem;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
@@ -225,7 +229,7 @@
   align-items: center;
   gap: .875rem;
   width: 100%;
-  padding: .5rem 1.25rem;
+  padding: .5rem var(--gutter);
   /** Clear of the name of its room, which stays at the top. */
   scroll-margin-top: 2.5rem;
   line-height: 1.35;
@@ -251,7 +255,7 @@
   display: grid;
   gap: 1.25rem;
   container-type: inline-size;
-  padding: 0 1.25rem 1.5rem;
+  padding: 0 var(--gutter) 1.5rem;
 
   /** A wide work is as wide as the text, and a tall one is no higher than that. */
   & img { width: auto; height: auto; max-height: 82cqi; margin-inline: auto; border-radius: .5rem; }

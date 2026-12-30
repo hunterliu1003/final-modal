@@ -36,12 +36,13 @@ test('opens, moves, resizes and closes with the keyboard, and comes back where i
   await tool(page, 'Light').press('Enter')
   await expect(button(page, 'Move Light')).toBeFocused()
   const { x, y, width, height } = await restingBox(page, 'Light')
-  await page.keyboard.press('ArrowUp')
+  await button(page, 'Resize Light').press('ArrowLeft')
+  await page.keyboard.press('Shift+ArrowUp')
+  expect(await restingBox(page, 'Light')).toEqual(near({ x, y, width: width - 10, height: height - 50 }))
+  await button(page, 'Move Light').press('ArrowUp')
   await page.keyboard.press('Shift+ArrowUp')
   await page.keyboard.press('Shift+ArrowLeft')
-  await button(page, 'Resize Light').press('ArrowRight')
-  await page.keyboard.press('Shift+ArrowDown')
-  const changed = near({ x: x - 50, y: y - 60, width: width + 10, height: height + 50 })
+  const changed = near({ x: x - 50, y: y - 60, width: width - 10, height: height - 50 })
   expect(await restingBox(page, 'Light')).toEqual(changed)
 
   await page.keyboard.press('Escape')
@@ -142,6 +143,8 @@ test('glides on when it is thrown, and can be caught on its way', { tag: '@deskt
   const bar = button(page, 'Move Light')
   const fling = async (x: number) => (await drag(page, bar, x, 0)).up({ moving: true })
   await tool(page, 'Light').click()
+  /** Away from the edge of the screen, which would stop it. */
+  await (await drag(page, bar, -200, 0)).up()
   /** On a slow machine the pointer may have stopped before it lets go. */
   await expect(async () => {
     const { x } = await restingBox(page, 'Light')
@@ -228,6 +231,13 @@ test('raises the window that a finger drags', { tag: '@phone' }, async ({ page }
   await settled(page)
   expect(await windowAt(page, x + 60, y + height / 2)).toBe('Position')
   expect((await restingBox(page, 'Position')).y).toBeLessThan(y - 30)
+})
+
+test('leaves the wheel to the page around a frame', { tag: '@desktop' }, async ({ page }) => {
+  await page.setContent(`<iframe src="${page.url()}&framed" title="Example" style="width: 100%; height: 600px; margin-bottom: 1000px"></iframe>`)
+  await page.frameLocator('iframe').getByRole('button', { name: 'Cypresses', exact: true }).hover()
+  await page.mouse.wheel(0, 300)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100)
 })
 
 test('is accessible, with nothing open, everything open, and while a work moves', async ({ page }) => {

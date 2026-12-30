@@ -30,6 +30,7 @@ export function makeFloating(bar: HTMLElement, corner: HTMLElement, { change, le
   const content = bar.closest<HTMLElement>('.window__content')!
   const controller = new AbortController()
   const { signal } = controller
+  /** Where the drag began. */
   let from = measure()
   let glide: Animation | undefined
 
@@ -45,25 +46,26 @@ export function makeFloating(bar: HTMLElement, corner: HTMLElement, { change, le
     return { left, top, width, height, widest: screen.width - left, highest: screen.height - top }
   }
 
-  /** Takes hold of the window where it is, also when it still glides. */
+  /** Takes hold of the window, also when it still glides, and tells where it is. */
   function hold() {
-    from = measure()
+    const here = measure()
     if (glide?.playState === 'running') {
       glide.cancel()
-      move(0, 0)
+      move(here, 0, 0)
     }
+    return here
   }
 
-  function move(x: number, y: number) {
-    change({ left: `${from.left + x}px`, top: `${from.top + y}px` })
+  function move({ left, top }: typeof from, x: number, y: number) {
+    change({ left: `${left + x}px`, top: `${top + y}px` })
   }
 
-  function resize(x: number, y: number) {
+  function resize({ left, top, width, height, widest, highest }: typeof from, x: number, y: number) {
     change({
-      left: `${from.left}px`,
-      top: `${from.top}px`,
-      width: `${Math.max(0, Math.min(from.width + x, from.widest))}px`,
-      height: `${Math.max(0, Math.min(from.height + y, from.highest))}px`,
+      left: `${left}px`,
+      top: `${top}px`,
+      width: `${Math.max(0, Math.min(width + x, widest))}px`,
+      height: `${Math.max(0, Math.min(height + y, highest))}px`,
     })
   }
 
@@ -75,14 +77,16 @@ export function makeFloating(bar: HTMLElement, corner: HTMLElement, { change, le
   }
 
   function control(element: HTMLElement, act: typeof move) {
-    element.addEventListener('pointerdown', hold, { signal })
+    element.addEventListener('pointerdown', ({ isPrimary }) => {
+      if (isPrimary)
+        from = hold()
+    }, { signal })
     element.addEventListener('keydown', (event) => {
       const step = arrowStep(event, 10)
       if (!step)
         return
       event.preventDefault()
-      hold()
-      act(step.x, step.y)
+      act(hold(), step.x, step.y)
     }, { signal })
   }
 
@@ -94,20 +98,20 @@ export function makeFloating(bar: HTMLElement, corner: HTMLElement, { change, le
 
   const stops = [
     onDrag(bar, {
-      move: ({ x, y }) => move(x, y),
+      move: ({ x, y }) => move(from, x, y),
       end({ x, y, velocityX, velocityY }, cancelled) {
         if (cancelled)
           return
         if (reducedMotion())
-          return move(x, y)
+          return move(from, x, y)
         const { left, top } = measure()
-        move(x + velocityX * GLIDE_TIME, y + velocityY * GLIDE_TIME)
+        move(from, x + velocityX * GLIDE_TIME, y + velocityY * GLIDE_TIME)
         glide = content.animate([{ translate: `${left}px ${top}px`, offset: 0 }], GLIDE)
       },
     }),
     onDrag(corner, {
-      move: ({ x, y }) => resize(x, y),
-      end: ({ x, y }, cancelled) => cancelled || resize(x, y),
+      move: ({ x, y }) => resize(from, x, y),
+      end: ({ x, y }, cancelled) => cancelled || resize(from, x, y),
     }),
   ]
 
