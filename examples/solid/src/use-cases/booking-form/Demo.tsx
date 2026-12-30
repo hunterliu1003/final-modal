@@ -41,11 +41,9 @@ export default function Demo() {
           <div class="visit__body">
             <section class="visit__intro">
               <h1>Plan your visit</h1>
-              <p>
-                <Show when={visit()} fallback="Come in at the time you pick, and stay until we close.">
-                  {visit => `We expect you on ${formatDay(visit().day)} at ${visit().time}.`}
-                </Show>
-              </p>
+              <Show when={visit()} fallback={<p>Come in at the time you pick, and stay until we close.</p>}>
+                {visit => <p>{`We expect you on ${formatDay(visit().day)} at ${visit().time}.`}</p>}
+              </Show>
               <button type="button" class="button button--primary" onClick={book}>
                 {kept() ? 'Continue booking' : 'Book tickets'}
               </button>
