@@ -82,7 +82,7 @@ function isActive({ active }: ModalStack, modal: Element | null) {
   return !modal || active.some(entry => entry.element() === modal)
 }
 
-/** WebKit would scroll the page around an iframe to what is out of sight only because the modal still comes in. */
+/** WebKit would scroll the page, and those around an iframe, to what is out of sight only because the modal still comes in. */
 function isPartlyOutside(content: Element) {
   const { top, right, bottom, left } = content.getBoundingClientRect()
   return top < 0 || left < 0 || bottom > innerHeight || right > innerWidth
@@ -94,11 +94,12 @@ function isComingIn(content: Element) {
   return isPartlyOutside(content) && width <= innerWidth && height <= innerHeight
 }
 
-/** The way browsers and focus-trap do it, except that nothing around the content scrolls. */
-function focusInside(content: Element, element: HTMLElement) {
-  element.focus({ preventScroll: true })
-  if (element instanceof HTMLInputElement)
-    element.select()
+/** The way browsers do it, except that nothing around the content scrolls while that still comes in. */
+export function focusInside(content: Element, element: HTMLElement) {
+  const comesIn = isComingIn(content)
+  element.focus({ preventScroll: comesIn })
+  if (!comesIn || !isFocused(element))
+    return
   for (let around = parentOf(element); around && contains(content, around); around = parentOf(around)) {
     const inner = element.getBoundingClientRect()
     const outer = around.getBoundingClientRect()
@@ -189,8 +190,12 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
         /** focus-trap itself looks for a selector in the whole page, and does not see into a shadow root what has the focus. */
         const first = (typeof target === 'string' ? root.querySelector<HTMLElement>(target) ?? target : target) ?? focusedIn(root)
         const content = entry.content?.()
-        if (content && first instanceof HTMLElement && !isFocused(first) && !others.preventScroll && isComingIn(content))
+        if (content && first instanceof HTMLElement && !isFocused(first) && !others.preventScroll) {
           focusInside(content, first)
+          /** As focus-trap does with what gets the focus from it. */
+          if (first instanceof HTMLInputElement)
+            first.select()
+        }
         return first
       },
     })
