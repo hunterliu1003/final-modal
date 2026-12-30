@@ -1,6 +1,6 @@
 import { closest, contains, targetOf } from './dom'
 import { getPage } from './page'
-import { findContaining } from './stack'
+import { findContaining, modalOf } from './stack'
 
 /** Taps no more milliseconds and pixels apart are a double one. WebKit gives each of them a `detail` of 1. */
 const DOUBLE_TAP = { time: 400, distance: 30 }
@@ -25,7 +25,7 @@ export function isStray(): boolean {
  * told otherwise. Called before any click, so that the first modal of the page knows its button too.
  */
 export function trackPresses() {
-  const { press, stack, trail } = getPage()
+  const { press, stack, openers, trail } = getPage()
   if (press.tracked)
     return
   press.tracked = true
@@ -52,10 +52,29 @@ export function trackPresses() {
   function visit(element: EventTarget | null) {
     if (!(element instanceof Element))
       return
+    const { last } = trail
     const popup = closest(element, POPUPS)
-    if (popup && trail.last && !contains(popup, trail.last))
-      trail.origins.set(popup, trail.last)
+    /** A modal has its opener. What is gone would keep in memory what it came from, and that the one before, without end. */
+    if (popup && popup !== modalOf(element) && last?.isConnected && !comesBack(popup, last))
+      trail.origins.set(popup, last)
     trail.last = element
+  }
+
+  /** Whether an element is in the popup, or in something that was opened from there, such as a submenu. */
+  function comesBack(popup: Element, from: Element | undefined) {
+    for (const passed = new Set<Element>(); from && !passed.has(from); from = originOf(from)) {
+      if (contains(popup, from))
+        return true
+      passed.add(from)
+    }
+    return false
+  }
+
+  /** What the popup or the modal that an element is in was opened from. */
+  function originOf(element: Element): Element | undefined {
+    const modal = modalOf(element)
+    const popup = closest(element, POPUPS)
+    return popup && popup !== modal ? trail.origins.get(popup) : modal ? openers.get(modal)?.element : undefined
   }
 
   /** Once what it opens has opened. */
