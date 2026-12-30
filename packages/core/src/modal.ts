@@ -417,9 +417,9 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     return e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && findPressed(stack, e) === entry
   }
 
-  /** The selects, menus and popovers in the modal that are open, as far as their controls tell. */
-  const countPopups = () => findAll(elements.root, '[aria-expanded="true"]:is([aria-haspopup], [role="combobox"])').length
-  let popups = 0
+  /** The controls in the modal that say that something is open: a select, a menu, a popover, or a section that Esc leaves alone. */
+  const findExpanded = () => findAll(elements.root, '[aria-expanded="true"]')
+  let expanded: HTMLElement[] = []
 
   /** The browser closes them with Esc, one after another, and a dialog only then. */
   function hasPopover() {
@@ -432,7 +432,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   function onKeydownCapture(e: KeyboardEvent) {
     if (!takesEsc(e))
       return
-    popups = countPopups()
+    expanded = findExpanded()
     if (!isInDialog())
       return
     for (const name of ['stopPropagation', 'stopImmediatePropagation'] as const) {
@@ -451,21 +451,22 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     handled.add(e)
     if (hasPopover())
       return
+    const before = expanded
+    const hasClosedOne = () => findExpanded().length < before.length
     /** Without a popup, an app can prevent the default of every Esc, and count on its modals closing all the same. */
-    const isForPopup = popups > 0 && (e.defaultPrevented || countPopups() < popups)
+    const isForPopup = hasClosedOne() || (e.defaultPrevented && before.some(control => control.matches('[aria-haspopup], [role="combobox"]')))
     if (isInDialog())
       e.preventDefault()
     /** Held down, it would close the modals below one after another. */
     if (isForPopup || e.repeat || !(options().escToClose ?? true))
       return
-    if (popups === 0) {
+    if (before.length === 0) {
       lifecycle.setOpen(false)
       return
     }
     /** A popup with a `CloseWatcher` only closes once the browser is done with the key. */
-    const before = popups
     setTimeout(() => {
-      if (countPopups() >= before)
+      if (!hasClosedOne())
         lifecycle.setOpen(false)
     })
   }
