@@ -87,14 +87,21 @@ test('finds a work by its artist, a command by the start of its words, and one i
 
 test('goes to the work that it has chosen, and leaves the page around its frame where it is', async ({ page }) => {
   const frame = await visitInFrame(page, '?example=command-palette')
+  const search = frame.getByRole('button', { name: 'Search the collection' })
   await frame.getByRole('button', { name: /^Cypresses/ }).click()
-  await frame.getByRole('button', { name: 'Search the collection' }).click()
+  await search.click()
   await frame.getByRole('combobox').fill('young')
   await page.keyboard.press('Enter')
   const work = frame.getByRole('button', { name: /^Young Woman/ })
   await expect(work).toBeFocused()
   await expect(work).toBeInViewport({ ratio: 1 })
   expect(await page.evaluate(() => scrollY)).toBe(0)
+
+  /** Closed without a command, the next one gives the focus back. */
+  await search.press('Enter')
+  await expect(frame.getByRole('combobox')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(search).toBeFocused()
 })
 
 test('works by touch', { tag: '@phone' }, async ({ page }) => {

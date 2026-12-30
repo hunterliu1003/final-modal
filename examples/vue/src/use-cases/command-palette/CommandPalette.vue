@@ -35,6 +35,7 @@ function setReturnFocus(previous: HTMLElement | SVGElement) {
     content-transition="palette"
     :focus-trap="{ initialFocus: 'input', preventScroll: true, setReturnFocus }"
     aria-label="Command palette"
+    @before-open="goesTo = undefined"
   >
     <CommandList :groups :placeholder @run="run($event); close()" />
   </VueFinalModal>
