@@ -83,7 +83,7 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
   protected static definitions: Definitions<any>
 
   static get observedAttributes() {
-    return ['open', 'role', 'aria-modal', 'popover', ...Object.values(this.definitions).flatMap(({ attribute = [] }) => attribute)]
+    return ['open', 'id', 'role', 'aria-modal', 'popover', ...Object.values(this.definitions).flatMap(({ attribute = [] }) => attribute)]
   }
 
   /** Gives the elements a property for each option. */
@@ -238,7 +238,7 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
     if (name === 'open' && this.opener && this.#mounted)
       this.core.setOpen(this.open)
     /** A morph takes away the attributes that it wrote itself. */
-    else if (option || name === 'open' || value === null)
+    else if (option || name === 'open' || name === 'id' || value === null)
       this.#queueUpdate()
   }
 
