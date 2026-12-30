@@ -112,6 +112,9 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
       ? { ...this.core.get(), visible: true, layers: { content: ON_SCREEN, overlay: ON_SCREEN } }
       : this.core.get()
     const { root, overlay, content } = getModalView(state, this.options)
+    /** The focus starts at what is in it, as with `initialFocus`: nothing would show that Tab is at the box around it. */
+    if ([...this.querySelectorAll('[autofocus]')].some(element => element.closest(this.localName) === this))
+      content.tabindex = -1
     const focused = getActiveElement(this) as HTMLElement | null
     /** WebKit would leave the focus in what is hidden. */
     if (!state.visible && contains(this, focused))
