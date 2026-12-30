@@ -217,7 +217,8 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
   }
 
   disconnectedCallback() {
-    queueMicrotask(() => {
+    /** After the microtask in which one that takes its place opens: core looks for this one then, for where the focus goes back to. */
+    queueMicrotask(() => queueMicrotask(() => {
       /** jsdom takes it out of the page when it closes, and has no document then. */
       if (this.isConnected || !this.#mounted || !globalThis.document)
         return
@@ -226,7 +227,7 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
       looks.delete(this.#look)
       this.core.unmount()
       this.opener?.removed()
-    })
+    }))
   }
 
   attributeChangedCallback(name: string, _before: string | null, value: string | null) {
