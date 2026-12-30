@@ -30,6 +30,10 @@ test('opens with the keyboard, runs what the arrows pick, and gives the focus ba
 test('goes into a submenu, and Esc goes back before it closes', { tag: '@desktop' }, async ({ page }) => {
   await page.getByRole('button', { name: /^Irises Vincent/ }).click()
   await page.keyboard.press('ControlOrMeta+k')
+  /** Takes the word of an input method, in Chrome and in Safari. */
+  await page.getByRole('combobox').dispatchEvent('keydown', { key: 'Enter', isComposing: true })
+  await page.getByRole('combobox').dispatchEvent('keydown', { key: 'Enter', keyCode: 229 })
+  await expect(active(page)).toHaveText('Move to a room')
   /** Held down for a little too long. */
   await page.keyboard.down('Enter')
   await page.keyboard.down('Enter')

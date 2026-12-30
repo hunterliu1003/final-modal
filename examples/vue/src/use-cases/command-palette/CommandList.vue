@@ -59,8 +59,8 @@ function back() {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  /** While an input method composes, its keys are not for the list. */
-  if (event.isComposing)
+  /** The keys of an input method: in Safari, the one that ends the word comes after the composition, and only its code tells. */
+  if (event.isComposing || event.keyCode === 229)
     return
   if (event.key === 'ArrowDown' && commands.value.length)
     move(1)
