@@ -1,5 +1,43 @@
 # Changelog
 
+# [5.1.0-beta.0](https://github.com/hunterliu1003/final-modal/compare/v5.0.1...%40final-modal%2Fvue%405.1.0-beta.0) (2026-12-31)
+
+`vue-final-modal` is called `@final-modal/vue` from here on. Everything you import keeps its name, and does what it did. The [migration guide](https://vue.final-modal.org/get-started/guide/migration-guide) has the steps, and the few things that can need a change.
+
+### Features
+
+* **Several packages on one page.** The modals of Vue, React, Svelte, Solid, Angular and custom elements share one order, one focus and one scroll lock, and `Esc` closes the one on top. `vue-final-modal` and `@final-modal/vue` share their vfm as well.
+* **Swipe to close.** The content follows the finger, also when it turns around, and can be caught on its way back. The root has `--vfm-swipe-progress` and `--vfm-swipe-offset` meanwhile, for an overlay that fades along.
+* **Transition hooks** can return a promise, or an animation of GSAP or Motion, instead of calling `done()`.
+* **`focus-trap` and `background`** can change while the modal is open: a sheet can take the keyboard from the page behind once it covers it, and give it back.
+* **Fewer dependencies.** `@vueuse/core`, `@vueuse/integrations` and `focus-trap` are no peers any more, and the build for CDNs needs Vue and nothing else.
+
+### Bug Fixes
+
+* **Focus** goes back to what opened the modal, also when the content focuses itself, when several modals close at once, when the modal below opened it, and when the steps of a wizard replace each other, kept mounted or not. From a modal that an item of a menu has opened, it goes back to the button of the menu. The page does not scroll for it, so it stays where a link in the modal has taken it. A field that gets it back keeps its text as it was.
+* **Tab** also reaches an iframe that comes after the last button of the modal.
+* **`initialFocus`, `setReturnFocus`** and the other functions of `focus-trap` are those of the last render, so they can use what has changed while the modal was open.
+* **Esc** closes one modal at a time: also when the key is held down, when one modal is rendered in another, when the pressed button got disabled, and in an iframe or a closed shadow root. An open select, menu or popover in the modal is closed first: of a library, of Bootstrap, of a custom element, or a native one that the page has styled. It also closes a modal that has just opened and does not have the focus yet. In Safari it no longer does when it takes back a word of an input method.
+* **Swipes** wait for a list that can still scroll, also on a right-to-left page, and a drag in a modal inside the content leaves the outer one alone. The mouse can swipe from an empty place beside a text as well.
+* **`display-directive="visible"`**: the modal enters with its transition.
+* **Clicks** outside count for the main button only. A modal that scrolls its content is no longer closed by its own scrollbar. The second click of a double click, or a double tap, neither closes what the first one opened nor presses anything in it, or behind what the first one closed. A finger that opens a modal as it comes down does not close it, nor press what appears under it.
+* **Zoomed in with two fingers**, one finger looks around, instead of being held by the scroll lock or taken for a swipe.
+* **A modal that leaves** takes no focus any more. A field that turns out to be wrong only then does not lose it.
+* **After typing in a modal on an iPhone**, the page behind is where it was. The keyboard used to leave it scrolled.
+* **In an iframe**, content that slides in does not scroll the page around it (Safari).
+* **A native dialog**, or a modal without a focus trap, can be used with the keyboard on top of another modal.
+* **A modal that opens while a part of the page is in full screen** shows on top of it, and can be used.
+* **A modal that opens from a native dialog** covers the page, also when the dialog has a `transform` or a `filter`. It used to be cut off at the edges of the dialog. Styles of the page for every `::backdrop` no longer give it a second overlay.
+* **A `<VueFinalDialog>`** is open as soon as it has rendered, so a field in it keeps the focus that you give it after `nextTick()`.
+* **An open `<VueFinalDialog>`** stays modal when it is moved on the page, as in a list that is sorted, and is on top of the one it opens together with.
+* **`<KeepAlive>` and `<Suspense>`**: an open modal goes with its page, and comes back with it, with the focus where it was. It says `opened` once, also when that happens while it opens.
+* **`open()` and `close()`** settle in every case, also when a listener closes or removes the modal meanwhile. When a `beforeClose` listener throws, the modal stays open, a native dialog as well.
+* **The page** is locked when `html` has an `overflow` of its own, too. It keeps its width with `scrollbar-gutter: stable` and a scrollbar that has a style of its own.
+* **A slider** in a modal can be dragged on an iPhone, and the end of a text selection.
+* **On a page from a server**, the `status` of a modal from `useModal()` that starts open is `opened` in the first render of the browser as well, without a hydration mismatch.
+* **Assistive technology** is not told that the page is off limits when the `background` is interactive.
+* **Keyframes** of the package do not collide with those of the page.
+
 ## [5.0.1](https://github.com/vue-final/vue-final-modal/compare/v5.0.0...v5.0.1) (2026-10-26)
 
 ### Bug Fixes
