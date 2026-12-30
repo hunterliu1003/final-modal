@@ -23,7 +23,7 @@ export default function Demo() {
 
   function run({ id, label }: Command) {
     const [action, value] = id.split(':')
-    const isSelected = ({ slug }: { slug: string }) => slug === selected()
+    const index = works.findIndex(({ slug }) => slug === selected())
     if (action === 'select') {
       setSelected(value)
       say(`Selected ${label}`)
@@ -38,12 +38,12 @@ export default function Demo() {
     }
     else if (action === 'move') {
       setWorks((draft) => {
-        draft.find(isSelected)!.room = value!
+        draft[index]!.room = value!
       })
-      say(`Moved ${works.find(isSelected)!.title} to ${label}`)
+      say(`Moved ${works[index]!.title} to ${label}`)
     }
     else if (action === 'favorite') {
-      say(`Added ${works.find(isSelected)!.title} to favorites`)
+      say(`Added ${works[index]!.title} to favorites`)
     }
   }
 
