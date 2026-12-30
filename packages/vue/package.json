@@ -5,7 +5,6 @@
   "private": false,
   "description": "Modals and dialogs for Vue 3 and Nuxt",
   "author": "Hunter Liu",
-  "source": "src/index.ts",
   "license": "MIT",
   "homepage": "https://vue.final-modal.org/",
   "repository": {
