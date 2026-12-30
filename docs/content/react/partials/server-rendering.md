@@ -8,14 +8,14 @@ Everything in `@final-modal/react` is for the client, and a server component can
 
 ## When the address opens it
 
-Take `open` from the router, and keep in state which one was told to close. The modal then leaves at once, and pressing `Esc` twice does not navigate twice:
+Take `open` from the router, and navigate in a transition. While the transition is pending, the modal already leaves, and a second `Esc` does not navigate again:
 
 ```tsx
 'use client'
 
 import { FinalModal } from '@final-modal/react'
 import { useParams, useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import { Work } from './Work'
 
 export function WorkModal() {
@@ -24,19 +24,16 @@ export function WorkModal() {
 
   // The list has no slug any more, but the modal still has to leave with its work.
   const [shown, setShown] = useState(slug)
-  const [closing, setClosing] = useState<string>()
   if (slug && slug !== shown)
     setShown(slug)
-  if (!slug && closing)
-    setClosing(undefined)
+
+  // Told to close, the modal does not wait for the list from the server.
+  const [isLeaving, startLeaving] = useTransition()
 
   return (
     <FinalModal
-      open={slug !== undefined && slug !== closing}
-      onOpenChange={() => {
-        setClosing(slug)
-        router.push('/', { scroll: false })
-      }}
+      open={slug !== undefined && !isLeaving}
+      onOpenChange={() => startLeaving(() => router.push('/', { scroll: false }))}
     >
       {shown && <Work slug={shown} />}
     </FinalModal>
