@@ -63,7 +63,10 @@ test.describe('events and results', () => {
     await app.clearLog()
     /** It still holds `true`, so only a change to that opens it again. */
     await page.evaluate(() => fixture.setShow('a', true))
-    await page.evaluate(() => fixture.setShow('a', false))
+    await page.evaluate(() => {
+      fixture.setShow('a', false)
+      return new Promise(resolve => setTimeout(resolve))
+    })
     await app.open('a')
     expect(await app.log()).toEqual(['a:beforeOpen', 'a:opened'])
   })
