@@ -22,16 +22,18 @@ export function CommandList({ groups, placeholder, onRun }: CommandListProps) {
   const [path, setPath] = useState<Command[]>([])
   const [direction, setDirection] = useState<'forward' | 'back'>('forward')
   const [query, setQuery] = useState('')
-  const [active, setActive] = useState(0)
+  const [picked, setPicked] = useState(0)
 
   const parent = path.at(-1)
   const found = search(parent?.children ?? groups, query)
   const commands = found.flatMap(group => group.commands)
+  /** There can be fewer of them while the palette is open. */
+  const active = Math.min(picked, commands.length - 1)
 
   /** Each time the list becomes another one, it starts at its top. */
   function find(next: string) {
     setQuery(next)
-    setActive(0)
+    setPicked(0)
     list.current!.scrollTop = 0
   }
 
@@ -54,7 +56,7 @@ export function CommandList({ groups, placeholder, onRun }: CommandListProps) {
 
   function move(step: number) {
     const next = (active + step + commands.length) % commands.length
-    setActive(next)
+    setPicked(next)
     document.getElementById(`${id}-${next}`)?.scrollIntoView({ block: 'nearest' })
   }
 
@@ -130,7 +132,7 @@ export function CommandList({ groups, placeholder, onRun }: CommandListProps) {
                       onMouseMove={({ movementX, movementY }) => {
                         /** In WebKit it also comes, without any movement, for what the list scrolls under the mouse. */
                         if (movementX || movementY)
-                          setActive(index)
+                          setPicked(index)
                       }}
                       onClick={() => choose(command)}
                     >
