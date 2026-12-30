@@ -1,9 +1,12 @@
-import { closest, targetOf } from './dom'
+import { closest, contains, targetOf } from './dom'
 import { getPage } from './page'
 import { findContaining } from './stack'
 
 /** Taps no more milliseconds and pixels apart are a double one. WebKit gives each of them a `detail` of 1. */
 const DOUBLE_TAP = { time: 400, distance: 30 }
+
+/** What can go together with the item in it that opens a modal, often before that is open. */
+export const POPUPS = 'dialog, [popover], [role=dialog], [role=listbox], [role=menu]'
 
 /** The element the click that is opening a modal pressed, if any. */
 export function lastPress(): Element | null {
@@ -22,7 +25,7 @@ export function isStray(): boolean {
  * told otherwise. Called before any click, so that the first modal of the page knows its button too.
  */
 export function trackPresses() {
-  const { press, stack } = getPage()
+  const { press, stack, trail } = getPage()
   if (press.tracked)
     return
   press.tracked = true
@@ -46,9 +49,20 @@ export function trackPresses() {
     return last !== undefined && last !== modal
   }
 
+  function visit(element: EventTarget | null) {
+    if (!(element instanceof Element))
+      return
+    const popup = closest(element, POPUPS)
+    if (popup && trail.last && !contains(popup, trail.last))
+      trail.origins.set(popup, trail.last)
+    trail.last = element
+  }
+
+  document.addEventListener('focusin', e => visit(targetOf(e)), true)
   document.addEventListener('pointerdown', (e) => {
     const target = targetOf(e)
     press.element = target instanceof Element ? closest(target, 'button, a[href], input, select, textarea, summary, [tabindex], [contenteditable]') : null
+    visit(press.element ?? target)
     tapping = e.pointerType === 'touch' || e.pointerType === 'pen'
     if (!tapping)
       return

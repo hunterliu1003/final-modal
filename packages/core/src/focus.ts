@@ -3,9 +3,9 @@ import type { ModalStack, Opener, StackEntry } from './page'
 import type { FocusTrapOptions } from './types'
 import type { AfterRender } from './utils'
 import { createFocusTrap } from 'focus-trap'
-import { contains, getActiveElement, hasPage, parentOf, refocus, treeOf } from './dom'
+import { closest, contains, getActiveElement, hasPage, isShown, parentOf, refocus, treeOf } from './dom'
 import { getPage } from './page'
-import { lastPress } from './press'
+import { lastPress, POPUPS } from './press'
 import { findContaining } from './stack'
 
 /** What is opening a modal or a dialog, unless that is something inside of it. */
@@ -13,7 +13,20 @@ export function findOpener(root: Element | undefined): Opener | undefined {
   const element = lastPress() ?? getActiveElement(root)
   if (!element || contains(root, element))
     return undefined
-  return (element === document.body && findReplaced()) || { element, modal: modalOf(element) }
+  if (element !== document.body)
+    return openerFrom(element)
+  /** The item of a menu, which has closed before the modal opens. */
+  const { last } = getPage().trail
+  return (last && closedPopupOf(last) ? openerFrom(last) : findReplaced()) ?? openerFrom(element)
+}
+
+function openerFrom(element: Element): Opener {
+  return { element, modal: modalOf(element) }
+}
+
+function closedPopupOf(element: Element): Element | undefined {
+  const popup = closest(element, POPUPS)
+  return popup && !isShown(popup) && popup !== modalOf(element) ? popup : undefined
 }
 
 /** Also one that has closed since the element was pressed, and stays in the page. */
@@ -33,18 +46,23 @@ function findReplaced(): Opener | undefined {
 }
 
 /**
- * Where the focus goes back to: what opened the modal, or when that is gone with its own modal, what opened that one.
+ * Where the focus goes back to: what opened the modal, or when that is gone with a menu or with its own modal, what opened that.
  * Never behind a modal that stays open, where Esc and Tab would not reach it.
  */
 export function returnTarget(entry: StackEntry): HTMLElement | SVGElement | false {
-  const { stack, openers } = getPage()
+  const { stack, openers, trail } = getPage()
   let { opener } = entry
   /** Modals kept mounted can have opened each other in turn, which makes a circle. */
   const passed = new Set<Element | null>()
-  while (opener && !(opener.element.isConnected && isActive(stack, opener.modal))) {
-    const { modal } = opener
-    opener = modal && !passed.has(modal) ? openers.get(modal) : undefined
-    passed.add(modal)
+  while (opener && !(isShown(opener.element) && isActive(stack, opener.modal))) {
+    const { element, modal } = opener
+    const popup = closedPopupOf(element)
+    const origin = popup && !passed.has(popup) && trail.origins.get(popup)
+    if (origin)
+      opener = openerFrom(origin)
+    else
+      opener = modal && !passed.has(modal) ? openers.get(modal) : undefined
+    passed.add(origin ? popup : modal)
   }
   /** Its own trap can end before it closes, with `escapeDeactivates`. */
   const top = stack.active.findLast(other => other !== entry && other.trapsFocus())

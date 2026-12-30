@@ -364,6 +364,54 @@ test.describe('focus after a modal has closed', () => {
     expect(await app.focused()).toBe('body')
   })
 
+  for (const name of ['a', 'd'] as const) {
+    test(`the button of a menu gets it back from ${name === 'a' ? 'a modal' : 'a dialog'} that an item of the menu has opened`, async ({ app, page }) => {
+      await app.goto()
+      await page.evaluate((name) => {
+        const button = document.createElement('button')
+        button.id = 'menu-button'
+        button.style.cssText = 'position: fixed; top: 0; right: 0'
+        button.textContent = 'Menu'
+        /** As in Safari, where a click does not focus it. */
+        button.onmousedown = e => e.preventDefault()
+        button.onclick = () => {
+          const menu = document.createElement('div')
+          menu.setAttribute('role', 'menu')
+          menu.style.cssText = 'position: fixed; top: 30px; right: 0'
+          for (const end of ['gone', 'gone-later', 'hidden']) {
+            const item = document.createElement('button')
+            item.id = end
+            item.textContent = end
+            item.onclick = () => {
+              if (end === 'gone')
+                menu.remove()
+              if (end === 'gone-later')
+                setTimeout(() => menu.remove(), 100)
+              if (end === 'hidden')
+                menu.style.display = 'none'
+              fixture.setShow(name, true)
+            }
+            menu.append(item)
+          }
+          document.body.append(menu)
+          menu.querySelector('button')!.focus()
+        }
+        document.body.append(button)
+      }, name)
+      for (const press of [() => page.keyboard.press('Enter'), () => page.click('#gone'), () => page.click('#gone-later'), () => page.click('#hidden')]) {
+        await page.click('#menu-button')
+        await press()
+        await app.expectEvent(name, 'opened')
+        await expect(page.locator('[role=menu]:visible')).toHaveCount(0)
+        if (name === 'a')
+          await app.expectFocus('content of a')
+        await page.keyboard.press('Escape')
+        await app.expectEvent(name, 'closed')
+        await app.expectFocus('menu-button')
+      }
+    })
+  }
+
   test('the page stays where a link in the modal has taken it', async ({ app, page }) => {
     await app.goto()
     await app.openByClick('a')
