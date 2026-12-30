@@ -4,7 +4,7 @@ import type { ResolvedTemplate } from '../components/UseModal'
 import type { VfmInternal } from '../plugin'
 import type { UseModalOptions, UseModalReturnType, Vfm } from '../types'
 import { createModalHandle } from '@final-modal/core'
-import { computed, getCurrentInstance, hasInjectionContext, inject, nextTick, onUnmounted, shallowRef, ssrContextKey, toValue, unref, warn } from 'vue'
+import { computed, getCurrentInstance, hasInjectionContext, inject, nextTick, onMounted, onUnmounted, shallowRef, ssrContextKey, toValue, unref, warn } from 'vue'
 import { createUseTemplate, isBrowser } from 'vue-use-template'
 import { UseModal } from '../components/UseModal'
 import VueFinalModal from '../components/VueFinalModal.vue'
@@ -74,6 +74,8 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, f
   })
   const state = useCoreState(handle)
   const { report } = handle
+  /** The page that a server sent has to be rendered as it is first, and a modal that starts open has opened there. */
+  const hydrating = shallowRef(!!getCurrentInstance()?.vnode.el)
 
   /** The modal learns by a render what to do: closed and opened again before the next one, it would never hear of it. */
   const shouldOpen = shallowRef(false)
@@ -122,6 +124,9 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, f
     handle.start()
 
   if (getCurrentInstance()) {
+    onMounted(() => {
+      hydrating.value = false
+    })
     onUnmounted(() => {
       if (!options.keepAlive)
         handle.destroy()
@@ -132,7 +137,7 @@ export function useModalImpl<T extends Component>(options: UseModalOptions<T>, f
     open: handle.open,
     close: handle.close,
     destroy: handle.destroy,
-    status: computed(() => state.value.status),
+    status: computed(() => hydrating.value && state.value.open ? 'opened' : state.value.status),
   }
 }
 

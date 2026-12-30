@@ -92,6 +92,29 @@ describe('hydration', () => {
     expect(hydrationMessages).toEqual([])
   })
 
+  it('starts from the status that the server has rendered', async () => {
+    let rendered: string[] = []
+    const Page = defineComponent(() => {
+      const { status } = useModal({ defaultModelValue: true, attrs: { teleportTo: false, focusTrap: false } })
+      return () => {
+        rendered.push(status.value)
+        return h('p', status.value)
+      }
+    })
+    const create = () => createSSRApp({ render: () => [h(Page), h(ModalsContainer)] }).use(createVfm())
+    document.body.innerHTML = `<div id="app">${await renderToString(create())}</div>`
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    rendered = []
+    const app = create()
+    app.mount('#app')
+    hydrated.push(app)
+
+    await vi.waitFor(() => expect(rendered).toEqual(['opened', 'opening', 'opened']))
+    expect([...warn.mock.calls, ...error.mock.calls]).toEqual([])
+  })
+
   for (const props of [{ modelValue: false }, { modelValue: true }, { modelValue: false, displayDirective: 'show' }] as const) {
     it(`leaves the page alone when the server has dropped what Vue teleported (${JSON.stringify(props)})`, async () => {
       const error = await hydrateWithoutTeleports(props)
