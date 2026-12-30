@@ -143,6 +143,8 @@ test('glides on when it is thrown, and can be caught on its way', { tag: '@deskt
   const bar = button(page, 'Move Light')
   const fling = async (x: number) => (await drag(page, bar, x, 0)).up({ moving: true })
   await tool(page, 'Light').click()
+  /** Away from the edge of the screen, which would stop it. */
+  await (await drag(page, bar, -200, 0)).up()
   /** On a slow machine the pointer may have stopped before it lets go. */
   await expect(async () => {
     const { x } = await restingBox(page, 'Light')
