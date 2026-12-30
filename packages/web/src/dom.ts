@@ -8,17 +8,17 @@ export function h<Tag extends keyof HTMLElementTagNameMap>(tag: Tag, attributes:
 
 /** Tells the classes that the page has not written, also in the copy of the page that Turbo or htmx keeps for Back. */
 const ADDED = 'data-vfm-classes'
-const lastAdded = new WeakMap<Element, string[]>()
+/** `copied` are those that came with such a copy: htmx writes them again when it is in the page already. */
+const known = new WeakMap<Element, { added: string[], copied: string[] }>()
 const wordsOf = (text: string | null) => text?.split(' ').filter(Boolean) ?? []
 
 /** The classes that come and go, beside the ones that the page has on its element. In one write, for whoever observes them. */
 export function setClasses(element: Element, next: string) {
-  const last = lastAdded.get(element) ?? wordsOf(element.getAttribute(ADDED))
+  const { added: last, copied } = known.get(element) ?? { added: [], copied: wordsOf(element.getAttribute(ADDED)) }
   const before = [...element.classList]
-  const own = before.filter(name => !last.includes(name))
+  const own = before.filter(name => !last.includes(name) && !copied.includes(name))
   const added = wordsOf(next).filter(name => !own.includes(name))
-  /** Not forgotten once they are gone: htmx writes the classes of its copy again when that is in the page already. */
-  lastAdded.set(element, added.length ? added : last)
+  known.set(element, { added, copied })
   const after = [...own, ...added]
   /** `className` of an `<svg>` is not a string. */
   if (`${after}` !== `${before}`)
