@@ -228,10 +228,15 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       /** The one of a file input inside the dialog bubbles up to it. */
       if (event.defaultPrevented || event.target !== element)
         return
-      if (!isStray())
-        lifecycle.setOpen(false)
-      if (lifecycle.get().open)
-        event.preventDefault()
+      try {
+        if (!isStray())
+          lifecycle.setOpen(false)
+      }
+      /** A listener that throws stops it as well. */
+      finally {
+        if (lifecycle.get().open)
+          event.preventDefault()
+      }
     },
     /** Also fired for a close no cancel asked about first, such as a form with `method="dialog"`. A dialog shown again before this event fired stays open. */
     onClose(tell) {
