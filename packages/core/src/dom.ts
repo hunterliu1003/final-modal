@@ -41,6 +41,14 @@ export function contains(parent: Element | undefined, element: Element | null): 
   return !!child
 }
 
+/** Like `querySelectorAll()`, also in the shadow roots of the custom elements inside. */
+export function findAll(parent: ParentNode | undefined, selector: string): HTMLElement[] {
+  if (!parent)
+    return []
+  const inShadowRoots = Array.from(parent.querySelectorAll('*'), ({ shadowRoot }) => shadowRoot ? findAll(shadowRoot, selector) : [])
+  return [...parent.querySelectorAll<HTMLElement>(selector), ...inShadowRoots.flat()]
+}
+
 /** Moves a node, also from elsewhere in the page without resetting it: a plain move takes the focus away and loads iframes again. */
 export function moveInto(parent: ParentNode, node: Element, before: Node | null = null) {
   if (node.parentNode === parent)

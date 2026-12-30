@@ -310,17 +310,21 @@ test.describe('a modal over a dialog', () => {
     }
   })
 
-  test('lets Esc close a popover of the browser in it first, in a dialog and without one', async ({ app, page }) => {
-    for (const over of ['d', undefined] as const) {
+  test('lets Esc close a popover of the browser in it first, in a dialog, without one, and in a shadow root', async ({ app, page }) => {
+    for (const where of ['dialog', 'page', 'shadow root']) {
+      const over = where === 'dialog' ? 'd' : undefined
       await app.goto({ over })
       await (over ? openWithModalOver(app) : app.openByClick('a'))
-      await page.evaluate(() => {
+      await page.evaluate((where) => {
         const menu = document.createElement('div')
         menu.id = 'menu'
         menu.popover = 'auto'
-        document.querySelector('#a .vfm__content')!.append(menu)
+        const element = document.createElement('div')
+        document.querySelector('#a .vfm__content')!.append(element)
+        const parent = where === 'shadow root' ? element.attachShadow({ mode: 'open' }) : element
+        parent.append(menu)
         menu.showPopover()
-      })
+      }, where)
       await app.clearLog()
       await page.keyboard.press('Escape')
       await expect(page.locator('#menu')).toBeHidden()
