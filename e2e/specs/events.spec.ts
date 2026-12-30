@@ -63,7 +63,10 @@ test.describe('events and results', () => {
     await app.clearLog()
     /** It still holds `true`, so only a change to that opens it again. */
     await page.evaluate(() => fixture.setShow('a', true))
-    await page.evaluate(() => fixture.setShow('a', false))
+    await page.evaluate(() => {
+      fixture.setShow('a', false)
+      return new Promise(resolve => setTimeout(resolve))
+    })
     await app.open('a')
     expect(await app.log()).toEqual(['a:beforeOpen', 'a:opened'])
   })
@@ -222,7 +225,8 @@ test.describe('events and results', () => {
     expect(await page.evaluate(() => {
       fixture.stopNext('h', 'open')
       return Promise.all([fixture.handle('h').open(), fixture.handle('h').close()])
-    })).toEqual(['stopped', 'closed'])
+      /** Where `open()` renders it, it has been stopped when `close()` is called. */
+    })).toEqual(['stopped', expect.stringMatching(/^(already-)?closed$/)])
 
     for (const name of ['h', 'k'] as const) {
       const ask = (change: 'open' | 'close', stop = false) => page.evaluate(([name, change, stop]) => {
@@ -448,6 +452,14 @@ test.describe('events and results', () => {
     await app.expectLog(['a:beforeOpen', 'a:opened', 'a:beforeClose', 'a:update:false', 'a:closed'])
     const [beforeOpen, opened] = await page.evaluate(() => fixture.samples)
     expect(opened.at - beforeOpen.at).toBeGreaterThan(350)
+  })
+
+  test('opened from code: one that starts open shows by itself', async ({ app }) => {
+    test.skip(!!app.platform.inPlace, 'None starts open: a page calls open().')
+    await app.goto({ h: { defaultOpen: true } })
+    await app.expectLog(['h:beforeOpen', 'h:opened'])
+    await expect(app.content('h')).toBeVisible()
+    await app.expectLocked()
   })
 
   test('opened from code: one that starts open shows with its container, and open() joins it', async ({ app, page }) => {

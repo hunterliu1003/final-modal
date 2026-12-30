@@ -478,6 +478,7 @@ test.describe('focus of modals on top of each other', () => {
   })
 
   test('openers are right when the next modals open before the focus has moved in', async ({ app, page }) => {
+    test.skip(!!app.platform.rendersLater, 'The next clicks can come before there is a modal to click on.')
     await app.goto()
     const { x, y, width, height } = (await page.locator('#open-a').boundingBox())!
     /** Where `a` and `b` both have the button for the next one. */

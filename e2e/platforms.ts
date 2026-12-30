@@ -1,6 +1,6 @@
 import process from 'node:process'
 
-export type PlatformName = 'vue' | 'react' | 'svelte' | 'solid' | 'web'
+export type PlatformName = 'vue' | 'react' | 'svelte' | 'solid' | 'angular' | 'web'
 
 /** What a platform does in its own way, so that the specs expect something else of it. */
 export interface Platform {
@@ -17,6 +17,10 @@ export interface Platform {
   needsContainer?: boolean
   /** The page owns the elements of the modals it declares: they are always there, an open one covers the page from where it is written, and a closed one is hidden. */
   inPlace?: boolean
+  /** A component has an element of its own, also in the page, so that a modal which stays where it is declared is not a child of what is around it. */
+  keepsHosts?: boolean
+  /** What a click changes is in the page some milliseconds later, which only the next click of a script can beat. */
+  rendersLater?: boolean
   /** What opening from code rejects with when the manager was not installed, where an app has to install one. */
   missingManager?: RegExp
 }
@@ -29,5 +33,6 @@ export const PLATFORMS: Record<PlatformName, Platform> = {
   react: { port: firstPort + 1, controlled: true, hidesTrees: true, needsContainer: true },
   svelte: { port: firstPort + 2, sendsClosed: true, needsContainer: true },
   solid: { port: firstPort + 3, controlled: true, hidesTrees: true, needsContainer: true },
+  angular: { port: firstPort + 4, repeatsOpen: true, hidesTrees: true, sendsClosed: true, keepsHosts: true, rendersLater: true },
   web: { port: firstPort + 5, repeatsOpen: true, hidesTrees: true, inPlace: true },
 }

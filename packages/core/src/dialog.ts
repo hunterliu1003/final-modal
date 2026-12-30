@@ -149,7 +149,8 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       dialogsChanged(dialogs => moveToLast(dialogs, el))
     if (options().lockScroll)
       scroll.hold(true)
-    if (isModal())
+    /** The DOM of a unit test has no top layer to fall out of: there it would be shown again with every change of the page. */
+    if (el.matches(':modal'))
       moves ??= watchMoves(el, moved)
     return goesUp
   }
