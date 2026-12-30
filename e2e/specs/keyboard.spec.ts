@@ -2,6 +2,11 @@ import { expect, test } from '../support'
 
 const CLOSED_BY_USER = ['a:beforeClose', 'a:update:false', 'a:closed']
 
+/** Not in the DOM types of TypeScript 6. */
+declare class CloseWatcher {
+  onclose: () => void
+}
+
 test.describe('Esc', () => {
   test('Esc closes the modal that has the focus, once', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'slow' } })
@@ -91,32 +96,67 @@ test.describe('Esc', () => {
     await app.expectLog(CLOSED_BY_USER)
   })
 
-  for (const how of ['prevents the default', 'only closes the popup']) {
+  for (const how of ['prevents the default', 'only closes the popup', 'does not call it a popup', 'has it in a shadow root', 'leaves the key to the browser']) {
     test(`Esc closes a popup in the content first, when its library ${how}`, async ({ app, page }) => {
       await app.goto()
       await app.openByClick('a')
       /** Some listen on window, and that later than the modal, which was there before. */
-      await page.evaluate((prevents) => {
+      await page.evaluate((how) => {
         const select = document.createElement('button')
         select.id = 'select'
-        select.ariaHasPopup = 'listbox'
+        /** As in Bootstrap. */
+        if (how !== 'does not call it a popup')
+          select.ariaHasPopup = 'listbox'
         select.ariaExpanded = 'true'
-        document.querySelector('#a .vfm__content')!.append(select)
+        const element = document.createElement('div')
+        document.querySelector('#a .vfm__content')!.append(element)
+        const parent = how === 'has it in a shadow root' ? element.attachShadow({ mode: 'open' }) : element
+        parent.append(select)
+        if (how === 'leaves the key to the browser') {
+          new CloseWatcher().onclose = () => select.ariaExpanded = 'false'
+          return
+        }
         window.addEventListener('keydown', (event) => {
           if (event.key !== 'Escape' || select.ariaExpanded === 'false')
             return
-          if (prevents)
+          if (how === 'prevents the default')
             event.preventDefault()
           select.ariaExpanded = 'false'
         })
-      }, how === 'prevents the default')
+      }, how)
       await app.clearLog()
       await page.press('#select', 'Escape')
+      await expect(page.locator('#select')).toHaveAttribute('aria-expanded', 'false')
       expect(await app.log()).toEqual([])
       await page.keyboard.press('Escape')
       await app.expectLog(CLOSED_BY_USER)
     })
   }
+
+  test('Esc closes the modal although a popup in the content stays open', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await page.evaluate(() => {
+      const button = document.querySelector<HTMLElement>('#a-close')!
+      button.ariaHasPopup = 'menu'
+      button.ariaExpanded = 'true'
+    })
+    await app.clearLog()
+    await page.press('#a-close', 'Escape')
+    await app.expectLog(CLOSED_BY_USER)
+  })
+
+  test('an open section in the content does not keep an Esc from closing the modal, prevented or not', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('#a-close')!.ariaExpanded = 'true'
+      window.addEventListener('keydown', event => event.preventDefault(), { once: true })
+    })
+    await app.clearLog()
+    await page.press('#a-close', 'Escape')
+    await app.expectLog(CLOSED_BY_USER)
+  })
 
   test('one Esc closes only the inner one of two modals rendered in each other', async ({ app, page }) => {
     await app.goto({ inside: 'b-in-a', b: { appendTo: false } })
@@ -180,6 +220,30 @@ test.describe('Esc', () => {
     }))
     await app.expectEvent('b', 'closed')
     await app.expectEvent('a', 'opened')
+  })
+
+  test('Esc closes a modal at any moment until the focus has moved in', async ({ app, page }) => {
+    /** That takes a frame and a few timers. On a busy page, a key can come between any two of them. */
+    for (const timers of [0, 1, 2]) {
+      await app.goto()
+      await page.focus('#open-a')
+      await page.evaluate((timers) => {
+        function press(timers: number) {
+          if (timers > 0)
+            setTimeout(press, 0, timers - 1)
+          else
+            document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        }
+        new MutationObserver((_, observer) => {
+          if (!document.getElementById('a')?.checkVisibility())
+            return
+          observer.disconnect()
+          requestAnimationFrame(() => press(timers))
+        }).observe(document.body, { subtree: true, childList: true, attributes: true })
+        fixture.open('a')
+      }, timers)
+      await app.expectEvent('a', 'closed')
+    }
   })
 
   test('Esc does not close a modal covered by one without a trap', async ({ app, page }) => {

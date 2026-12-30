@@ -30,11 +30,12 @@ const MODAL_STYLES = `
   overflow: visible;
   color: inherit;
   background: none;
+  pointer-events: auto;
 }
 :host([hidden]), [hidden] { display: none !important }
 :host::backdrop { display: none !important }
 slot { display: contents }
-::slotted(:focus) { outline: none }
+:host(:focus), ::slotted(:focus) { outline: none }
 .vfm-swipe-banner-container { position: absolute; pointer-events: none }
 ${CORE_STYLES}`
 

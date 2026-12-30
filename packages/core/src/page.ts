@@ -50,6 +50,8 @@ interface Page {
   openers: WeakMap<Element, Opener>
   /** What the click in progress pressed, and whether it is one to ignore. */
   press: { element: Element | null, stray: boolean, tracked: boolean }
+  /** What was pressed or had the focus last, and what did before one went into each popup, such as a menu. */
+  trail: { last?: Element | undefined, origins: WeakMap<Element, Element> }
   /** What gets the focus back in a moment. */
   returning?: Opener | undefined
   /** Esc presses a modal already took. */
@@ -63,13 +65,14 @@ export function createStack(): ModalStack {
 }
 
 export function getPage(): Page {
-  const holder = globalThis as { [KEY]?: Page }
-  holder[KEY] ??= {
-    stack: createStack(),
-    dialogs: [],
-    openers: new WeakMap(),
-    press: { element: null, stray: false, tracked: false },
-    handled: new WeakSet(),
-  }
-  return holder[KEY]
+  const holder = globalThis as { [KEY]?: Partial<Page> }
+  /** Each on its own: a version that knows less of them can have been here first. */
+  const page = holder[KEY] ??= {}
+  page.stack ??= createStack()
+  page.dialogs ??= []
+  page.openers ??= new WeakMap()
+  page.press ??= { element: null, stray: false, tracked: false }
+  page.trail ??= { origins: new WeakMap() }
+  page.handled ??= new WeakSet()
+  return page as Page
 }

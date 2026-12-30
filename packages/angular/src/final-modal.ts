@@ -3,7 +3,7 @@ import type { FocusTrapOptions, ModalOptions, ModalTransition, SwipeDirection, V
 import type { Attributes, BooleanInput, StyleInput } from './modal-element'
 import { NgTemplateOutlet } from '@angular/common'
 import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, NgZone, output, signal, untracked, viewChild } from '@angular/core'
-import { createModal, createTransitions, getModalView, isClipped, moveInto } from '@final-modal/core'
+import { createModal, createTransitions, findPlace, getModalView, isClipped, moveInto } from '@final-modal/core'
 import { injectLifecycle, setElementOf } from './lifecycle'
 import { FinalAttributes, ModalElement, toBoolean } from './modal-element'
 import { toState } from './modals'
@@ -228,10 +228,10 @@ export class FinalModal extends ModalElement {
   private readonly swipeBanner = viewChild<ElementRef<HTMLElement>>('swipeBanner')
 
   /** Looked up once each time it is mounted: something else that matches later would take the modal along. */
-  private readonly target = computed(() => this.root() && targetOf(this.appendTo()))
+  private readonly target = computed(() => this.root() && findPlace(this.appendTo() || undefined))
   private readonly place = computed(() => !this.present() || this.appendTo() === false
     ? this.host
-    : this.state().coveringDialog ?? this.target())
+    : this.state().coveringElement ?? this.target())
 
   constructor() {
     super()
@@ -255,13 +255,4 @@ export class FinalModal extends ModalElement {
     /** Angular only removes what is still in its place. */
     inject(DestroyRef).onDestroy(() => this.root()?.nativeElement.remove())
   }
-}
-
-function targetOf(appendTo: string | Element | DocumentFragment | false | null | undefined) {
-  if (typeof appendTo !== 'string')
-    return appendTo || document.body
-  const target = document.querySelector(appendTo)
-  if (!target)
-    console.warn(`[Final Modal] Nothing matches appendTo="${appendTo}": the modal is in the body instead.`)
-  return target ?? document.body
 }

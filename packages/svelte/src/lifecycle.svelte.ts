@@ -1,8 +1,8 @@
-import type { AfterRender, LifecycleConfig, ModalId, ModalLifecycleHooks, ModalToggle, StoppableEvent } from '@final-modal/core'
+import type { AfterRender, Lifecycle, LifecycleConfig, ModalId, ModalLifecycleHooks, ModalToggle, StoppableEvent } from '@final-modal/core'
 import type { AppModalEntry, ModalContextValue } from './modals.js'
 import { createHookTransitions, createLifecycle } from '@final-modal/core'
 import { onMount, untrack } from 'svelte'
-import { getEntry, getModals, getParent, readable } from './modals.js'
+import { getModals, getParent, getRenderedEntry, readable } from './modals.js'
 
 /** What every modal component takes, also one of your own. */
 export interface ModalLifecycleProps {
@@ -25,16 +25,18 @@ export interface ModalLifecycleProps {
 /** What an effect asks for belongs to the next render: only what was asked for before this one began is called back in its effects. */
 function createAfterRender(): AfterRender {
   let asked = $state(0)
+  /** `asked` as this render began: the effect of a modal inside can change that before the second effect here has run. */
+  let began = $state(0)
   let count = 0
   const waiting: (() => void)[] = []
   const rendered: (() => void)[] = []
 
   $effect.pre(() => {
-    if (asked)
-      rendered.push(...waiting.splice(0))
+    began = asked
+    rendered.push(...waiting.splice(0))
   })
   $effect(() => {
-    if (asked)
+    if (began)
       untrack(() => rendered.splice(0).forEach(callback => callback()))
   })
 
@@ -45,9 +47,25 @@ function createAfterRender(): AfterRender {
   }
 }
 
-/** What opens a modal from code, unless that has an `open` of its own. Asked only once: from the first change on, a bound `open` has a value. */
-export function entryFor(open: boolean | undefined) {
-  return open === undefined ? getEntry() : undefined
+type GetEntry = () => AppModalEntry | undefined
+
+/** What opens this modal from code, if anything does: one that is given an `open` is up to whoever gives it. */
+export function entryFor(open: boolean | undefined): GetEntry {
+  const rendered = getRenderedEntry()
+  let follows = $state(open === undefined)
+  if (rendered) {
+    onMount(() => {
+      /** One that takes the place of another is opened from code as well, although a bound `open` has a value by then. */
+      follows ||= rendered.modals === 0
+      if (!follows)
+        return
+      rendered.modals = (rendered.modals ?? 0) + 1
+      return () => {
+        rendered.modals!--
+      }
+    })
+  }
+  return () => follows ? rendered?.entry : undefined
 }
 
 /** jsdom before 31 does not have `reportError()`. */
@@ -69,31 +87,66 @@ function call(callback: () => void, event?: StoppableEvent) {
   }
 }
 
-/** The props are read untracked: an effect that opens or closes a modal must not follow them. */
-export function lifecycleConfig(props: () => ModalLifecycleProps, entry: AppModalEntry | undefined): Omit<LifecycleConfig, 'transitions'> {
+/**
+ * After `photo = undefined`, a modal in `{#if photo}` stays until Svelte renders again, and gives the focus back even later. Meanwhile core reads
+ * its props, and so do effects before Svelte 5.41.2: what cannot be read any more is as it was rendered last.
+ */
+function createReader<Props extends object>(props: () => Props): () => Props {
+  /** A copy: of `$props()` itself, or a `$state`, each value would only be read later, by core, and no effect would follow it. */
+  const read = () => ({ ...props() })
+  let rendered: Props | undefined
+  let gone = false
+  $effect.pre(() => {
+    rendered = read()
+    gone = false
+    return () => {
+      gone = true
+    }
+  })
+  return () => {
+    if (rendered && gone)
+      return rendered
+    try {
+      return read()
+    }
+    catch (error) {
+      if (rendered)
+        return rendered
+      throw error
+    }
+  }
+}
+
+export function lifecycleConfig<Props extends ModalLifecycleProps>(props: () => Props, entry: GetEntry): Omit<LifecycleConfig, 'transitions'> & Record<'props' | 'options', () => Props> {
+  const latest = createReader(props)
+  /** For core: an effect that opens or closes a modal must not follow them. */
+  const options = () => untrack(latest)
+
   /** In JavaScript it may be what the modal shows, as in `open={photo}`. */
   const owner = () => {
-    const open = untrack(() => props().open)
-    return entry || open == null ? undefined : !!open
+    const { open } = options()
+    return untrack(entry) || open == null ? undefined : !!open
   }
 
   return {
+    props: latest,
+    options,
     owner,
     modals: getModals(),
-    id: () => untrack(() => props().modalId),
-    handle: () => entry?.handle,
+    id: () => options().modalId,
+    handle: () => untrack(entry)?.handle,
     parent: getParent(),
     afterRender: createAfterRender(),
     events: {
       openChange(open, bounced) {
         /** A change that was stopped only concerns an owner that already made it. */
         if (!bounced || owner() === !open)
-          call(() => props().onOpenChange?.(open))
+          call(() => options().onOpenChange?.(open))
       },
-      beforeOpen: event => call(() => props().onBeforeOpen?.(event), event),
-      opened: () => call(() => props().onOpened?.()),
-      beforeClose: event => call(() => props().onBeforeClose?.(event), event),
-      closed: () => call(() => props().onClosed?.()),
+      beforeOpen: event => call(() => options().onBeforeOpen?.(event), event),
+      opened: () => call(() => options().onOpened?.()),
+      beforeClose: event => call(() => options().onBeforeClose?.(event), event),
+      closed: () => call(() => options().onClosed?.()),
     },
   }
 }
@@ -106,6 +159,29 @@ export function connect(props: () => object, { mount, sync, unmount }: { mount: 
   $effect(() => {
     props()
     untrack(sync)
+  })
+}
+
+/**
+ * Lets a component that `useModal()` opened open and close its modal by its own `open` as well, as where it is declared.
+ * For that to be a change, `open` also has to hold what `useModal()` made of the modal.
+ */
+export function followOpen(entry: GetEntry, { get, subscribe, setOpen }: Pick<Lifecycle, 'get' | 'subscribe' | 'setOpen'>, open: () => boolean | undefined, write: (open: boolean) => void) {
+  const read = readable({ get, subscribe })
+  const differs = () => !!open() !== get().open
+  let last = untrack(open)
+  $effect(() => {
+    if (!entry())
+      return
+    read()
+    open()
+    untrack(() => {
+      if (open() !== last && differs())
+        setOpen(!!open())
+      if (differs())
+        write(get().open)
+      last = open()
+    })
   })
 }
 
@@ -153,13 +229,13 @@ export interface UseModalLifecycleReturn extends ModalContextValue {
  * ```
  */
 export function useModalLifecycle(props: () => ModalLifecycleProps, hooks: ModalLifecycleHooks): UseModalLifecycleReturn {
-  const config = lifecycleConfig(props, entryFor(untrack(() => props().open)))
+  const entry = entryFor(untrack(() => props().open))
+  const config = lifecycleConfig(props, entry)
   const transitions = createHookTransitions(hooks, config.afterRender)
   const lifecycle = createLifecycle({ ...config, transitions })
   const read = readable(lifecycle)
 
-  /** One by one: `$props()` itself, or a `$state`, is followed only in what is read from it. */
-  connect(() => Object.values(props()), {
+  connect(config.props, {
     mount() {
       lifecycle.mount()
       transitions.mount()
@@ -169,6 +245,12 @@ export function useModalLifecycle(props: () => ModalLifecycleProps, hooks: Modal
       transitions.hide()
       lifecycle.unmount()
     },
+  })
+
+  followOpen(entry, lifecycle, () => props().open, (next) => {
+    /** Without a value, the component may have no `open` to write. */
+    if (props().open !== undefined)
+      config.events.openChange?.(next, false)
   })
 
   const { setOpen, reportClosed, toggle } = lifecycle

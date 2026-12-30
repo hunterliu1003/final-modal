@@ -57,8 +57,14 @@ export function onceMounted(change: () => void | (() => void)) {
   onMount(() => undo)
 }
 
-/** The modal opened from code that is being rendered: it opens every modal inside that has no `open` and is not in another one. */
-export const [getEntry, setEntry] = createContext<AppModalEntry | undefined>()
+/** The modal opened from code that is being rendered, for each modal in its component that is not inside another one. */
+interface RenderedEntry {
+  entry: AppModalEntry
+  /** How many of those it opens now. */
+  modals?: number
+}
+
+export const [getRenderedEntry, setRenderedEntry] = createContext<RenderedEntry | undefined>()
 
 /** The modal that the component is declared in: Svelte runs the effects of what is inside it first, and it has to open first. */
 export const [getParent, setParent] = createContext<ModalParent>()
@@ -85,12 +91,24 @@ interface Source<T> {
   subscribe: (listener: () => void) => () => void
 }
 
-/** Reads a store of core. What reads it in a template or an effect follows it. */
-export function readable<T>({ get, subscribe }: Source<T>) {
-  const track = createSubscriber(subscribe)
+/**
+ * Reads a store of core, or a part of it. What reads it in a template or an effect follows it.
+ * With `await` in a component, Svelte holds back all changes of the same signal: a modal that loads would keep others from opening or closing.
+ */
+export function readable<T, Part = T>({ get, subscribe }: Source<T>, part: (state: T) => Part = state => state as T & Part) {
+  const track = createSubscriber((update) => {
+    let last = part(get())
+    return subscribe(() => {
+      const next = part(get())
+      if (next === last)
+        return
+      last = next
+      update()
+    })
+  })
   return () => {
     track()
-    return get()
+    return part(get())
   }
 }
 
@@ -111,7 +129,7 @@ export interface UseModalsReturn {
  */
 export function useModals(): UseModalsReturn {
   const modals = getModals()
-  const read = readable(modals)
+  const opened = readable(modals, state => state.opened)
   const { open, close, toggle, closeAll } = modals
   return {
     open,
@@ -119,7 +137,7 @@ export function useModals(): UseModalsReturn {
     toggle,
     closeAll,
     get opened() {
-      return read().opened
+      return opened()
     },
   }
 }
@@ -144,6 +162,6 @@ export type ModalChildren = Snippet<[ModalContextValue]>
 
 /** For what is inside the component. */
 export function provideModal(modal: ModalContextValue) {
-  setEntry(undefined)
+  setRenderedEntry(undefined)
   setModal(modal)
 }

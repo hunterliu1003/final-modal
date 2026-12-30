@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Name } from '../../../shared/fixture'
   import { useModal, useModals } from '@final-modal/svelte'
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
+  import BoundModal from './BoundModal.svelte'
   import { propsOf, useFixture } from './fixture'
   import HandleModal from './HandleModal.svelte'
   import NamedDialog from './NamedDialog.svelte'
@@ -11,7 +12,7 @@
 
   const page = useFixture()
   const { fixture } = page
-  const { place, inside, dialogInside } = fixture.config
+  const { place, inside, dialogInside, bindsOpen } = fixture.config
   const own = fixture.events('l')
 
   function handleProps(name: Name) {
@@ -22,7 +23,7 @@
   function createHandle(name: 'h' | 'k') {
     const events = fixture.events(name)
     const modal = useModal({
-      component: HandleModal,
+      component: bindsOpen ? BoundModal : HandleModal,
       keepMounted: name === 'k',
       defaultOpen: page.state.props[name].defaultOpen,
       props: () => handleProps(name),
@@ -38,7 +39,7 @@
 
   const handles = { h: createHandle('h'), k: createHandle('k') }
   const modals = useModals()
-  onMount(() => fixture.connect({ ...modals, opened: () => modals.opened, handles }))
+  onMount(() => fixture.connect({ ...modals, opened: () => modals.opened, handles, rendered: tick }))
 </script>
 
 {#if !place}

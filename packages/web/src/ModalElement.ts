@@ -7,6 +7,9 @@ import { isSet } from './options'
 /** What created an element from code, for whichever copy of this package defined the element. */
 export const OPENER = Symbol.for('final-modal.opener.v1')
 
+/** On each element created from code, also on the copies that Turbo and htmx keep of a page for Back. */
+export const FROM_CODE = 'data-from-code'
+
 export interface Opener {
   handle: ModalHandle
   /** Where the element goes, unless a dialog covers that. */
@@ -51,8 +54,12 @@ let upgrading = false
 /** Runs what defines the elements. One that is open in the page already is on screen, so it must not enter again. */
 export function upgrade(define: () => void) {
   upgrading = true
-  define()
-  upgrading = false
+  try {
+    define()
+  }
+  finally {
+    upgrading = false
+  }
 }
 
 /** Each element in the page looks whether its part of the page is hidden. */
@@ -76,7 +83,7 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
   protected static definitions: Definitions<any>
 
   static get observedAttributes() {
-    return ['open', 'role', 'aria-modal', 'popover', ...Object.values(this.definitions).flatMap(({ attribute = [] }) => attribute)]
+    return ['open', 'id', 'role', 'aria-modal', 'popover', ...Object.values(this.definitions).flatMap(({ attribute = [] }) => attribute)]
   }
 
   /** Gives the elements a property for each option. */
@@ -105,7 +112,8 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
 
   /** On screen before the script was there. */
   #painted = upgrading && this.open
-  #subscribed = false
+  /** It has its shadow root and its listeners. */
+  #ready = false
   #mounted = false
   /** Open in a part of the page that is hidden. */
   #hidden = false
@@ -119,21 +127,6 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
     lookInNextFrame()
     this.refresh()
   })
-
-  constructor() {
-    super()
-    this.addEventListener('focusin', event => this.#focused = event.composedPath()[0] as HTMLElement)
-    /** In Chromium also for a move, which has to be over then. */
-    this.addEventListener('focusout', () => queueMicrotask(() => {
-      if (!contains(this, getActiveElement(this)))
-        this.#focused = undefined
-    }))
-    this.addEventListener('command', (event) => {
-      const { command } = event as CommandEvent
-      if (COMMANDS.has(command))
-        this.toggle(COMMANDS.get(command))
-    })
-  }
 
   /** Whether it is open. A change counts a moment later, together with the options that are set along with it. */
   get open(): boolean {
@@ -168,10 +161,21 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
   }
 
   connectedCallback() {
+    /** `@final-modal/angular` has components with the same names, and marks their elements once it has created them. */
+    if (this.hasAttribute('data-angular') || !this.ownerDocument.defaultView)
+      return
+    /** Nothing could close such a copy, and its buttons do nothing. */
+    if (this.hasAttribute(FROM_CODE) && !this.opener) {
+      this.remove()
+      return
+    }
     unlockCopies(this)
-    if (!this.#subscribed) {
-      this.#subscribed = true
+    if (!this.#ready) {
+      this.#ready = true
       this.#takeProperties()
+      this.#listen()
+      this.build(this.attachShadow({ mode: 'open' }))
+      this.adoptedCallback()
       this.core.subscribe(() => this.#changed())
     }
     const lost = document.activeElement === document.body ? this.#focused : undefined
@@ -208,8 +212,8 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
 
   /** Moved into another document, such as the one of an iframe, it has lost its sheets. One without a window shows nothing. */
   adoptedCallback() {
-    if (this.ownerDocument.defaultView)
-      this.shadowRoot!.adoptedStyleSheets = this.sheets(this.ownerDocument)
+    if (this.shadowRoot && this.ownerDocument.defaultView)
+      this.shadowRoot.adoptedStyleSheets = this.sheets(this.ownerDocument)
   }
 
   disconnectedCallback() {
@@ -234,9 +238,12 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
     if (name === 'open' && this.opener && this.#mounted)
       this.core.setOpen(this.open)
     /** A morph takes away the attributes that it wrote itself. */
-    else if (option || name === 'open' || value === null)
+    else if (option || name === 'open' || name === 'id' || value === null)
       this.#queueUpdate()
   }
+
+  /** Not from HTML, which a page with Trusted Types refuses. */
+  protected abstract build(root: ShadowRoot): void
 
   /** For its shadow root, made for that document. */
   protected abstract sheets(document: Document): CSSStyleSheet[]
@@ -250,6 +257,8 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
   }
 
   protected update() {
+    if (!this.#ready)
+      return
     this.core.sync()
     this.refresh()
     if (!this.#mounted || this.#hidden)
@@ -276,7 +285,8 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
     return {
       owner: () => this.opener ? undefined : this.open,
       handle: () => this.opener?.handle,
-      id: () => this.options.modalId ?? (this.id || undefined),
+      /** Outside of the page it has none: one with the same id can be in its place already. */
+      id: () => this.isConnected ? this.options.modalId ?? (this.id || undefined) : undefined,
       modals: pageModals,
       parent: {
         sync: () => this.outer()?.core.sync(),
@@ -304,9 +314,23 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
   /** The modal it is declared in, also through the shadow roots between them. */
   protected outer(): ModalElement | undefined {
     for (let node = parentOf(this); node; node = parentOf(node)) {
-      if (node instanceof ModalElement)
+      if (node instanceof ModalElement && node.#ready)
         return node
     }
+  }
+
+  #listen() {
+    this.addEventListener('focusin', event => this.#focused = event.composedPath()[0] as HTMLElement)
+    /** In Chromium also for a move, which has to be over then. */
+    this.addEventListener('focusout', () => queueMicrotask(() => {
+      if (!contains(this, getActiveElement(this)))
+        this.#focused = undefined
+    }))
+    this.addEventListener('command', (event) => {
+      const { command } = event as CommandEvent
+      if (COMMANDS.has(command))
+        this.toggle(COMMANDS.get(command))
+    })
   }
 
   /** A property that was set before the element was defined hides the one of the class. */

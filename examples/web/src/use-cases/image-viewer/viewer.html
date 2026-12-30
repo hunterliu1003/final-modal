@@ -1,0 +1,36 @@
+<final-modal
+  id="viewer"
+  class="viewer"
+  overlay-transition="viewer-backdrop"
+  swipe-to-close="down"
+  aria-labelledby="viewer-title"
+>
+  <div slot="overlay" class="viewer__backdrop"></div>
+  <div class="viewer__content">
+    <div class="viewer__bar">
+      <button type="button" class="icon-button" aria-label="Previous"><i class="icon icon--chevron-left"></i></button>
+      <p role="status">
+        <span class="visually-hidden"><span id="viewer-title"></span>, </span><span id="viewer-position"></span>
+      </p>
+      <button type="button" class="icon-button" aria-label="Next"><i class="icon icon--chevron-right"></i></button>
+      <button type="button" class="icon-button" aria-label="Close" command="--close" commandfor="viewer">
+        <i class="icon icon--x"></i>
+      </button>
+    </div>
+
+    <div class="viewer__strip">
+      <!-- The slide of one image. A server can write them all here itself. -->
+      <template>
+        <figure class="viewer__slide">
+          <div class="viewer__picture" style="background: var(--color)"><img decoding="sync"></div>
+          <figcaption class="viewer__caption" tabindex="0">
+            <h2 class="work-title label__title" data-text="title"></h2>
+            <p class="label__artist"><b data-text="artist"></b>, <span data-text="date"></span></p>
+            <p class="label__about"><span data-text="medium"></span><br><span data-text="size"></span></p>
+            <p class="label__note" data-text="note"></p>
+          </figcaption>
+        </figure>
+      </template>
+    </div>
+  </div>
+</final-modal>

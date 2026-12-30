@@ -3,7 +3,7 @@ import type { VfmInternal } from '~/plugin'
 import type { ModalComponentEmits } from '~/types'
 import { createDialog } from '@final-modal/core'
 import { computed, inject, onBeforeUnmount, onMounted, ref, ssrContextKey, useAttrs, watch } from 'vue'
-import { afterRender, lifecycleEvents, useCoreState, useMount } from '~/composables/useCore'
+import { lifecycleEvents, useCoreState, useMount, withRender } from '~/composables/useCore'
 import { useInternalExposed } from '~/composables/useInternalExposed'
 import { resolveVfm } from '~/plugin'
 import { vueFinalDialogProps } from '~/types'
@@ -33,7 +33,7 @@ const dialog = createDialog({
   options: () => props,
   owner: () => props.modelValue,
   events: lifecycleEvents(emit),
-  afterRender,
+  afterRender: withRender,
   modals: {
     server: inject(ssrContextKey, null) !== null,
     opened: () => vfm && arrayMoveItemToLast(vfm.openedModals, modalExposed),

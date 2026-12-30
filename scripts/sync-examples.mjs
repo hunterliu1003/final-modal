@@ -64,6 +64,7 @@ const IN_HTML = new Set([
   'basics/modal-long-scroll/rules.ts',
   'basics/native-dialog/hours.ts',
   'basics/playground/options.ts',
+  'use-cases/responsive-modal/demo.ts',
 ])
 
 /** What the examples have of their own in these folders. Everything else is a copy. */

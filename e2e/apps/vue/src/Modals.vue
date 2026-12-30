@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useModal, useVfm } from '@final-modal/vue'
-import { computed, onMounted, watch } from 'vue'
+import { computed, nextTick, onMounted, watch } from 'vue'
+import BoundModal from './BoundModal.vue'
 import { attrsOf, useFixture } from './fixture'
 import HandleModal from './HandleModal.vue'
 import NamedDialog from './NamedDialog.vue'
@@ -9,12 +10,12 @@ import { NodeList } from './NodeList'
 import OwnDialog from './OwnDialog.vue'
 
 const { fixture, state } = useFixture()
-const { place, inside, dialogInside, manager } = fixture.config
+const { place, inside, dialogInside, manager, bindsOpen } = fixture.config
 
 function useHandle(name: 'h' | 'k') {
   const events = fixture.events(name)
   const modal = useModal({
-    component: HandleModal,
+    component: bindsOpen ? BoundModal : HandleModal,
     keepAlive: name === 'k',
     defaultModelValue: state.value.props[name].defaultOpen,
     attrs: computed(() => {
@@ -37,6 +38,7 @@ onMounted(() => fixture.connect({
   closeAll: () => vfm!.closeAll(),
   opened: () => vfm!.openedModals.map(modal => ({ modalId: modal.value.modalId.value, status: modal.value.status.value, close: () => modal.value.toggle(false) })),
   handles,
+  rendered: () => nextTick(),
 }))
 </script>
 

@@ -15,12 +15,15 @@ async function drag(page: Page, from: Point, to: Point) {
   await page.mouse.up()
 }
 
+async function centerOf(page: Page, selector: string): Promise<Point> {
+  const { x, y, width, height } = (await page.locator(selector).boundingBox())!
+  return [x + width / 2, y + height / 2]
+}
+
 async function pageButton(page: Page) {
-  const button = page.locator('#page-button')
-  const { x, y, width, height } = (await button.boundingBox())!
   return {
-    point: [x + width / 2, y + height / 2] as Point,
-    clicks: () => button.getAttribute('data-clicks'),
+    point: await centerOf(page, '#page-button'),
+    clicks: () => page.locator('#page-button').getAttribute('data-clicks'),
   }
 }
 
@@ -35,6 +38,17 @@ test.describe('a click outside the content', () => {
     })
     await page.mouse.click(...OUTSIDE)
     await app.expectLog(['mousedown on a', 'mouseup on a', 'a:beforeClose', 'a:update:false', 'click on a', 'a:closed'])
+  })
+
+  test('a modal can be clicked while a dialog of another library turns that off for the body', async ({ app, page }) => {
+    await app.goto()
+    await page.evaluate(() => document.body.style.pointerEvents = 'none')
+    await app.open('a')
+    await page.click('#a-close')
+    await app.expectEvent('a', 'closed')
+    await app.open('a')
+    await page.mouse.click(...OUTSIDE)
+    await app.expectEvent('a', 'closed')
   })
 
   test('a click outside closes only the top modal, and never reaches the page', async ({ app, page }) => {
@@ -100,6 +114,16 @@ test.describe('a click outside the content', () => {
     await app.expectLog(CLOSED_BY_USER)
   })
 
+  test('a click outside closes the modal of a page with zoom, also on the border of its root', async ({ app, page }) => {
+    await app.goto({ css: ['zoomed'], a: { style: { border: '20px solid transparent' } } })
+    for (const point of [[995, 350], [20, 695], [995, 695], [5, 5]] as Point[]) {
+      await app.open('a')
+      await page.mouse.click(...point)
+      await expect.poll(() => app.log()).toContain('a:closed')
+      await app.clearLog()
+    }
+  })
+
   test('only the primary button closes the modal', async ({ app, page }) => {
     await app.goto()
     await app.openByClick('a')
@@ -139,25 +163,36 @@ test('a click in a modal reaches what is in there before it reaches the page', a
 })
 
 test.describe('the second click of a double one', () => {
-  async function centerOf(page: Page, selector: string): Promise<Point> {
-    const { x, y, width, height } = (await page.locator(selector).boundingBox())!
-    return [x + width / 2, y + height / 2]
-  }
-
   /** The browser counts the clicks, and Playwright only when told. Without a pause, the second one comes before Angular has rendered. */
   async function doubleClick(page: Page, selector: string) {
     await page.mouse.click(...await centerOf(page, selector))
+    await clickAgain(page, 2)
+  }
+
+  async function clickAgain(page: Page, clickCount: number) {
     await page.waitForTimeout(50)
-    await page.mouse.down({ clickCount: 2 })
-    await page.mouse.up({ clickCount: 2 })
+    await page.mouse.down({ clickCount })
+    await page.mouse.up({ clickCount })
   }
 
   test('does not close the modal that the first one opened, and a click after that does', async ({ app, page }) => {
     await app.goto()
     await doubleClick(page, '#open-a')
+    await clickAgain(page, 3)
     await app.expectEvent('a', 'opened')
+    expect(await app.log()).not.toContain('a:beforeClose')
     await page.mouse.click(...await centerOf(page, '#open-a'))
     await app.expectEvent('a', 'closed')
+  })
+
+  test('is followed by one that counts, as in steps that are a modal each', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await doubleClick(page, '#a-open-b')
+    await app.expectEvent('b', 'opened')
+    expect(await app.log()).not.toContain('c:beforeOpen')
+    await clickAgain(page, 3)
+    await app.expectEvent('c', 'opened')
   })
 
   test('presses nothing in a modal that the first one opened, nor behind one that it closed', async ({ app, page }) => {
@@ -209,6 +244,28 @@ test.describe('the second click of a double one', () => {
       expect(await app.log()).not.toContain('c:beforeOpen')
     })
   })
+})
+
+test.describe('a tap that opens a modal before the finger has left', () => {
+  test.use({ hasTouch: true })
+
+  for (const [type, where] of [['pointerdown', 'beside'], ['pointerup', 'in'], ['touchend', 'in'], ['touchend', 'beside']] as const) {
+    test(`on ${type} does not press what comes ${where} its content`, async ({ app, page }) => {
+      await app.goto()
+      const target = page.locator('#page-button')
+      await target.evaluate((button, [type, left]) => {
+        button.style.cssText = `position: fixed; z-index: 1; top: 250px; left: ${left}; width: 90px; height: 100px`
+        button.addEventListener(type, () => void fixture.open('a'))
+      }, [type, where === 'in' ? '400px' : '10px'])
+      await page.touchscreen.tap(...await centerOf(page, '#page-button'))
+      await app.expectEvent('a', 'opened')
+      /** The next tap is no double one any more then. */
+      await page.waitForTimeout(400)
+      expect(await app.log()).not.toContain('a:beforeClose')
+      await page.tap('#a-close')
+      await app.expectEvent('a', 'closed')
+    })
+  }
 })
 
 test.describe('a tap outside the content', () => {

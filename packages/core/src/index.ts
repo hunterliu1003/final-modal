@@ -1,6 +1,7 @@
 export { createDialog } from './dialog'
 export type { Dialog, DialogConfig, DialogOptions } from './dialog'
-export { contains, getActiveElement, moveInto, parentOf } from './dom'
+export { contains, findPlace, getActiveElement, keepState, moveInto, parentOf } from './dom'
+export { focusInside } from './focus'
 export { createModalHandle } from './handle'
 export type { ModalHandle, ModalHandleConfig } from './handle'
 export { createHookTransitions, createLifecycle } from './lifecycle'

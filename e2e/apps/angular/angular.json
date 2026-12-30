@@ -41,6 +41,15 @@
               "@final-modal/angular"
             ]
           }
+        },
+        "island": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/island.ts",
+            "index": false,
+            "tsConfig": "tsconfig.json",
+            "optimization": false
+          }
         }
       }
     }

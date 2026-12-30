@@ -19,7 +19,7 @@ export interface Props {
   keepMounted?: boolean | 'visibility'
   hideOverlay?: boolean
   overlayBehavior?: 'auto' | 'persist'
-  /** `hooks` animates with the hooks of the platform, done after 200 ms, and `hooks done at once` right away. */
+  /** `hooks` animates with the hooks of the platform, done after 200 ms, and `hooks done at once` right away. `library` and `cancelled` return what they started. */
   overlayTransition?: string | Record<string, unknown>
   contentTransition?: string | Record<string, unknown>
   clickToClose?: boolean
@@ -69,6 +69,8 @@ export interface Config extends Partial<Record<Name, Props>> {
   place?: 'scroller' | 'relative'
   /** The open state is bound, but what the modal writes back is ignored. */
   oneWay?: Name[]
+  /** The button in `h` and `k` closes them by an open state that their component binds. */
+  bindsOpen?: boolean
   containers?: 0 | 1 | 2
   /** Without the plugin, for a platform that has one. No modal is declared then, because each needs it. */
   manager?: boolean
@@ -77,7 +79,7 @@ export interface Config extends Partial<Record<Name, Props>> {
   /** `o`, which a module creates, is opened before the app renders, on the server and in the browser. */
   outside?: boolean
   /** Classes on `<html>`, see fixture.css. */
-  css?: ('classic-scrollbars' | 'html-overflow' | 'stable-gutter' | 'transformed' | 'dialog-transition')[]
+  css?: ('classic-scrollbars' | 'html-overflow' | 'stable-gutter' | 'transformed' | 'transformed-page' | 'zoomed' | 'dialog-transition')[]
 }
 
 /** An element of the content of a modal, for each platform to render in its own way. */
@@ -126,6 +128,8 @@ export interface Platform {
   closeAll: () => Promise<PromiseSettledResult<string>[]>
   opened: () => readonly { modalId: PropertyKey | undefined, status: string, close: () => Promise<string> }[]
   handles: Record<'h' | 'k', Handle>
+  /** What an app waits for before it touches what a change has rendered, where the framework has such a thing. */
+  rendered?: () => unknown
 }
 
 export interface Sample {
@@ -191,6 +195,15 @@ function resolveTransition(transition: string | Record<string, unknown>) {
   if (transition === 'hooks done at once') {
     const end = (_: Element, done: () => void) => done()
     return { css: false, onEnter: end, onLeave: end }
+  }
+  if (transition === 'library') {
+    /** The tween of a library that moves things by script: it can be awaited, but is neither a promise nor an animation of the browser. */
+    const tween = () => ({ then: (resolve: () => void) => void setTimeout(resolve, 200) })
+    return { onEnter: tween, onLeave: tween }
+  }
+  if (transition === 'cancelled') {
+    const animate = (element: Element) => element.animate({ opacity: [0, 1] }, 200).finished
+    return { onEnter: animate, onLeave: animate, onEnterCancelled: (element: Element) => element.getAnimations().forEach(animation => animation.cancel()) }
   }
   if (transition !== 'hooks')
     return transition
@@ -324,6 +337,7 @@ export function createFixture(config: Config) {
           openModals: to.opened,
           opened: () => to.opened().map(modal => modal.modalId),
           handle: (name: 'h' | 'k') => to.handles[name],
+          rendered: to.rendered,
           setShow,
           getShow: (name: Name) => state.shows[name],
           setProps: (name: Name, patch: Props) => set({ props: { ...state.props, [name]: { ...state.props[name], ...resolveProps(patch) } } }),
