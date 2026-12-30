@@ -50,12 +50,9 @@ export class FinalDialogElement extends ModalElement<FinalDialogOptions> {
   /** While the page hears of a close. */
   #telling = false
 
-  constructor() {
-    super()
-    const root = this.attachShadow({ mode: 'open' })
+  protected build(root: ShadowRoot) {
     root.append(h('slot'), this.probe)
     root.addEventListener('slotchange', () => this.update())
-    this.adoptedCallback()
     /** On the way to the dialog, so before the listeners that the page has on it. */
     this.addEventListener('beforetoggle', this.#onBeforetoggle, true)
     this.addEventListener('cancel', this.#onCancel, true)

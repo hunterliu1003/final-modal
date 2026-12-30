@@ -110,13 +110,9 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
     })
   })
 
-  constructor() {
-    super()
-    /** Not from HTML, which a page with Trusted Types refuses. */
-    const root = this.attachShadow({ mode: 'open' })
+  protected build(root: ShadowRoot) {
     root.append(this.#overlaySlot, this.#contentSlot)
     root.addEventListener('slotchange', () => this.#followPage())
-    this.adoptedCallback()
   }
 
   protected sheets(document: Document) {
