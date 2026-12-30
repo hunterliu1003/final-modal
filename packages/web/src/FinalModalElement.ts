@@ -31,6 +31,7 @@ function boxOf(element: HTMLElement | null) {
 /**
  * A modal with the content that is written in it. The element fills the screen, and its first child is the box that moves.
  * Every option is a property. As an attribute it is written with dashes, and one that is on by default is turned off by `no-`.
+ * A button with `commandfor` opens and closes it with the commands `--open`, `--close` and `--toggle`.
  *
  * @tag final-modal
  * @attr {boolean} open - Whether it is open.
@@ -60,6 +61,8 @@ function boxOf(element: HTMLElement | null) {
  * @slot overlay - An overlay of your own.
  * @slot swipe-banner - What to swipe with `show-swipe-banner`, in place of a bar at each side. It may also be in the content.
  * @csspart overlay - The overlay.
+ * @cssprop --vfm-swipe-offset - How far the content is swiped out of its place, such as `120px`. Only there while it is, for your own styles.
+ * @cssprop --vfm-swipe-progress - The same from 0 to 1, where 1 is the whole size of the content: for an overlay that fades with the finger.
  */
 // eslint-disable-next-line ts/no-unsafe-declaration-merging
 export class FinalModalElement extends ModalElement<FinalModalOptions> {

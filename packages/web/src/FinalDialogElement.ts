@@ -14,6 +14,7 @@ export interface FinalDialogElement extends FinalDialogOptions {
 
 /**
  * Goes around a native `<dialog>`, and gives it the events, transitions and results of a modal.
+ * A button with `commandfor` opens and closes it with the commands `--open`, `--close` and `--toggle`.
  *
  * @tag final-dialog
  * @attr {boolean} open - Whether the dialog is open.
