@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { rules } from './rules'
 import './visitor-rules.css'
 
+const picture = 'art/harvesters-1400.webp'
 const show = ref(false)
 </script>
 
@@ -14,6 +15,7 @@ const show = ref(false)
     <button type="button" class="button" @click="show = true">
       Visitor rules
     </button>
+    <img class="rules__picture" :src="picture" alt="">
   </main>
 
   <VueFinalModal

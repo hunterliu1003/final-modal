@@ -3,13 +3,22 @@ import { ref, useTemplateRef } from 'vue'
 import { useConfirm } from './useConfirm'
 import './your-list.css'
 
-const works = ref([
+const works = [
   { title: 'Irises', artist: 'Vincent van Gogh', image: 'art/irises-640.webp' },
   { title: 'The Dance Class', artist: 'Edgar Degas', image: 'art/dance-class-640.webp' },
   { title: 'The Harvesters', artist: 'Pieter Bruegel the Elder', image: 'art/harvesters-640.webp' },
-])
+]
+const list = ref(works)
+const status = ref('What you want to see on Friday')
 const heading = useTemplateRef('heading')
 const confirm = useConfirm()
+
+/** The button that was pressed is gone after this, so the focus moves to the heading. */
+function change(next: typeof works, news: string) {
+  list.value = next
+  status.value = news
+  heading.value?.focus()
+}
 
 async function remove(title: string) {
   if (await confirm({
@@ -19,9 +28,10 @@ async function remove(title: string) {
     no: 'Keep it',
     danger: true,
   })) {
-    works.value = works.value.filter(work => work.title !== title)
-    /** The button that had the focus is gone. */
-    heading.value!.focus()
+    change(list.value.filter(work => work.title !== title), `${title} is off your list.`)
+  }
+  else {
+    status.value = 'Your list stays as it is.'
   }
 }
 </script>
@@ -31,8 +41,11 @@ async function remove(title: string) {
     <h1 ref="heading" tabindex="-1">
       Your list
     </h1>
+    <p role="status">
+      {{ status }}
+    </p>
     <ul class="your-list">
-      <li v-for="{ title, artist, image } in works" :key="title">
+      <li v-for="{ title, artist, image } in list" :key="title">
         <img :src="image" alt="">
         <div>
           <div class="work-title">
@@ -47,8 +60,8 @@ async function remove(title: string) {
         </button>
       </li>
     </ul>
-    <p v-if="!works.length">
-      There is nothing on it.
-    </p>
+    <button v-if="list.length < works.length" type="button" class="button" @click="change(works, 'Everything is back on your list.')">
+      Put everything back
+    </button>
   </main>
 </template>

@@ -18,13 +18,14 @@
   flex-direction: column;
   width: 17rem;
   height: 11rem;
-  min-width: 11rem;
+  min-width: min(11rem, 100vw);
   min-height: 7rem;
   max-width: 100vw;
   max-height: 100dvh;
   overflow: hidden;
   resize: both;
-  border-radius: .75rem;
+  /** Small where the grip is, or the grip would stick out. */
+  border-radius: .75rem .75rem .25rem;
   background: var(--surface);
   box-shadow: var(--shadow);
   /** Never out of the screen. */
