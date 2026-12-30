@@ -7,4 +7,5 @@ export const demos: Record<string, (() => Promise<{ Demo: Type<unknown> }>) | un
   'open-state': () => import('./basics/open-state/demo'),
   'modal-id': () => import('./basics/modal-id/demo'),
   'modal-await-confirm': () => import('./basics/modal-await-confirm/demo'),
+  'modal-login-form': () => import('./basics/modal-login-form/demo'),
 }
