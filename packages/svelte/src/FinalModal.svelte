@@ -41,7 +41,7 @@
   import { hearEventsIn } from './events.js'
   import { connect, entryFor, followOpen, lifecycleConfig } from './lifecycle.svelte.js'
   import { isFromServer, provideModal, readable, setParent } from './modals.js'
-  import { replaceStyle } from './style.js'
+  import { followStyle } from './style.svelte.js'
   import { readTransition } from './transition.js'
 
   let {
@@ -204,23 +204,10 @@
     overlay: styleOf(overlayStyle, view.overlay),
     content: styleOf(contentStyle, view.content),
   })
-  /** Svelte writes only the first style of each. A later one it would write as a whole, without the size that `resize: both` gives the content. */
-  const restyle = { root: follow('root'), overlay: follow('overlay'), content: follow('content') }
-
-  function follow(name: keyof typeof styles) {
-    return {
-      [createAttachmentKey()]: (node: HTMLElement) => {
-        let before = node.getAttribute('style') ?? ''
-        /** A Content Security Policy can forbid the styles in the HTML of a server, but not those that a script sets. */
-        if (!untrack(() => taken))
-          node.style.cssText = before
-        $effect.pre(() => {
-          const after = styles[name] ?? ''
-          replaceStyle(node, before, after)
-          before = after
-        })
-      },
-    }
+  const restyle = {
+    root: followStyle(() => styles.root),
+    overlay: followStyle(() => styles.overlay),
+    content: followStyle(() => styles.content),
   }
 
   /** As one string: a `style:` directive without a value drops what the user set for the same property. */

@@ -20,6 +20,7 @@ the one with an `autofocus` attribute.
   import { untrack } from 'svelte'
   import { connect, entryFor, followOpen, lifecycleConfig } from './lifecycle.svelte.js'
   import { provideModal, readable, setParent } from './modals.js'
+  import { followStyle } from './style.svelte.js'
 
   let {
     open = $bindable(),
@@ -34,6 +35,7 @@ the one with an `autofocus` attribute.
     oncancel,
     onclose,
     children,
+    style,
     ...attributes
   }: FinalDialogProps = $props()
 
@@ -69,10 +71,14 @@ the one with an `autofocus` attribute.
   }
   provideModal(context)
   setParent(dialog)
+
+  const restyle = followStyle(() => style)
 </script>
 
 <dialog
   {...attributes}
+  style={untrack(() => style)}
+  {...restyle}
   oncancel={(event) => {
     oncancel?.(event)
     dialog.onCancel(event)
