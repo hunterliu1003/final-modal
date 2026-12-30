@@ -88,11 +88,11 @@ function call(callback: () => void, event?: StoppableEvent) {
 }
 
 /**
- * For core, which asks for the props whenever it likes. After `photo = undefined`, a modal in `{#if photo}` stays until Svelte renders again, and gives
- * the focus back even later: what cannot be read any more is as it was rendered last. An effect that opens or closes a modal must not follow them.
+ * After `photo = undefined`, a modal in `{#if photo}` stays until Svelte renders again, and gives the focus back even later. Meanwhile core reads
+ * its props, and so do effects before Svelte 5.41.2: what cannot be read any more is as it was rendered last.
  */
-function readProps<Props extends object>(props: () => Props): () => Props {
-  /** A copy: from `$props()` itself, or a `$state`, each value would only be read later, by core. */
+function createReader<Props extends object>(props: () => Props): () => Props {
+  /** A copy: of `$props()` itself, or a `$state`, each value would only be read later, by core, and no effect would follow it. */
   const read = () => ({ ...props() })
   let rendered: Props | undefined
   let gone = false
@@ -107,7 +107,7 @@ function readProps<Props extends object>(props: () => Props): () => Props {
     if (rendered && gone)
       return rendered
     try {
-      return untrack(read)
+      return read()
     }
     catch (error) {
       if (rendered)
@@ -117,8 +117,10 @@ function readProps<Props extends object>(props: () => Props): () => Props {
   }
 }
 
-export function lifecycleConfig<Props extends ModalLifecycleProps>(props: () => Props, entry: GetEntry): Omit<LifecycleConfig, 'transitions'> & { options: () => Props } {
-  const options = readProps(props)
+export function lifecycleConfig<Props extends ModalLifecycleProps>(props: () => Props, entry: GetEntry): Omit<LifecycleConfig, 'transitions'> & Record<'props' | 'options', () => Props> {
+  const latest = createReader(props)
+  /** For core: an effect that opens or closes a modal must not follow them. */
+  const options = () => untrack(latest)
 
   /** In JavaScript it may be what the modal shows, as in `open={photo}`. */
   const owner = () => {
@@ -127,6 +129,7 @@ export function lifecycleConfig<Props extends ModalLifecycleProps>(props: () => 
   }
 
   return {
+    props: latest,
     options,
     owner,
     modals: getModals(),
@@ -154,13 +157,7 @@ export function connect(props: () => object, { mount, sync, unmount }: { mount: 
   onMount(() => unmount)
   onMount(mount)
   $effect(() => {
-    try {
-      /** One by one: `$props()` itself, or a `$state`, is followed only in what is read from it. */
-      Object.values(props())
-    }
-    catch {
-      /** Before Svelte 5.35.4 this still runs after `photo = undefined` in `onClosed`, although the modal goes with that. */
-    }
+    props()
     untrack(sync)
   })
 }
@@ -238,7 +235,7 @@ export function useModalLifecycle(props: () => ModalLifecycleProps, hooks: Modal
   const lifecycle = createLifecycle({ ...config, transitions })
   const read = readable(lifecycle)
 
-  connect(props, {
+  connect(config.props, {
     mount() {
       lifecycle.mount()
       transitions.mount()

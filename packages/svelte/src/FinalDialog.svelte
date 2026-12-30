@@ -59,7 +59,7 @@ the one with an `autofocus` attribute.
   const config = lifecycleConfig(latest, entry)
   const dialog = createDialog(config)
   const read = readable(dialog)
-  connect(latest, dialog)
+  connect(config.props, dialog)
   followOpen(entry, dialog, () => open, next => open = next)
 
   const context = {

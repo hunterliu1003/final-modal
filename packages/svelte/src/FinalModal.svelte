@@ -130,9 +130,9 @@
   /** What a server rendered stays as it is until the modal has taken it over. */
   let taken = $state(!isFromServer(uid))
   const current = $derived(taken ? read() : modal.getInitial())
-  const view = $derived(getModalView(current, latest()))
+  const view = $derived(getModalView(current, config.props()))
 
-  connect(latest, {
+  connect(config.props, {
     ...modal,
     mount() {
       modal.mount(!taken && current.visible)
