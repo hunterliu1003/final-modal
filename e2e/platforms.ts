@@ -22,6 +22,8 @@ export interface Platform {
   sendsClosed?: boolean
   /** What happens in one go renders once: a modal without a transition has opened by then, and no component sees it `opening`. */
   rendersOnce?: boolean
+  /** Elements take `class` beside the `className` of React. */
+  takesClass?: boolean
   /** Something in the app has to render the modals that are opened from code. */
   needsContainer?: boolean
   /** The component of a modal opened from code can bind the open state as well. Elsewhere that would take it from who opens it. */
@@ -60,9 +62,9 @@ export const PLATFORMS: Record<PlatformName, Platform> = {
   'vue-3.3': { ...vue, port: firstPort + 6, packages: ['vue@3.3.0'] },
   'react-18': { ...react, port: firstPort + 7, packages: ['react@18.3.1', 'react-dom@18.3.1'] },
   /** What loads again forgets its state, and `useSyncExternalStore()` does not take the value that a server renders with. */
-  'preact-10': { ...react, port: firstPort + 8, hidesTrees: 'anew', sendsOpen: false, rendersOnce: true, packages: ['preact@10.29.8', ...compat] },
+  'preact-10': { ...react, port: firstPort + 8, hidesTrees: 'anew', sendsOpen: false, rendersOnce: true, takesClass: true, packages: ['preact@10.29.8', ...compat] },
   /** No effect learns that its component is only hidden. */
-  'preact-11': { ...react, port: firstPort + 9, hidesTrees: 'anew', rendersOnce: true, packages: ['preact@11.3.0', ...compat] },
+  'preact-11': { ...react, port: firstPort + 9, hidesTrees: 'anew', rendersOnce: true, takesClass: true, packages: ['preact@11.3.0', ...compat] },
   /** With the last plugin that takes it. */
   'svelte-5.33': { ...svelte, port: firstPort + 10, packages: ['svelte@5.33.6', '@sveltejs/vite-plugin-svelte@6.2.4', 'vite@7.3.8'] },
 }

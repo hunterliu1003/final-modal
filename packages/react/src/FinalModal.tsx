@@ -123,7 +123,8 @@ export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalP
       aria-modal={background === 'interactive' ? undefined : true}
       {...attributes}
       ref={setRoot}
-      className={classNames(view.root.class, className)}
+      /** Preact also takes `class`, and drops it beside a `className`. */
+      className={classNames(view.root.class, className, (attributes as { class?: string }).class)}
       style={{ ...style, ...view.root.style }}
     >
       {!hideOverlay && (
