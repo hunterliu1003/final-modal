@@ -1,0 +1,75 @@
+<final-modal
+  id="payment"
+  class="panel"
+  overlay-transition="panel-overlay"
+  content-transition="panel"
+  overlay-behavior="persist"
+  swipe-to-close="right"
+  aria-labelledby="payment-title"
+>
+  <div slot="overlay" class="panel__overlay"></div>
+  <div class="panel__content">
+    <div class="panel__header">
+      <h2 id="payment-title">Payment</h2>
+      <button type="button" class="icon-button" aria-label="Close" command="--close" commandfor="payment"><i class="icon icon--x"></i></button>
+    </div>
+    <div class="panel__body">
+      <form id="payment-form" class="payment" tabindex="-1">
+        <fieldset>
+          <legend>Send to</legend>
+          <div class="payment__fields">
+            <label class="field payment__wide"><span>Name</span><input name="name" value="June Alder" required autocomplete="name"></label>
+            <label class="field payment__wide"><span>Street</span><input name="street" value="24 Linden Street" required autocomplete="address-line1"></label>
+            <label class="field"><span>City</span><input name="city" value="Dublin" required autocomplete="address-level2"></label>
+            <label class="field"><span>Postcode</span><input name="postcode" value="D02 F4E2" required autocomplete="postal-code"></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Shipping</legend>
+          <div class="payment__fields">
+            <label class="choice">
+              <input type="radio" name="shipping" value="Standard" checked>
+              <span>Standard</span>
+              <span>€6.00</span>
+              <small></small>
+            </label>
+            <label class="choice">
+              <input type="radio" name="shipping" value="Express">
+              <span>Express</span>
+              <span>€14.00</span>
+              <small></small>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Pay with</legend>
+          <div class="payment__fields">
+            <label class="choice">
+              <input type="radio" name="card" value="4242" checked>
+              <img src="art/irises-640.webp" alt="">
+              <span>Test card 4242</span>
+              <small>Goes through</small>
+            </label>
+            <label class="choice">
+              <input type="radio" name="card" value="0002">
+              <img src="art/great-wave-640.webp" alt="">
+              <span>Test card 0002</span>
+              <small>Is declined</small>
+            </label>
+          </div>
+          <p class="payment__problem" role="alert"></p>
+        </fieldset>
+      </form>
+    </div>
+    <div class="panel__footer">
+      <button type="submit" form="payment-form" class="button button--primary" aria-disabled="false">
+        <i class="payment__spinner" hidden></i>
+        <span data-text="pay"></span>
+      </button>
+      <p class="payment__demo">Demo: nothing is charged</p>
+    </div>
+    <p class="visually-hidden" role="status"><span data-text="status"></span></p>
+  </div>
+</final-modal>

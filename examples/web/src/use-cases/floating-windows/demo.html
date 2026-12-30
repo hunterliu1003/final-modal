@@ -1,0 +1,41 @@
+<main class="plan">
+  <header class="plan__bar">
+    <span class="plan__name">Atrium</span>
+    <h1>Hanging plan</h1>
+    <span class="muted">Van Gogh and Japan, north wall</span>
+    <span id="hint" class="plan__hint muted">Drag a work, or use the arrow keys</span>
+  </header>
+
+  <div class="plan__stage">
+    <div class="plan__wall">
+      <div class="plan__bench"></div>
+      <div class="plan__rail"></div>
+      <div class="plan__eye-level" hidden></div>
+      <ul></ul>
+      <div class="plan__gap" hidden><span></span></div>
+      <div class="plan__gap" hidden><span></span></div>
+    </div>
+  </div>
+
+  <div class="plan__tools" role="group" aria-label="Windows">
+    <button type="button" tabindex="0" class="button" aria-pressed="false" command="--toggle" commandfor="position">
+      <i class="icon icon--move"></i>Position
+    </button>
+    <button type="button" tabindex="0" class="button" aria-pressed="false" command="--toggle" commandfor="light">
+      <i class="icon icon--sun"></i>Light
+    </button>
+    <button type="button" tabindex="0" class="button" aria-pressed="false" command="--toggle" commandfor="notes">
+      <i class="icon icon--sticky-note"></i>Notes
+    </button>
+  </div>
+  <p class="visually-hidden" role="status"></p>
+</main>
+
+<!-- For each work. Its lamp goes behind all of them. -->
+<template>
+  <div class="plan__lamp"></div>
+  <li class="plan__work">
+    <!-- Without a tabindex, Safari gives a button that is clicked no focus. The arrow keys need it. -->
+    <button type="button" tabindex="0" aria-describedby="hint"><img></button>
+  </li>
+</template>

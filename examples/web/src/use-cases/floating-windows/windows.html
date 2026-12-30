@@ -1,0 +1,116 @@
+<final-modal
+  id="position"
+  class="window"
+  content-transition="window"
+  background="interactive"
+  no-focus-trap
+  no-lock-scroll
+  hide-overlay
+  aria-label="Position"
+>
+  <div
+    class="window__content"
+    style="--left: 1cqw; --top: 100cqh; --width: min(18.5rem, 32cqw); --min-width: 14rem; --min-height: 14.875rem"
+  >
+    <!-- Without a tabindex, Safari gives a button that is pressed no focus. The arrow keys need it. -->
+    <button type="button" tabindex="0" class="window__bar" aria-label="Move Position" aria-describedby="window-hint" autofocus>Position</button>
+    <button type="button" class="icon-button window__close" aria-label="Close Position" command="--close" commandfor="position">
+      <i class="icon icon--x"></i>
+    </button>
+    <div class="window__body">
+      <div class="position">
+        <div class="position__work">
+          <img alt="">
+          <div>
+            <div class="work-title"></div>
+            <div class="muted"></div>
+          </div>
+        </div>
+        <div class="position__fields">
+          <label class="field">
+            <span>From the left</span>
+            <input type="number" name="x">
+            <span>cm</span>
+          </label>
+          <label class="field">
+            <span>Center height</span>
+            <input type="number" name="y">
+            <span>cm</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <button type="button" tabindex="0" class="window__corner" aria-label="Resize Position" aria-describedby="window-hint"></button>
+  </div>
+</final-modal>
+
+<final-modal
+  id="light"
+  class="window"
+  content-transition="window"
+  background="interactive"
+  no-focus-trap
+  no-lock-scroll
+  hide-overlay
+  aria-label="Light"
+>
+  <div
+    class="window__content"
+    style="--left: calc(99cqw - min(18.5rem, 32cqw)); --top: 100cqh; --width: min(18.5rem, 32cqw); --min-width: 12rem; --min-height: 13rem"
+  >
+    <button type="button" tabindex="0" class="window__bar" aria-label="Move Light" aria-describedby="window-hint" autofocus>Light</button>
+    <button type="button" class="icon-button window__close" aria-label="Close Light" command="--close" commandfor="light">
+      <i class="icon icon--x"></i>
+    </button>
+    <div class="window__body">
+      <div class="light">
+        <div class="light__sliders">
+          <label>
+            <span class="light__label">Brightness <span class="muted"></span></span>
+            <input class="light__brightness" type="range" min="50" max="250" step="5" value="150" aria-label="Brightness">
+          </label>
+          <label>
+            <span class="light__label">Warmth <span class="muted"></span></span>
+            <input class="light__warmth" type="range" min="0" max="100" value="35" aria-label="Warmth">
+          </label>
+        </div>
+        <div class="light__label">Wall color <span class="muted"></span></div>
+        <div class="light__paints" role="radiogroup" aria-label="Wall color">
+          <label style="background: #ece7dc"><input type="radio" name="paint" value="Chalk" aria-label="Chalk" checked></label>
+          <label style="background: #98a38c"><input type="radio" name="paint" value="Sage" aria-label="Sage"></label>
+          <label style="background: #2b4a60"><input type="radio" name="paint" value="Prussian blue" aria-label="Prussian blue"></label>
+          <label style="background: #8a3b32"><input type="radio" name="paint" value="Madder" aria-label="Madder"></label>
+        </div>
+      </div>
+    </div>
+    <button type="button" tabindex="0" class="window__corner" aria-label="Resize Light" aria-describedby="window-hint"></button>
+  </div>
+</final-modal>
+
+<final-modal
+  id="notes"
+  class="window"
+  content-transition="window"
+  background="interactive"
+  no-focus-trap
+  no-lock-scroll
+  hide-overlay
+  aria-label="Notes"
+>
+  <div
+    class="window__content"
+    style="--left: calc(50cqw - min(18.5rem, 32cqw) / 2); --top: 100cqh; --width: min(18.5rem, 32cqw); --height: 11.5rem; --min-width: 12rem; --min-height: 8rem"
+  >
+    <button type="button" tabindex="0" class="window__bar" aria-label="Move Notes" aria-describedby="window-hint" autofocus>Notes</button>
+    <button type="button" class="icon-button window__close" aria-label="Close Notes" command="--close" commandfor="notes">
+      <i class="icon icon--x"></i>
+    </button>
+    <div class="window__body">
+      <textarea class="notes" aria-label="Notes">Prints first, so people meet Hokusai before Van Gogh.
+Paper fades: ask for 50 lux on the three prints.</textarea>
+    </div>
+    <button type="button" tabindex="0" class="window__corner" aria-label="Resize Notes" aria-describedby="window-hint"></button>
+  </div>
+</final-modal>
+
+<span id="window-hint" hidden>With the arrow keys, further with Shift</span>
