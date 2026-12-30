@@ -62,6 +62,13 @@ test.describe('where a modal is rendered', () => {
     await expect(page.locator('#scroller #a')).toHaveCount(0)
   })
 
+  test('covers the window from an element that contains what is fixed', async ({ app, platform }) => {
+    test.skip(platform === 'vue', 'It fills that element, as in 5.0.')
+    await app.goto({ css: ['transformed'], place: 'relative', a: { appendTo: false } })
+    await app.open('a')
+    await expect.poll(() => app.root('a').boundingBox()).toEqual({ x: 0, y: 0, width: 1000, height: 700 })
+  })
+
   test('moved while it is open by another appendTo, it keeps the keyboard', async ({ app, page }) => {
     await app.goto()
     await app.open('a')

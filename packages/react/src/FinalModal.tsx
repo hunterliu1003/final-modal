@@ -92,7 +92,7 @@ export const FinalModal = /* @__PURE__ */ forwardRef<HTMLDivElement, FinalModalP
         content: () => latest.current.props.contentTransition,
         overlay: () => latest.current.props.overlayTransition,
       }),
-      topLayer: root => latest.current.inPlace && isClipped(root),
+      topLayer: root => (latest.current.inPlace || latest.current.props.appendTo === false) && isClipped(root),
     })
     const setter = (name: keyof ModalElements) => (element: HTMLElement | null) => modal.setElement(name, element)
     return { modal, setters: { root: setter('root'), content: setter('content'), overlay: setter('overlay'), swipeBanner: setter('swipeBanner') } }
