@@ -1,4 +1,4 @@
-import type { Binding, ComponentRef, EffectRef, Signal, Type } from '@angular/core'
+import type { Binding, ComponentRef, EffectRef, EmbeddedViewRef, Signal, Type } from '@angular/core'
 import type { ModalCloseResult, ModalOpenResult, ModalStatus } from '@final-modal/core'
 import type { ComponentInputs, ComponentOutputs } from './component-types'
 import { afterNextRender, ApplicationRef, assertInInjectionContext, computed, createComponent, DestroyRef, effect, EnvironmentInjector, ErrorHandler, inject, Injector, inputBinding, NgZone, outputBinding, reflectComponentType, signal, untracked, ViewContainerRef } from '@angular/core'
@@ -91,7 +91,8 @@ export function injectModal<C, Inputs extends object = ComponentInputs<C>, Outpu
       ? container.createComponent(component, { ...options, injector })
       : createComponent(component, { ...options, environmentInjector, elementInjector: injector })
     if (!inPlace) {
-      document.body.append(ref.location.nativeElement)
+      /** Not its element alone: a modal that it creates itself goes next to that, to a place that Angular keeps there. */
+      document.body.append(...(ref.hostView as EmbeddedViewRef<C>).rootNodes)
       appRef.attachView(ref.hostView)
     }
     /** With `keepMounted`, it may still be there when the application goes. */

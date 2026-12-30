@@ -12,6 +12,21 @@ export class Outside {
   readonly modal = injectModal({ component: NamedModal, inputs: { name: 'o' } })
 }
 
+@Component({
+  selector: 'outer-modal',
+  imports: [NamedModal],
+  host: HOST,
+  template: `<named-modal [name]="name()" />`,
+})
+class OuterModal {
+  readonly name = input.required<Name>()
+
+  constructor() {
+    const page = inject(PageModals)
+    page.handles.h = page.createHandle('h')
+  }
+}
+
 /** Declares every modal, and creates the ones that are opened from code. */
 @Component({
   selector: 'page-modals',
@@ -50,17 +65,18 @@ class PageModals {
   protected readonly config = this.fixture.config
   protected readonly own = this.fixture.events('l')
   protected readonly ownNodes = this.fixture.content('l')
+  readonly handles = { h: this.createHandle('h'), k: this.createHandle('k') }
 
   constructor() {
-    const handles = { h: this.createHandle('h'), k: this.createHandle('k') }
     const { open, close, toggle, closeAll, opened } = inject(FinalModals)
     const app = inject(ApplicationRef)
-    afterNextRender(() => this.fixture.connect({ open, close, toggle, closeAll, opened, handles, rendered: () => app.whenStable() }))
+    afterNextRender(() => this.fixture.connect({ open, close, toggle, closeAll, opened, handles: this.handles, rendered: () => app.whenStable() }))
   }
 
-  private createHandle(name: 'h' | 'k') {
+  createHandle(name: 'h' | 'k') {
     const { status: tell } = this.fixture.events(name)
-    const component: Type<Pick<NamedModal, 'name'>> = this.config.bindsOpen ? BoundModal : NamedModal
+    const outer = name === 'k' && this.config.inside === 'h-in-k'
+    const component: Type<Pick<NamedModal, 'name'>> = outer ? OuterModal : this.config.bindsOpen ? BoundModal : NamedModal
     const { open, close, destroy, status } = injectModal({
       component,
       inputs: { name },
