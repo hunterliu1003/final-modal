@@ -195,8 +195,12 @@ test('works by touch', { tag: '@phone' }, async ({ page }) => {
 })
 
 test('does not leave a second time after a swipe back', { tag: '@phone' }, async ({ page }) => {
-  /** No test can swipe like that. The browser says so with the event. */
-  await page.addInitScript(() => addEventListener('popstate', event => Object.defineProperty(event, 'hasUAVisualTransition', { value: true }), true))
+  /** No test can swipe like that. The browser says so with both events. */
+  await page.addInitScript(() => {
+    const swipe = (event: Event) => Object.defineProperty(event, 'hasUAVisualTransition', { value: true })
+    window.navigation?.addEventListener('navigate', event => event.navigationType === 'traverse' && swipe(event))
+    addEventListener('popstate', swipe)
+  })
   await noteMotion(page)
   await page.goto('')
   const html = page.locator('html')
@@ -212,7 +216,7 @@ test('does not leave a second time after a swipe back', { tag: '@phone' }, async
 
 test('comes open from the server, and stays as it is', async ({ page, request }) => {
   const html = await (await request.get('works/great-wave?from=a-letter')).text()
-  expect(html).toContain('<title>Under the Wave off Kanagawa, Katsushika Hokusai · Atrium</title>')
+  expect(html).toMatch(/<title[^>]*>Under the Wave off Kanagawa, Katsushika Hokusai · Atrium<\/title>/)
   expect(html).toMatch(/<meta name="description" content="Three fishing boats/)
   expect(html).toMatch(/<link rel="canonical" href="https:\/\/[^"?]+\/works\/great-wave"/)
   expect(html).toMatch(/<meta property="og:image" content="https:\/\/[^"]+\/art\/great-wave-1400\.webp"/)

@@ -33,6 +33,13 @@ export default antfu(
     },
   },
   {
+    files: ['examples/solid-ssr/src/App.tsx'],
+    rules: {
+      /** The order of the imports is the order of their styles. */
+      'perfectionist/sort-imports': 'off',
+    },
+  },
+  {
     files: ['scripts/**', 'e2e/**/*.mjs'],
     rules: {
       'antfu/no-top-level-await': 'off',
