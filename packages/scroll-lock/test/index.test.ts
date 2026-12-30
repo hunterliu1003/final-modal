@@ -574,6 +574,14 @@ describe("iOS", () => {
       },
     );
 
+    it("leaves it where the app has scrolled it, with an offset above the page for a moment", () => {
+      move(1178, 0);
+      move(0, 0);
+      move(1064, -1064);
+      move(1064, 0);
+      expect(globalThis.scrollY).toBe(1064);
+    });
+
     it("leaves it to the next finger after the lock", () => {
       ios.unlockScroll(document.body);
       touch("touchstart", document.body, [10]);
