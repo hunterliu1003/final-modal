@@ -418,6 +418,8 @@ function listenTouches(el: HTMLElement | SVGElement): () => void {
     const [first] = touches;
     // More than one touch is usually a gesture such as pinch to zoom.
     if (!first || touches.length > 1) return;
+    const path = event.composedPath();
+    if (isDragged(path[0])) return;
     /** Zoomed in, one finger looks around, also in what is not to scroll. */
     if ((globalThis.window.visualViewport?.scale ?? 1) > 1.01) return;
 
@@ -429,7 +431,7 @@ function listenTouches(el: HTMLElement | SVGElement): () => void {
     /** The last step picks the direction, so a finger turning back is followed. */
     const delta = point[axis] - last[axis] || point[axis] - start[axis];
     last = point;
-    if (canScroll(event.composedPath(), horizontal, delta, el)) return;
+    if (canScroll(path, horizontal, delta, el)) return;
 
     event.preventDefault();
   };
@@ -441,6 +443,21 @@ function listenTouches(el: HTMLElement | SVGElement): () => void {
     el.removeEventListener("touchstart", onTouchStart);
     el.removeEventListener("touchmove", onTouchMove);
   };
+}
+
+/** Safari moves the thumb of a slider and the ends of a selection with the finger only when nothing cancels that. */
+function isDragged(target: EventTarget | undefined): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.matches('input[type="range"]')) return true;
+  if (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement
+  )
+    return target.selectionStart !== target.selectionEnd;
+  const selection = globalThis.window.getSelection();
+  return (
+    !!selection?.toString() && selection.getRangeAt(0).intersectsNode(target)
+  );
 }
 
 /**
