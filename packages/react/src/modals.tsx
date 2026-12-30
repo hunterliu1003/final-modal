@@ -1,4 +1,4 @@
-import type { ModalCloseResult, ModalEntry, ModalId, ModalInstance, ModalParent, Modals, ModalStatus, ModalsToggle, Store } from '@final-modal/core'
+import type { ModalCloseResult, ModalEntry, ModalParent, Modals, ModalStatus, ModalsToggle, OpenModal, Store } from '@final-modal/core'
 import type { ComponentType, ReactNode } from 'react'
 import { createModals } from '@final-modal/core'
 import { createContext, useContext, useMemo } from 'react'
@@ -34,11 +34,11 @@ export interface UseModalsReturn {
   close: Modals['close']
   toggle: ModalsToggle
   closeAll: () => Promise<PromiseSettledResult<ModalCloseResult>[]>
-  /** The `modalId` of each open modal, in the order they opened. */
-  opened: readonly (ModalId | undefined)[]
+  /** The open modals, in the order they opened. One that leaves is `closing` until it has closed. */
+  opened: readonly OpenModal[]
 }
 
-const nothingOpened: readonly ModalInstance[] = []
+const nothingOpened: readonly OpenModal[] = []
 
 /** The modals of the app, or of the closest `ModalsProvider`. */
 export function useModals(): UseModalsReturn {
@@ -47,7 +47,7 @@ export function useModals(): UseModalsReturn {
   const opened = useSource({ get: () => modals.get().opened, subscribe: modals.subscribe }, () => nothingOpened)
   return useMemo(() => {
     const { open, close, toggle, closeAll } = modals
-    return { open, close, toggle, closeAll, opened: opened.map(modal => modal.id()) }
+    return { open, close, toggle, closeAll, opened }
   }, [modals, opened])
 }
 
@@ -58,7 +58,7 @@ export const modals: Readonly<UseModalsReturn> = {
   toggle: pageModals.toggle,
   closeAll: pageModals.closeAll,
   get opened() {
-    return pageModals.get().opened.map(modal => modal.id())
+    return pageModals.get().opened
   },
 }
 
