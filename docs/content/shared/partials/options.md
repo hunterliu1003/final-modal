@@ -19,7 +19,12 @@ How the content enters and leaves: the name of a [CSS transition](/get-started/g
 
 - Type: `'vfm-fade' | 'vfm-slide-down' | 'vfm-slide-up' | 'vfm-slide-right' | 'vfm-slide-left' | string | TransitionProps`
 <!-- /only -->
-<!-- except vue -->
+<!-- only svelte -->
+How the content enters and leaves: the name of a [CSS transition](/get-started/guide/styling#transitions), built in or your own, its options, or a function of [`svelte/transition`](https://svelte.dev/docs/svelte/svelte-transition). Without one, the content is there at once.
+
+- Type: `ModalTransition | SvelteTransition`. The first is `'vfm-fade' | 'vfm-slide-down' | 'vfm-slide-up' | 'vfm-slide-right' | 'vfm-slide-left' | string | TransitionOptions`, the second a function that gets the element.
+<!-- /only -->
+<!-- except vue svelte -->
 How the content enters and leaves: the name of a [CSS transition](/get-started/guide/styling#transitions), built in or your own, or its options. Without one, the content is there at once.
 
 - Type: `ModalTransition`, which is `'vfm-fade' | 'vfm-slide-down' | 'vfm-slide-up' | 'vfm-slide-right' | 'vfm-slide-left' | string | TransitionOptions`

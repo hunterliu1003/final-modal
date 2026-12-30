@@ -12,8 +12,8 @@ This also holds for two copies of one package, for two versions of it, for `vue-
 
 - **Its ids.** `modalId` belongs to one app. To open a modal of another one, send an event, or use what your apps share already.
 - **Closing all.** `closeAll()` closes the modals of its own app.
-- **Its container.** `<ModalsContainer>` renders the modals opened from code in its own framework.
+- **Its container.** A `<ModalsContainer>` only renders what its own framework opens from code.
 
 ## One stylesheet
 
-The stylesheet is the same in every package. Import it once for the page.
+The packages for Vue, React, Svelte, Solid and Angular have the same stylesheet: import it once for the page. The one of the web components is different, so a page that has them too imports both.

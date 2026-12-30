@@ -10,7 +10,7 @@ const CONTENT = path.resolve(import.meta.dirname, '../../content')
 /**
  * What a page can write besides Markdown:
  * - `<!-- include shared/partials/props.md -->`, where `{site}` is the folder of this site
- * - `<!-- only vue react -->` or `<!-- except web -->`, up to `<!-- /only -->` or `<!-- /except -->`
+ * - `<!-- only vue react -->` or `<!-- except web -->`, up to `<!-- /only -->` or `<!-- /except -->`, around lines or, inside of those as well, around words
  * - `$[modal]`, a name of names.ts
  * - `<!-- example confirm-modal -->`, the running example and its source
  * - `<!-- app astro -->`, the same for an example that is an app of its own
@@ -18,11 +18,15 @@ const CONTENT = path.resolve(import.meta.dirname, '../../content')
 export function compose(body: string): string {
   return body
     .replace(/<!-- include (\S+) -->/g, (_, file) => compose(readFileSync(path.join(CONTENT, file.replace('{site}', site)), 'utf8').trimEnd()))
-    .replace(/<!-- (only|except) ([a-z ]+) -->\n?([\s\S]*?)<!-- \/\1 -->\n?/g, (_, kind, sites, text) =>
-      sites.split(' ').includes(site) === (kind === 'only') ? text : '')
+    .replace(/^<!-- (only|except) ([a-z ]+) -->\n([\s\S]*?)^<!-- \/\1 -->\n?/gm, (_, kind, sites, lines) => isFor(kind, sites) ? lines : '')
+    .replace(/<!-- (only|except) ([a-z ]+) -->(.*?)<!-- \/\1 -->/g, (_, kind, sites, words) => isFor(kind, sites) ? words : '')
     .replace(/\$\[(\w+)\]/g, (_, name) => nameOf(name))
     .replace(/^<!-- example (\S+)((?: \S+)*) -->$/gm, (_, name, attributes) => example(name, attributes.trim()))
     .replace(/^<!-- app (\S+)((?: \S+)*) -->$/gm, (_, name, attributes) => app(name, attributes.trim()))
+}
+
+function isFor(kind: string, sites: string) {
+  return sites.split(' ').includes(site) === (kind === 'only')
 }
 
 function nameOf(name: string) {

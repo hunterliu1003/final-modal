@@ -105,7 +105,7 @@ ui:
   body: "mt-8"
 ---
 #title
-In your template, or from your code
+In your <!-- except web -->template<!-- /except --><!-- only web -->HTML<!-- /only -->, or from your code
 
 #description
 Both give you the same modal.

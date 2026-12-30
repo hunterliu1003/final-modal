@@ -4,6 +4,6 @@
 
 That comes with limits:
 
-- Nothing outside of it can be used while it is open. A dropdown, a date picker or a toast that another library puts into the body shows behind it, and cannot be clicked. A `$[modal]` that opens over a dialog is moved into it for you.
+- Nothing outside of it can be used while it is open. A dropdown, a date picker or a toast that another library puts into the body shows behind it, and cannot be clicked. <!-- except web -->A `$[modal]` that opens over a dialog is moved into it for you.<!-- /except --><!-- only web -->Write a `<final-modal>` that opens over a dialog into that dialog. One of `createModal()` goes there by itself.<!-- /only -->
 - It covers the whole screen, and cannot be kept inside a container.
 - It is never part of the first paint: it opens once your scripts run.

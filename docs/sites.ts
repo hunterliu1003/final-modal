@@ -12,6 +12,11 @@ export const SITES = {
 export type Site = keyof typeof SITES
 export type Platform = Exclude<Site, 'hub'>
 
+/** What a framework has no use for in content/shared. Astro has no integration of its own for Angular. */
+export const LEFT_OUT: Partial<Record<Site, string[]>> = {
+  angular: ['2.get-started/1.guide/7.astro.md'],
+}
+
 /** The docs of vue-final-modal before 5, which stay where they are. */
 export const OLDER_DOCS = [
   { label: 'vue-final-modal 4, for Vue 3', to: 'https://v4.vue-final-modal.org' },
