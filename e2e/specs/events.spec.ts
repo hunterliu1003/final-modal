@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import type { App } from '../support'
 import { expect, test } from '../support'
 
 const FADE = { contentTransition: 'vfm-fade', overlayTransition: 'vfm-fade' }
@@ -6,6 +7,11 @@ const FADE = { contentTransition: 'vfm-fade', overlayTransition: 'vfm-fade' }
 /** What closing them all gave for each modal, from the bottom up. */
 function closeAll(page: Page) {
   return page.evaluate(async () => (await fixture.closeAll()).map(result => result.status === 'fulfilled' && result.value))
+}
+
+/** A component that opens `h` sees each of its statuses, on some platforms only with a transition. */
+function statusesLast({ platform }: App) {
+  return platform.rendersOnce ? { h: FADE } : {}
 }
 
 test.describe('events and results', () => {
@@ -96,7 +102,7 @@ test.describe('events and results', () => {
   })
 
   test('opened from code: statuses, and known to the manager while open', async ({ app, page }) => {
-    await app.goto()
+    await app.goto(statusesLast(app))
     expect(await page.evaluate(async () => [await fixture.handle('h').open(), fixture.opened()])).toEqual(['opened', ['h']])
     expect(await page.evaluate(async () => [await fixture.handle('h').close(), fixture.opened()])).toEqual(['closed', []])
     expect(await app.log()).toEqual(['h:beforeOpen', 'h:opened', 'h:beforeClose', 'h:closed'])
@@ -278,7 +284,7 @@ test.describe('events and results', () => {
   })
 
   test('opened from code: a stopped open or close says so, and changes no status', async ({ app, page }) => {
-    await app.goto()
+    await app.goto(statusesLast(app))
     expect(await page.evaluate(() => {
       fixture.stopNext('h', 'open')
       return Promise.all([fixture.handle('h').open(), fixture.handle('h').close()])

@@ -5,6 +5,7 @@ const urlOf = (config: Config) => `/ssr?config=${encodeURIComponent(JSON.stringi
 
 test.describe('rendered by a server', () => {
   test('an open modal is in the HTML, and hydration takes it over without a transition', async ({ app, page }) => {
+    test.skip(!app.platform.sendsOpen, 'An open modal waits for the browser.')
     const config = { open: ['a' as const], a: { contentTransition: 'slow', overlayTransition: 'slow' } }
     await page.addInitScript(() => {
       const seen = Object.assign(window, { classes: [] as string[] })
@@ -40,6 +41,7 @@ test.describe('rendered by a server', () => {
   })
 
   test('somebody who is in an open modal before the script keeps the focus and the scroll position', async ({ app, page }) => {
+    test.skip(!app.platform.sendsOpen, 'An open modal waits for the browser.')
     let arrive = () => {}
     const script = new Promise<void>(resolve => arrive = resolve)
     await page.route('**/client.js', route => script.then(() => route.continue()))
@@ -127,6 +129,7 @@ test.describe('rendered by a server, before any script runs', () => {
   test.use({ javaScriptEnabled: false })
 
   test('an open modal can be seen, but no closed one and no dialog', async ({ app, page }) => {
+    test.skip(!app.platform.sendsOpen, 'An open modal waits for the browser.')
     await page.goto(urlOf({ open: ['a', 'd'], b: { keepMounted: true } }))
     await expect(app.content('a')).toBeVisible()
     await expect(app.root('b')).toHaveCount(app.platform.sendsClosed ? 1 : 0)
