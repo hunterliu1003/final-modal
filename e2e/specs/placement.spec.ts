@@ -24,6 +24,51 @@ test.describe('where a modal is rendered', () => {
     expect(await app.root('a').boundingBox()).toEqual(around)
   })
 
+  test('covers the window of a page with a transform', async ({ app }) => {
+    await app.goto({ css: ['transformed-page'] })
+    await app.open('a')
+    await expect.poll(() => app.root('a').boundingBox()).toEqual({ x: 0, y: 0, width: 1000, height: 700 })
+  })
+
+  test('is in the part of the page that is in full screen, and goes back to its place after that', async ({ app, page, platform }) => {
+    test.skip(platform === 'web', 'It stays where the page has written it.')
+    await app.goto()
+    await page.locator('#page-button').evaluate((button) => {
+      button.addEventListener('click', () => void document.getElementById('scroller')!.requestFullscreen())
+    })
+    await page.click('#page-button')
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('scroller')
+    await app.open('a')
+    await page.click('#a-input')
+    await page.evaluate(() => document.exitFullscreen())
+    await expect(app.inPlace('a')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => !!document.activeElement!.closest('#a'))).toBe(true)
+    await page.click('#a-close')
+    await app.expectEvent('a', 'closed')
+  })
+
+  test('stays where it is when a part of the page goes into full screen later', async ({ app, page }) => {
+    await app.goto({ a: { background: 'interactive', focusTrap: false } })
+    await page.locator('#page-button').evaluate((button) => {
+      button.addEventListener('click', () => void document.getElementById('scroller')!.requestFullscreen())
+    })
+    await app.open('a')
+    await page.evaluate(() => {
+      document.addEventListener('fullscreenchange', () => requestAnimationFrame(() => requestAnimationFrame(() => document.body.dataset.changed = '')))
+    })
+    await page.click('#page-button')
+    await expect(page.locator('body[data-changed]')).toHaveCount(1)
+    expect(await page.evaluate(() => document.fullscreenElement?.id)).toBe('scroller')
+    await expect(page.locator('#scroller #a')).toHaveCount(0)
+  })
+
+  test('covers the window from an element that contains what is fixed', async ({ app, platform }) => {
+    test.skip(platform === 'vue', 'It fills that element, as in 5.0.')
+    await app.goto({ css: ['transformed'], place: 'relative', a: { appendTo: false } })
+    await app.open('a')
+    await expect.poll(() => app.root('a').boundingBox()).toEqual({ x: 0, y: 0, width: 1000, height: 700 })
+  })
+
   test('moved while it is open by another appendTo, it keeps the keyboard', async ({ app, page }) => {
     await app.goto()
     await app.open('a')
@@ -220,6 +265,23 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await app.expectEvent('d', 'closed')
     await expect(app.root('d')).toBeHidden()
   })
+
+  for (const name of ['a', 'd'] as const) {
+    test(`the field of ${name === 'a' ? 'a modal' : 'a dialog'} that had the focus gets the next letters as well`, async ({ app, page }) => {
+      await app.goto({ hideable: true, content: { [name]: 'inputs' } })
+      await app.open(name)
+      await page.click(`#${name}-two`)
+      await page.keyboard.type('a')
+      await page.evaluate(() => fixture.hide(true))
+      await expect.poll(() => app.focused()).not.toBe(`${name}-two`)
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      await page.evaluate(() => fixture.hide(false))
+      await expect(app.root(name)).toBeVisible()
+      await app.expectFocus(`${name}-two`)
+      await page.keyboard.type('bc')
+      await expect(page.locator(`#${name}-two`)).toHaveValue('abc')
+    })
+  }
 
   test('a modal that was still opening reports that it has opened only once it is back', async ({ app, page }) => {
     await app.goto({ hideable: true, a: { contentTransition: 'slow' } })

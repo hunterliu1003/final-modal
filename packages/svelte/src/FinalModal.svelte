@@ -18,13 +18,13 @@
     /** How the overlay enters and leaves. */
     overlayTransition?: ModalTransition | SvelteTransition | undefined
     /** For the box around the children. `class` goes to the root, which fills the screen. */
-    contentClass?: ClassValue | undefined
+    contentClass?: ClassValue | null | undefined
     /** For the box around the children. `style` goes to the root, which fills the screen. */
-    contentStyle?: string | undefined
+    contentStyle?: string | null | undefined
     /** For the backdrop behind the content. */
-    overlayClass?: ClassValue | undefined
+    overlayClass?: ClassValue | null | undefined
     /** For the backdrop behind the content. */
-    overlayStyle?: string | undefined
+    overlayStyle?: string | null | undefined
     /** What to swipe with `showSwipeBanner`, in place of a bar at each side of the screen. */
     swipeBanner?: Snippet | undefined
     /** A click outside the content while `clickToClose` is false. */
@@ -152,7 +152,7 @@
 
   const mounted = $derived(view.mounted)
   const visible = $derived(current.visible)
-  const coveringDialog = $derived(current.coveringDialog)
+  const coveringElement = $derived(current.coveringElement)
   /** Once each time it is mounted: something else that matches later would take the modal along. */
   let target = $derived(findTarget())
   /** The page can have replaced it while a modal that stays mounted was closed. */
@@ -172,7 +172,7 @@
     },
     [createAttachmentKey()]: (root: HTMLElement) => {
       if (target) {
-        moveInto(coveringDialog ?? target, root)
+        moveInto(coveringElement ?? target, root)
       }
       else if (root.parentNode !== end.parentNode) {
         moveInto(end.parentNode!, root, end)
@@ -185,7 +185,7 @@
   /** Each time it opens: a place that has been out of the page meanwhile is no longer heard. */
   $effect(() => {
     if (visible && target)
-      hearEventsIn(coveringDialog ?? target)
+      hearEventsIn(coveringElement ?? target)
   })
 
   function findTarget() {

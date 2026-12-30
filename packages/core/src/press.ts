@@ -1,9 +1,12 @@
-import { closest, targetOf } from './dom'
+import { closest, contains, targetOf } from './dom'
 import { getPage } from './page'
-import { findContaining } from './stack'
+import { findContaining, modalOf } from './stack'
 
 /** Taps no more milliseconds and pixels apart are a double one. WebKit gives each of them a `detail` of 1. */
 const DOUBLE_TAP = { time: 400, distance: 30 }
+
+/** What can go together with the item in it that opens a modal, often before that is open. */
+export const POPUPS = 'dialog, [popover], [role=dialog], [role=listbox], [role=menu]'
 
 /** The element the click that is opening a modal pressed, if any. */
 export function lastPress(): Element | null {
@@ -22,12 +25,12 @@ export function isStray(): boolean {
  * told otherwise. Called before any click, so that the first modal of the page knows its button too.
  */
 export function trackPresses() {
-  const { press, stack } = getPage()
+  const { press, stack, openers, trail } = getPage()
   if (press.tracked)
     return
   press.tracked = true
-  /** The modal that the first of a series of quick clicks was in, or `null` in the page. After one outside of a modal, the next is for what is behind it. */
-  let startedIn: Element | null | undefined
+  /** The modal that the last click was in, or `null` in the page. After one outside of a modal, the next is for what is behind it. */
+  let last: Element | null | undefined
   let tapping = false
   let tap = { time: Number.NEGATIVE_INFINITY, x: 0, y: 0 }
 
@@ -35,14 +38,61 @@ export function trackPresses() {
   function follow(e: MouseEvent, again: boolean) {
     const target = targetOf(e) as Element
     const modal = findContaining(stack, target)
-    if (!again)
-      startedIn = target === modal ? undefined : modal
-    press.stray = again && startedIn !== undefined && startedIn !== modal
+    const isOutside = target === modal
+    press.stray = again && isElsewhere(modal)
+    /** The third one counts, such as in steps that are a modal each, but does not close what has just opened. */
+    if (!press.stray || !isOutside)
+      last = isOutside ? undefined : modal
   }
 
+  function isElsewhere(modal: Element | null) {
+    return last !== undefined && last !== modal
+  }
+
+  function visit(element: EventTarget | null) {
+    if (!(element instanceof Element))
+      return
+    const { last } = trail
+    const popup = closest(element, POPUPS)
+    /** A modal has its opener. What is gone would keep in memory what it came from, and that the one before, without end. */
+    if (popup && popup !== modalOf(element) && last?.isConnected && !comesBack(popup, last))
+      trail.origins.set(popup, last)
+    trail.last = element
+  }
+
+  /** Whether an element is in the popup, or in something that was opened from there, such as a submenu. */
+  function comesBack(popup: Element, from: Element | undefined) {
+    for (const passed = new Set<Element>(); from && !passed.has(from); from = originOf(from)) {
+      if (contains(popup, from))
+        return true
+      passed.add(from)
+    }
+    return false
+  }
+
+  /** What the popup or the modal that an element is in was opened from. */
+  function originOf(element: Element): Element | undefined {
+    const modal = modalOf(element)
+    const popup = closest(element, POPUPS)
+    return popup && popup !== modal ? trail.origins.get(popup) : modal ? openers.get(modal)?.element : undefined
+  }
+
+  /** Once what it opens has opened. */
+  function forget() {
+    const pressed = press.element
+    /** Angular renders what the click has changed in a timer of its own, which starts after the first of these two. */
+    setTimeout(() => setTimeout(() => {
+      /** A busy page runs input before timers, so the next press may come first: only forget the press of this click. */
+      if (press.element === pressed)
+        press.element = null
+    }))
+  }
+
+  document.addEventListener('focusin', e => visit(targetOf(e)), true)
   document.addEventListener('pointerdown', (e) => {
     const target = targetOf(e)
     press.element = target instanceof Element ? closest(target, 'button, a[href], input, select, textarea, summary, [tabindex], [contenteditable]') : null
+    visit(press.element ?? target)
     tapping = e.pointerType === 'touch' || e.pointerType === 'pen'
     if (!tapping)
       return
@@ -53,6 +103,9 @@ export function trackPresses() {
   document.addEventListener('mousedown', (e) => {
     if (!tapping)
       follow(e, e.detail > 1)
+    /** The browser sends the events of a mouse after a tap, also when a modal has opened under the finger since it came down. */
+    else if (isElsewhere(findContaining(stack, targetOf(e) as Element)))
+      press.stray = true
     /** It would take the focus along. */
     if (press.stray)
       e.preventDefault()
@@ -64,14 +117,11 @@ export function trackPresses() {
       e.stopImmediatePropagation()
     }
     press.stray = false
-    const clicked = press.element
-    /** Angular renders what the click has changed in a timer of its own, which starts after the first of these two. */
-    setTimeout(() => setTimeout(() => {
-      /** A busy page runs input before timers, so the next press may come first: only forget the press of this click. */
-      if (press.element === clicked)
-        press.element = null
-    }))
+    forget()
   }, true)
+  /** The other buttons of the mouse, and a long press. */
+  document.addEventListener('auxclick', forget, true)
+  document.addEventListener('contextmenu', forget, true)
   /** A finger that scrolls the page presses something as well, but no click follows. */
   for (const name of ['keydown', 'pointercancel']) {
     document.addEventListener(name, () => {

@@ -231,7 +231,7 @@ export class FinalModal extends ModalElement {
   private readonly target = computed(() => this.root() && findPlace(this.appendTo() || undefined))
   private readonly place = computed(() => !this.present() || this.appendTo() === false
     ? this.host
-    : this.state().coveringDialog ?? this.target())
+    : this.state().coveringElement ?? this.target())
 
   constructor() {
     super()

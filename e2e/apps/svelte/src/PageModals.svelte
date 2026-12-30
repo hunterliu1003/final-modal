@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Name } from '../../../shared/fixture'
   import { useModal, useModals } from '@final-modal/svelte'
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import BoundModal from './BoundModal.svelte'
   import { propsOf, useFixture } from './fixture'
   import HandleModal from './HandleModal.svelte'
@@ -39,7 +39,7 @@
 
   const handles = { h: createHandle('h'), k: createHandle('k') }
   const modals = useModals()
-  onMount(() => fixture.connect({ ...modals, opened: () => modals.opened, handles }))
+  onMount(() => fixture.connect({ ...modals, opened: () => modals.opened, handles, rendered: tick }))
 </script>
 
 {#if !place}

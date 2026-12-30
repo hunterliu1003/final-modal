@@ -1,5 +1,5 @@
 import type { ModalStack, StackEntry } from './page'
-import { contains, getActiveElement } from './dom'
+import { contains, getActiveElement, parentOf } from './dom'
 import { getPage } from './page'
 import { moveToLast, removeFrom } from './utils'
 
@@ -71,10 +71,24 @@ export function findContaining(stack: ModalStack, element: Element): Element | n
   return stack.opened.map(entry => entry.element()).findLast(root => contains(root, element)) ?? null
 }
 
-/** The dialog that makes a modal above it inert, unless that is rendered inside. One declared in the modal opened over it can come below it as well. */
-export function findDialogBelow(stack: ModalStack, entry: StackEntry): HTMLDialogElement | undefined {
+/** The same, also for one that has closed since. */
+export function modalOf(element: Element): Element | null {
+  const { stack, openers } = getPage()
+  let closed: Element | undefined = element
+  while (closed && !openers.has(closed))
+    closed = parentOf(closed)
+  return findContaining(stack, element) ?? closed ?? null
+}
+
+/** What makes a modal inert unless that is rendered inside: the dialog it opened over, or a part of the page that is in `full` screen. */
+export function findCovering(stack: ModalStack, entry: StackEntry, full: Element | null): HTMLElement | undefined {
+  const root = entry.element()
   const below = stack.opened.slice(0, stack.opened.indexOf(entry)).map(({ element }) => element())
-  return getPage().dialogs.findLast(dialog => below.includes(dialog) && !contains(entry.element(), dialog))
+  /** One declared in the modal opened over it can come below it as well. */
+  const dialog = getPage().dialogs.findLast(dialog => below.includes(dialog) && !contains(root, dialog))
+  const isAbove = full && full instanceof HTMLElement && !contains(full, document.body) && !contains(root, full) && (!dialog || contains(dialog, full))
+  /** Nothing that is put into these is shown. */
+  return isAbove && !full.matches('video, canvas, img, iframe, object, embed') ? full : dialog
 }
 
 /** After one entered the top layer. */

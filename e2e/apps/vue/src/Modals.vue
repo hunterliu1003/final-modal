@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useModal, useVfm } from '@final-modal/vue'
-import { computed, onMounted, watch } from 'vue'
+import { computed, nextTick, onMounted, watch } from 'vue'
 import BoundModal from './BoundModal.vue'
 import { attrsOf, useFixture } from './fixture'
 import HandleModal from './HandleModal.vue'
@@ -38,6 +38,7 @@ onMounted(() => fixture.connect({
   closeAll: () => vfm!.closeAll(),
   opened: () => vfm!.openedModals.map(modal => ({ modalId: modal.value.modalId.value, status: modal.value.status.value, close: () => modal.value.toggle(false) })),
   handles,
+  rendered: () => nextTick(),
 }))
 </script>
 

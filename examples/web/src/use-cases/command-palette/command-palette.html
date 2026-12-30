@@ -1,0 +1,51 @@
+<final-modal id="palette" class="palette" content-transition="palette" aria-label="Command palette">
+  <div slot="overlay" class="palette__overlay"></div>
+  <div class="palette__content">
+    <div class="palette__search">
+      <button type="button" class="palette__path" hidden><i class="icon icon--chevron-left"></i><span></span></button>
+      <i class="icon icon--search"></i>
+      <input
+        type="text"
+        role="combobox"
+        aria-expanded="true"
+        aria-autocomplete="list"
+        aria-controls="palette-list"
+        aria-label="Search or run a command"
+        placeholder="Search or run a command"
+        autocomplete="off"
+        spellcheck="false"
+        enterkeyhint="go"
+        autofocus
+      >
+    </div>
+
+    <div class="palette__results">
+      <div>
+        <div id="palette-list" class="palette__list" role="listbox" aria-label="Commands">
+          <template>
+            <div role="group">
+              <div class="palette__label" aria-hidden="true"></div>
+            </div>
+          </template>
+          <template>
+            <div class="palette__command" role="option">
+              <img alt="">
+              <i class="icon"></i>
+              <span class="palette__name"></span>
+              <span class="palette__hint"></span>
+              <i class="icon icon--chevron-right"></i>
+            </div>
+          </template>
+        </div>
+        <div class="palette__empty"></div>
+      </div>
+    </div>
+
+    <div class="palette__keys" aria-hidden="true">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> to move</span>
+      <span><kbd class="kbd">↵</kbd> to run</span>
+      <span><kbd class="kbd">esc</kbd> <span class="palette__esc">to close</span></span>
+    </div>
+    <span class="visually-hidden" role="status"></span>
+  </div>
+</final-modal>

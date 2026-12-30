@@ -532,8 +532,8 @@ export interface ModalLifecycleHooks {
 
 /** The transitions of a modal that shows itself: its hooks run once `mount()` told that it is in the page, and it rendered the new state. */
 export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: AfterRender) {
-  let resolveMounted: () => void = noop
-  const mounted = new Promise<void>(resolve => resolveMounted = resolve)
+  /** What waits for `mount()`, until that has come. */
+  let waiting: (() => void)[] | undefined = []
   /** Only the last open or close asked for before the render runs its hook, and none once unmounted. */
   let latest = 0
   let open = false
@@ -544,13 +544,7 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
   let hidden = false
 
   function after(next: boolean) {
-    return async (done: () => void) => {
-      wanted = next
-      const id = ++latest
-      await mounted
-      await new Promise<void>(resolve => afterRender(resolve))
-      if (id !== latest)
-        return
+    async function run(done: () => void) {
       open = next
       try {
         /** One that went with its page is closed, and opens once that is back. */
@@ -563,6 +557,16 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
         done()
       }
     }
+    return (done: () => void) => {
+      wanted = next
+      const id = ++latest
+      /** With the render and not a moment later: what the app does right after that can be to focus a field in the modal. */
+      const start = () => afterRender(() => id === latest && void run(done))
+      if (waiting)
+        waiting.push(start)
+      else
+        start()
+    }
   }
 
   return {
@@ -570,7 +574,9 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
     close: after(false),
     /** Also shows a modal again that went with `hide()`. */
     mount() {
-      resolveMounted()
+      const starts = waiting ?? []
+      waiting = undefined
+      starts.forEach(start => start())
       if (!away)
         return
       away = false

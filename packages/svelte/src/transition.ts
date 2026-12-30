@@ -3,7 +3,11 @@ import type { TransitionConfig } from 'svelte/transition'
 import { report } from './lifecycle.svelte.js'
 
 /** A function such as `fade` of `svelte/transition`, or one of your own. */
-export type SvelteTransition = (node: HTMLElement, params: any, options: { direction: 'in' | 'out' }) => TransitionConfig | (() => TransitionConfig)
+export type SvelteTransition = (node: HTMLElement, params: any, options: Options) => TransitionConfig | ((options: Options) => TransitionConfig)
+
+interface Options {
+  direction: 'in' | 'out'
+}
 
 interface Run {
   node: HTMLElement
@@ -20,11 +24,12 @@ export function readTransition(get: () => ModalTransition | SvelteTransition | u
   async function play(transition: SvelteTransition, node: HTMLElement, target: 0 | 1, done: () => void) {
     const previous = current?.node === node ? current : undefined
     try {
-      let config = previous?.config ?? transition(node, {}, { direction: target ? 'in' : 'out' })
+      const options: Options = { direction: target ? 'in' : 'out' }
+      let config = previous?.config ?? transition(node, {}, options)
       if (typeof config === 'function') {
         /** `crossfade` looks for its counterpart then. */
         await undefined
-        config = config()
+        config = config(options)
       }
       /** As in Svelte, a function that returns nothing means no transition. */
       const run = animate(node, config ?? {}, target, previous)

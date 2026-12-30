@@ -69,7 +69,7 @@ const { modalExposed } = useInternalExposed(props, {
 
 const visible = computed(() => state.value.visible)
 /** Falsy to render in place. The server renderer drops a Teleport without `to` even when it is disabled, so the template still gives it one. */
-const teleportTarget = computed(() => props.teleportTo && (state.value.coveringDialog ?? props.teleportTo))
+const teleportTarget = computed(() => props.teleportTo && (state.value.coveringElement ?? props.teleportTo))
 /** Computed rather than watched, so a modal opened in setup carries its z-index in the server HTML. */
 const zIndex = computed(() => visible.value ? props.zIndexFn?.({ index: state.value.index }) : undefined)
 const contentTransition = computed(() => mergeTransition(props.contentTransition, state.value.appear))

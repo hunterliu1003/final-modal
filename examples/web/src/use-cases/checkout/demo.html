@@ -1,0 +1,35 @@
+<div class="shop">
+  <header class="shop__bar">
+    <span class="shop__name">Atrium</span>
+    <button type="button" class="shop__bag" aria-haspopup="dialog" aria-label="Bag, empty" command="--open" commandfor="bag">
+      <i class="icon icon--shopping-bag"></i>
+      Bag
+      <span class="shop__count" hidden></span>
+    </button>
+  </header>
+
+  <main>
+    <div class="shop__title">
+      <h1>Museum shop</h1>
+      <p class="muted">Prints from the collection, framed in our workshop. And one small hippo.</p>
+    </div>
+    <ul class="shop__products">
+      <template>
+        <li class="shop__product">
+          <h2 class="work-title" data-text="name"></h2>
+          <p class="muted" data-text="note"></p>
+          <div class="shop__buy">
+            <span data-text="price"></span>
+            <button type="button" class="button">
+              <i class="icon icon--check" hidden></i>
+              <span data-text="action">Add to bag</span>
+              <span class="visually-hidden" data-text="name"></span>
+            </button>
+          </div>
+        </li>
+      </template>
+    </ul>
+  </main>
+
+  <p class="visually-hidden" role="status"></p>
+</div>
