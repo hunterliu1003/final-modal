@@ -77,6 +77,7 @@ export interface Modal extends ModalParent {
   /** For a framework that runs the transitions itself. */
   report: Record<ModalLayer, LayerReport>
   setOverlayVisible: (visible: boolean) => void
+  join: () => void
   /**
    * Opens it if it starts open, was opened before, or was asked to open meanwhile. After `suspend()` it goes on where it
    * was, without any event. `rendered` when an open modal is on screen already, which must not enter again: rendered by a server.
@@ -546,16 +547,17 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     return state
   }
 
-  const startsOpen = config.owner() ?? config.handle?.()?.get().open ?? config.defaultOpen ?? false
-  const layerAtStart: LayerState = { shown: startsOpen, classes: '' }
-  const initial = combine(
-    { open: startsOpen, status: startsOpen ? 'opened' : 'closed' },
-    { ...store.get(), layers: { content: layerAtStart, overlay: layerAtStart } },
-  )
+  let initial: ModalState | undefined
+
+  function createInitial() {
+    const open = config.owner() ?? config.handle?.()?.get().open ?? config.defaultOpen?.() ?? false
+    const layer: LayerState = { shown: open, classes: '' }
+    return combine({ open, status: open ? 'opened' : 'closed' }, { ...store.get(), layers: { content: layer, overlay: layer } })
+  }
 
   return {
     get,
-    getInitial: () => initial,
+    getInitial: () => initial ??= createInitial(),
     subscribe(listener) {
       const stops = [lifecycle.subscribe(listener), store.subscribe(listener)]
       return () => stops.forEach(stop => stop())
@@ -591,6 +593,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     report,
     setOverlayVisible,
     stack,
+    join: lifecycle.join,
     mount(rendered = false) {
       if (rendered && !lifecycle.get().open)
         store.set({ appear: false })

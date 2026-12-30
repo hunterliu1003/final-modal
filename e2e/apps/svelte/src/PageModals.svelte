@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Name } from '../../../shared/fixture'
   import { useModal, useModals } from '@final-modal/svelte'
   import { onMount } from 'svelte'
   import { propsOf, useFixture } from './fixture'
@@ -13,16 +14,18 @@
   const { place, inside, dialogInside } = fixture.config
   const own = fixture.events('l')
 
+  function handleProps(name: Name) {
+    const options = page.state.props[name]
+    return { ...propsOf(fixture, name, options), name, text: options.text, banner: options.swipeBanner, onOpenChange: fixture.events(name).changeOnly }
+  }
+
   function createHandle(name: 'h' | 'k') {
     const events = fixture.events(name)
     const modal = useModal({
       component: HandleModal,
       keepMounted: name === 'k',
       defaultOpen: page.state.props[name].defaultOpen,
-      props() {
-        const options = page.state.props[name]
-        return { ...propsOf(fixture, name, options), name, text: options.text, banner: options.swipeBanner, onOpenChange: events.changeOnly }
-      },
+      props: () => handleProps(name),
     })
     let seen = modal.status
     $effect(() => {
@@ -30,7 +33,7 @@
         events.status(modal.status)
       seen = modal.status
     })
-    return { ...modal, status: () => modal.status }
+    return { ...modal, open: (as?: Name) => modal.open(as && handleProps(as)), status: () => modal.status }
   }
 
   const handles = { h: createHandle('h'), k: createHandle('k') }

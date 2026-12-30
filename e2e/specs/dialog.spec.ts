@@ -366,11 +366,11 @@ test.describe('a modal over a dialog', () => {
     expect(await app.root('a').evaluate(root => getComputedStyle(root, '::backdrop').display)).toBe('none')
   })
 
-  test('is not moved into the dialog with appendTo false, nor into one that leaves the page usable', async ({ app, page }) => {
+  test('is not moved into the dialog with appendTo false, nor into one that leaves the page usable', async ({ app }) => {
     await app.goto({ a: { appendTo: false } })
     await app.open('d')
     await app.open('a')
-    await expect(page.locator('main > #a')).toHaveCount(1)
+    await expect(app.rootIn('main', 'a')).toHaveCount(1)
 
     await app.goto({ d: { modal: false } })
     await openWithModalOver(app)

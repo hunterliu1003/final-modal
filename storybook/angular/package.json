@@ -1,0 +1,29 @@
+{
+  "name": "storybook-angular",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "ngc --noEmit"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@final-modal/angular": "workspace:^",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.9.1"
+  },
+  "devDependencies": {
+    "@analogjs/vite-plugin-angular": "^2.9.8",
+    "@angular-devkit/architect": "^0.2203.2",
+    "@angular-devkit/core": "^22.3.2",
+    "@angular/build": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "@storybook/addon-a11y": "^11.1.2",
+    "@storybook/angular-vite": "^11.1.2",
+    "storybook": "^11.1.2",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.2"
+  }
+}
