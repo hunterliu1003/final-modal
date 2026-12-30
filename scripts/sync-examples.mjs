@@ -36,6 +36,14 @@ const targets = {
     'src/use-cases/artwork-page': 'src/artwork-page',
   },
   'angular': { public: 'public', src: 'src' },
+  'angular-ssr': {
+    'public': 'public',
+    'src/art.ts': 'src/art.ts',
+    'src/fonts.css': 'src/fonts.css',
+    'src/icons.css': 'src/icons.css',
+    'src/theme.css': 'src/theme.css',
+    'src/use-cases/artwork-page': 'src/artwork-page',
+  },
   'web': { public: 'public', src: 'src' },
   'svelte-kit': {
     'public': 'static',

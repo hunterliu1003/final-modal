@@ -14,6 +14,7 @@ const BUILDS = {
   'react-next': base => ({ script: 'build:static', env: { BASE_PATH: base.slice(0, -1) } }),
   'svelte-kit': base => ({ script: 'build:static', env: { BASE_PATH: base.slice(0, -1) } }),
   'solid-ssr': base => ({ script: 'build:static', args: ['--base', base] }),
+  'angular-ssr': base => ({ script: 'build:static', args: ['--base-href', base] }),
   'web-astro': base => ({ script: 'build', args: ['--base', base] }),
 }
 
