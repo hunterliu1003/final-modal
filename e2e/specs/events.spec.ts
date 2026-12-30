@@ -112,7 +112,7 @@ test.describe('events and results', () => {
           await new Promise(requestAnimationFrame)
       }
       function look() {
-        const now = fixture.openModals().map(({ modalId, status }) => `${modalId} ${status}`).join(', ')
+        const now = fixture.openModals().map(({ modalId, status }) => `${String(modalId)} ${status}`).join(', ')
         if (now !== seen.at(-1))
           seen.push(now)
         requestAnimationFrame(look)
