@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { FinalModal } from '@final-modal/react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { makeMovable } from './movable'
 import './notes-window.css'
 
@@ -19,10 +19,10 @@ export default function Demo() {
   const [notes, setNotes] = useState('')
 
   const opener = useRef<HTMLButtonElement>(null)
-  const bar = useRef<HTMLButtonElement>(null)
   const field = useRef<HTMLTextAreaElement>(null)
 
-  useEffect(() => makeMovable(bar.current!, setPlace), [])
+  /** Not inline: React would run a new function with every render, also in the middle of a drag. */
+  const movable = useCallback((bar: HTMLButtonElement) => makeMovable(bar, setPlace), [])
 
   return (
     <>
@@ -55,7 +55,7 @@ export default function Demo() {
         onClosed={() => opener.current!.focus()}
       >
         {/** Without a tabindex, Safari gives a button that is pressed no focus. The arrow keys need it. */}
-        <button ref={bar} type="button" tabIndex={0} className="notes__bar" aria-label="Notes, move with the arrow keys">Notes</button>
+        <button ref={movable} type="button" tabIndex={0} className="notes__bar" aria-label="Notes, move with the arrow keys">Notes</button>
         <button type="button" className="icon-button" aria-label="Close" onClick={() => setOpen(false)}>
           <i className="icon icon--x" />
         </button>
