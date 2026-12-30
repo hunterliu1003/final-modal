@@ -32,11 +32,11 @@ The stylesheet is for the time before the script has run: it hides the modals th
 <button command="--open" commandfor="edit-profile">Edit profile</button>
 
 <final-modal id="edit-profile" class="center" aria-labelledby="edit-profile-title">
-  <form class="card">
+  <div class="card">
     <h2 id="edit-profile-title">Edit profile</h2>
     <label>Name <input name="name"></label>
-    <button type="button" command="--close" commandfor="edit-profile">Done</button>
-  </form>
+    <button command="--close" commandfor="edit-profile">Done</button>
+  </div>
 </final-modal>
 ```
 
@@ -54,13 +54,15 @@ The stylesheet is for the time before the script has run: it hides the modals th
 }
 ```
 
+Buttons know `command` from Chrome 135, Firefox 144 and Safari 26.2 on. For older browsers, call `show()` and `close()` of the element in a click handler.
+
 The element fills the screen, and the first element in it is the content. Options are attributes, such as `swipe-to-close="down"`, or `no-click-to-close` for one that is on by default. They are properties as well, like `open`, and events tell what the modal does:
 
 ```ts
 const editProfile = document.querySelector('final-modal')!
 
 editProfile.addEventListener('openchange', ({ detail }) => console.log(detail.open))
-editProfile.open = true
+editProfile.show()
 ```
 
 ## Open one from code
