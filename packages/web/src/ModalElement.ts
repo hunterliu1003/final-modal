@@ -285,7 +285,8 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
     return {
       owner: () => this.opener ? undefined : this.open,
       handle: () => this.opener?.handle,
-      id: () => this.options.modalId ?? (this.id || undefined),
+      /** Outside of the page it has none: one with the same id can be in its place already. */
+      id: () => this.isConnected ? this.options.modalId ?? (this.id || undefined) : undefined,
       modals: pageModals,
       parent: {
         sync: () => this.outer()?.core.sync(),
