@@ -7,7 +7,9 @@ import { PLATFORMS } from './platforms'
 export { expect }
 
 /** `window.fixture`, see `connect()` in shared/fixture.ts. */
-interface WindowFixture extends Omit<Manager, 'handles'> {
+interface WindowFixture extends Omit<Manager, 'handles' | 'opened'> {
+  openModals: Manager['opened']
+  opened: () => (PropertyKey | undefined)[]
   log: string[]
   samples: Sample[]
   hookCalls: string[]
