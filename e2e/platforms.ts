@@ -20,7 +20,7 @@ export interface Platform {
   sendsOpen?: boolean
   /** A server also sends a closed modal that is kept mounted. Elsewhere that waits for the browser. */
   sendsClosed?: boolean
-  /** What happens in one go renders once: a modal without a transition has opened by then, and no component sees it `opening`. */
+  /** What happens in one go renders once: a modal that is mounted when it opens, without a transition, has opened by then, and no component sees it `opening`. */
   rendersOnce?: boolean
   /** Elements take `class` beside the `className` of React. */
   takesClass?: boolean
