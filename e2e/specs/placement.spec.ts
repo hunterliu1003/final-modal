@@ -109,6 +109,30 @@ test.describe('where a modal is rendered', () => {
     await app.expectEvent('b', 'closed')
   })
 
+  test('one that a popover opens is above it, and gives the focus back', async ({ app, page }) => {
+    await app.goto()
+    await page.evaluate(() => {
+      const panel = document.createElement('div')
+      panel.id = 'panel'
+      panel.popover = 'manual'
+      panel.style.cssText = 'inset: 0; width: 100%; height: 100%'
+      const button = document.createElement('button')
+      button.textContent = 'Open from the panel'
+      button.addEventListener('click', () => fixture.setShow('a', true))
+      panel.append(button)
+      document.body.append(panel)
+      panel.showPopover()
+    })
+    const button = page.getByText('Open from the panel')
+    await button.click()
+    await app.expectEvent('a', 'opened')
+    await app.expectFocus('content of a')
+    await page.click('#a-close')
+    await app.expectEvent('a', 'closed')
+    await expect(button).toBeFocused()
+    await expect(page.locator('#panel')).toBeVisible()
+  })
+
   test('one over a modal in the top layer goes to the top layer as well', async ({ app, page }) => {
     await app.goto()
     await app.open('a')
