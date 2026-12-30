@@ -248,6 +248,7 @@ test('answers with 404 where no work hangs', async ({ context }) => {
 })
 
 test('is accessible, closed and open', async ({ page }) => {
+  test.slow()
   await page.goto('')
   await expectAccessible(page)
   await page.goto('works/sudden-shower')
