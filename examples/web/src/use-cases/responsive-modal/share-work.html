@@ -1,0 +1,37 @@
+<final-modal id="share" class="responsive-modal" overlay-transition="responsive-modal-overlay" aria-labelledby="share-title">
+  <div slot="overlay" class="responsive-modal__overlay"></div>
+  <div class="responsive-modal__content">
+    <div class="responsive-modal__header">
+      <h2 id="share-title">Share</h2>
+      <button type="button" class="icon-button" aria-label="Close" command="--close" commandfor="share"><i class="icon icon--x"></i></button>
+    </div>
+    <div class="responsive-modal__body" tabindex="0">
+      <div class="share">
+        <figure class="share__card">
+          <img src="art/unicorn-1400.webp" alt="">
+          <figcaption>
+            <span class="work-title">The Unicorn Rests in a Garden</span>
+            <span class="muted">atrium.example/unicorn</span>
+          </figcaption>
+        </figure>
+        <button type="button" class="button button--primary copy" value="https://atrium.example/unicorn">
+          <span><i class="icon icon--copy"></i>Copy link</span>
+          <span><i class="icon icon--check"></i>Copied</span>
+        </button>
+        <span class="visually-hidden" role="status"></span>
+        <div class="share__citation">
+          <h3>Citation</h3>
+          <p><span class="work-title">The Unicorn Rests in a Garden</span>, 1495–1505. Wool, silk, silver and gilt threads. Atrium. https://atrium.example/unicorn</p>
+          <button type="button" class="button copy" value="The Unicorn Rests in a Garden, 1495–1505. Wool, silk, silver and gilt threads. Atrium. https://atrium.example/unicorn">
+            <span><i class="icon icon--copy"></i>Copy citation</span>
+            <span><i class="icon icon--check"></i>Copied</span>
+          </button>
+          <span class="visually-hidden" role="status"></span>
+        </div>
+      </div>
+    </div>
+    <div class="responsive-modal__footer">
+      <button type="button" class="button"><i class="icon icon--share-2"></i>More ways to share</button>
+    </div>
+  </div>
+</final-modal>
