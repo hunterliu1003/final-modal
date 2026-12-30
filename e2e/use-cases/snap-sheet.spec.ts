@@ -41,11 +41,11 @@ async function flickList(page: Page) {
   }
   const released = await top(work)
   await finger.up({ moving: true })
-  await expectStop(page, 'Full height')
   await expect.poll(async () => {
     await page.clock.runFor(16)
     return top(work)
   }, { intervals: [16] }).toBeLessThan(released - 100)
+  await expectStop(page, 'Full height')
 }
 
 test.beforeEach(({ page }) => visit(page, 'snap-sheet'))
@@ -138,6 +138,7 @@ test('scrolls on after a flick, and the touch that stops it chooses nothing', { 
   expect(await top(work)).toBeCloseTo(stopped, 0)
 
   await (await touch(page, work)).up()
+  await page.clock.runFor(16)
   await expect(heading(page)).toHaveText('The Dance Class')
   await expectStop(page, 'Half height')
 })
