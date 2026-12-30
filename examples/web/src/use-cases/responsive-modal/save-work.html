@@ -1,0 +1,53 @@
+<final-modal
+  id="save"
+  class="responsive-modal"
+  overlay-transition="responsive-modal-overlay"
+  aria-labelledby="save-title"
+  aria-describedby="save-text"
+>
+  <div slot="overlay" class="responsive-modal__overlay"></div>
+  <div class="responsive-modal__content">
+    <div class="responsive-modal__header">
+      <h2 id="save-title">Save to a list</h2>
+      <p id="save-text">Find it again on your visit.</p>
+      <button type="button" class="icon-button" aria-label="Close" command="--close" commandfor="save"><i class="icon icon--x"></i></button>
+    </div>
+    <div class="responsive-modal__body" tabindex="0">
+      <div class="save">
+        <label class="save__list" data-others="4">
+          <img src="art/great-wave-640.webp" alt="">
+          <span>
+            <span>To see on Sunday</span>
+            <span class="muted">4 works</span>
+          </span>
+          <input type="checkbox" class="checkbox icon--check">
+        </label>
+        <label class="save__list" data-others="2">
+          <img src="art/hippo-640.webp" alt="">
+          <span>
+            <span>With the kids</span>
+            <span class="muted">2 works</span>
+          </span>
+          <input type="checkbox" class="checkbox icon--check">
+        </label>
+        <template>
+          <label class="save__list save__list--new" data-others="0">
+            <img src="art/unicorn-640.webp" alt="">
+            <span>
+              <span></span>
+              <span class="muted"></span>
+            </span>
+            <input type="checkbox" class="checkbox icon--check" checked>
+          </label>
+        </template>
+        <form class="save__new">
+          <input aria-label="New list" placeholder="New list" autocomplete="off" enterkeyhint="done">
+          <button class="button">Add</button>
+        </form>
+      </div>
+    </div>
+    <div class="responsive-modal__footer">
+      <button type="button" class="button button--primary" command="--close" commandfor="save">Done</button>
+    </div>
+  </div>
+</final-modal>
