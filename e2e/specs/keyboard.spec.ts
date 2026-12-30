@@ -26,6 +26,18 @@ test.describe('Esc', () => {
     })).toEqual({ key: 'Escape', defaultPrevented: false })
   })
 
+  test('Esc that drops a word of an input method does not close the modal', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await app.clearLog()
+    /** Safari sends it when the composition is over, and then only its code tells. */
+    for (const init of [{ isComposing: true }, { keyCode: 229 }])
+      await page.locator('#a-input').dispatchEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init })
+    expect(await app.log()).toEqual([])
+    await page.press('#a-input', 'Escape')
+    await app.expectLog(CLOSED_BY_USER)
+  })
+
   test('Esc does nothing while the focus is outside the modal', async ({ app, page }) => {
     await app.goto({ a: { focusTrap: false } })
     await page.focus('#page-input')
