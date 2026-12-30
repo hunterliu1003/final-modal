@@ -139,6 +139,26 @@ lockScroll(document.querySelector(".sidebar"));
 clearAllScrollLocks();
 ```
 
+### `unlockCopy(target)`
+
+Gives the copy of a locked element its own styles back. Turbo Drive keeps a copy of `<body>` for the way back: one made during a lock has the styles of the lock, and would stay locked. Locking the copy and unlocking it again does the same.
+
+```typescript
+function unlockCopy(target?: ScrollLockTarget): void;
+```
+
+**Parameters:**
+
+- `target?: ScrollLockTarget` - The copy (defaults to `document.body`). Nothing happens to an element that is locked itself, or never was.
+
+**Example:**
+
+```js
+import { unlockCopy } from "@final-modal/scroll-lock";
+
+document.addEventListener("turbo:render", () => unlockCopy(document.body));
+```
+
 ### `createScrollLock()`
 
 Creates an isolated instance with its own lock registry. Reference counts, `isScrollLocked()` and `clearAllScrollLocks()` of an instance only see the locks made through it.

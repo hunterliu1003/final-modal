@@ -83,6 +83,23 @@ test.describe('a click outside the content', () => {
     await app.expectLog(CLOSED_BY_USER)
   })
 
+  test('the scrollbar of a modal that scrolls its content does not close it', async ({ app, page }) => {
+    await app.goto({ css: ['classic-scrollbars'], a: { style: { overflowY: 'auto' }, contentStyle: { height: '2000px' } } })
+    await app.open('a')
+    await app.clearLog()
+    const scrolled = () => app.root('a').evaluate(root => root.scrollTop)
+    await drag(page, [992, 100], [992, 200])
+    await expect.poll(scrolled).toBeGreaterThan(0)
+    /** The one of macOS lies over the content, and only shows by what it does. */
+    await page.mouse.move(...OUTSIDE)
+    await page.mouse.down()
+    await app.root('a').evaluate(root => root.scrollTop = 0)
+    await page.mouse.up()
+    expect(await app.log()).toEqual([])
+    await page.mouse.click(...OUTSIDE)
+    await app.expectLog(CLOSED_BY_USER)
+  })
+
   test('only the primary button closes the modal', async ({ app, page }) => {
     await app.goto()
     await app.openByClick('a')

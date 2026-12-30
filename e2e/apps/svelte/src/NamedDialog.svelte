@@ -1,4 +1,4 @@
-<script lang='ts'>
+<script lang="ts">
   import { FinalDialog } from '@final-modal/svelte'
   import { untrack } from 'svelte'
   import { useFixture } from './fixture'

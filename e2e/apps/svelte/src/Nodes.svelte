@@ -1,4 +1,4 @@
-<script lang='ts'>
+<script lang="ts">
   import type { ContentNode } from '../../../shared/fixture'
   import Nodes from './Nodes.svelte'
 
