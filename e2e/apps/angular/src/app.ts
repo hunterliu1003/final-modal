@@ -1,6 +1,6 @@
 import type { Type, ViewRef } from '@angular/core'
 import type { Name } from '../../../shared/fixture'
-import { afterNextRender, ApplicationRef, Component, DestroyRef, Directive, effect, inject, Injectable, input, signal, TemplateRef, untracked, ViewContainerRef } from '@angular/core'
+import { afterNextRender, ApplicationRef, Component, createComponent, DestroyRef, Directive, effect, EnvironmentInjector, inject, Injectable, Injector, input, signal, TemplateRef, untracked, ViewContainerRef } from '@angular/core'
 import { FinalModals, injectModal } from '@final-modal/angular'
 import { NodeList } from './content'
 import { FIXTURE, HOST, STATE } from './fixture'
@@ -10,6 +10,31 @@ import { OwnDialog } from './own'
 @Injectable({ providedIn: 'root' })
 export class Outside {
   readonly modal = injectModal({ component: NamedModal, inputs: { name: 'o' } })
+}
+
+@Component({
+  selector: 'outer-modal',
+  imports: [NamedModal],
+  host: HOST,
+  template: `<named-modal [name]="name()" />`,
+})
+class OuterModal {
+  readonly name = input.required<Name>()
+
+  constructor() {
+    const page = inject(PageModals)
+    page.handles.h = page.createHandle('h')
+  }
+}
+
+@Component({ selector: 'overlay-panel', template: '' })
+class OverlayPanel {
+  constructor() {
+    const page = inject(PageModals)
+    page.handles.h = page.createHandle('h')
+    if (page.config.open?.includes('h'))
+      page.handles.h.open()
+  }
 }
 
 /** Declares every modal, and creates the ones that are opened from code. */
@@ -47,20 +72,30 @@ export class Outside {
 class PageModals {
   private readonly fixture = inject(FIXTURE)
   protected readonly state = inject(STATE)
-  protected readonly config = this.fixture.config
+  readonly config = this.fixture.config
   protected readonly own = this.fixture.events('l')
   protected readonly ownNodes = this.fixture.content('l')
+  readonly handles = { h: this.createHandle('h'), k: this.createHandle('k') }
 
   constructor() {
-    const handles = { h: this.createHandle('h'), k: this.createHandle('k') }
     const { open, close, toggle, closeAll, opened } = inject(FinalModals)
     const app = inject(ApplicationRef)
-    afterNextRender(() => this.fixture.connect({ open, close, toggle, closeAll, opened, handles, rendered: () => app.whenStable() }))
+    const injectors = { environmentInjector: inject(EnvironmentInjector), elementInjector: inject(Injector) }
+    if (this.config.inside === 'h-in-overlay') {
+      /** As a `ComponentPortal` does it. */
+      afterNextRender(() => {
+        const { hostView, location } = createComponent(OverlayPanel, injectors)
+        document.body.append(location.nativeElement)
+        app.attachView(hostView)
+      })
+    }
+    afterNextRender(() => this.fixture.connect({ open, close, toggle, closeAll, opened, handles: this.handles, rendered: () => app.whenStable() }))
   }
 
-  private createHandle(name: 'h' | 'k') {
+  createHandle(name: 'h' | 'k') {
     const { status: tell } = this.fixture.events(name)
-    const component: Type<Pick<NamedModal, 'name'>> = this.config.bindsOpen ? BoundModal : NamedModal
+    const outer = name === 'k' && this.config.inside === 'h-in-k'
+    const component: Type<Pick<NamedModal, 'name'>> = outer ? OuterModal : this.config.bindsOpen ? BoundModal : NamedModal
     const { open, close, destroy, status } = injectModal({
       component,
       inputs: { name },
