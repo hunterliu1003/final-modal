@@ -3,15 +3,16 @@ import type { StackEntry } from './page'
 import type { SwipeState } from './swipe'
 import type { LayerState, TransitionHost, TransitionRunner } from './transition'
 import type { ModalOptions, ModalToggle } from './types'
-import { closest, contains } from './dom'
+import { closest, contains, targetOf } from './dom'
 import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
+import { isStray } from './press'
 import { createScrollHold } from './scroll'
 import { changed, findDialogBelow, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
 import { createStore } from './store'
 import { createSwipe } from './swipe'
-import { enterTopLayer, isAboveTopLayer, leaveTopLayer, watchMoves } from './topLayer'
+import { enterTopLayer, isAboveTopLayer, isClipped, leaveTopLayer, watchMoves } from './topLayer'
 import { noop } from './utils'
 
 export interface ModalState extends LifecycleState, SwipeState {
@@ -115,6 +116,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     overlay: () => options().hideOverlay ? 'none' : options().overlayBehavior ?? 'auto',
     trapsFocus: () => options().focusTrap !== false,
     covers: () => options().background !== 'interactive',
+    awaitsFocus: () => !focus.hasStarted(),
     setIndex: index => store.set({ index }),
     setOverlayVisible,
     dialogsChanged,
@@ -174,6 +176,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     done = finished
     swipe.goBack()
     if (!server) {
+      if (elements.root)
+        elements.root.inert = false
       focus.rememberOpener()
       listenToKeys()
     }
@@ -187,6 +191,12 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     swipe.letGo()
     leaveStack(stack, entry)
     focus.blur()
+    const { root } = elements
+    /** Focus that comes in now would go away with it, such as to a field that turns out to be wrong. */
+    focus.afterReturn(() => {
+      if (root && !lifecycle.get().open)
+        root.inert = true
+    })
     advance()
   }
 
@@ -223,7 +233,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     const { root } = elements
     if (!root?.showPopover || !root.isConnected || suspended || !lifecycle.get().open)
       return false
-    if (root !== raised && !topLayer?.(root) && !isAboveTopLayer(stack, entry))
+    if (root !== raised && !topLayer?.(root) && !isAboveTopLayer(stack, entry) && !isCaught(root))
       return false
     if (root !== raised) {
       raised = root
@@ -231,6 +241,11 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       moves = watchMoves(root, raise)
     }
     return enterTopLayer(root)
+  }
+
+  /** By a transform of the dialog it was moved into. */
+  function isCaught(root: HTMLElement) {
+    return root.parentElement === store.get().coveringDialog && isClipped(root)
   }
 
   function raise() {
@@ -387,8 +402,13 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   /** On window: React, Solid and Svelte call a handler of the content later than a listener on the modal, and it has to come first to keep Esc for itself. */
   function listenToKeys(target: Window = window) {
     keys ??= new AbortController()
-    target.addEventListener('keydown', onKeydownCapture, { capture: true, signal: keys.signal })
-    target.addEventListener('keydown', onKeydown, { signal: keys.signal })
+    const { signal } = keys
+    target.addEventListener('keydown', (e) => {
+      onKeydownCapture(e)
+      /** Behind what a popup in the modal has put on window since it opened. */
+      target.removeEventListener('keydown', onKeydown)
+      target.addEventListener('keydown', onKeydown, { signal })
+    }, { capture: true, signal })
   }
 
   function takesEsc(e: KeyboardEvent) {
@@ -396,9 +416,25 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     return e.key === 'Escape' && !e.isComposing && findPressed(stack, e) === entry
   }
 
+  /** The selects, menus and popovers in the modal that are open, as far as their controls tell. */
+  const countPopups = () => elements.root?.querySelectorAll('[aria-expanded="true"]:is([aria-haspopup], [role="combobox"])').length ?? 0
+  let popups = 0
+
+  /** The browser closes them with Esc, one after another, and a dialog only then. */
+  function hasPopover() {
+    const { root } = elements
+    return Array.from(root?.querySelectorAll<HTMLElement>('[popover]') ?? [])
+      .some(element => element.popover !== 'manual' && element.matches(':popover-open'))
+      /** The list of a select with `appearance: base-select` is one, too. */
+      || (!!globalThis.CSS?.supports?.('selector(:open)') && !!root?.querySelector('select:open'))
+  }
+
   /** Inside a dialog, Esc also asks the dialog to close, even when the content keeps the key from getting here. */
   function onKeydownCapture(e: KeyboardEvent) {
-    if (!takesEsc(e) || !isInDialog())
+    if (!takesEsc(e))
+      return
+    popups = countPopups()
+    if (!isInDialog())
       return
     for (const name of ['stopPropagation', 'stopImmediatePropagation'] as const) {
       const stop = e[name]
@@ -414,10 +450,14 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     if (!takesEsc(e) || handled.has(e))
       return
     handled.add(e)
+    if (hasPopover())
+      return
+    /** Without a popup, an app can prevent the default of every Esc, and count on its modals closing all the same. */
+    const isForPopup = popups > 0 && (e.defaultPrevented || countPopups() < popups)
     if (isInDialog())
       e.preventDefault()
     /** Held down, it would close the modals below one after another. */
-    if (!e.repeat && (options().escToClose ?? true))
+    if (!isForPopup && !e.repeat && (options().escToClose ?? true))
       lifecycle.setOpen(false)
   }
 
@@ -426,18 +466,28 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   }
 
   let pressed: EventTarget | null = null
+  let scrollTop: number | undefined
+
+  /** Where the root scrolls its content, and has a scrollbar that takes room. */
+  function isOnScrollbar({ offsetX, offsetY }: MouseEvent) {
+    const { clientWidth = 0, clientHeight = 0 } = elements.root ?? {}
+    return offsetX < 0 || offsetX >= clientWidth || offsetY >= clientHeight
+  }
 
   function onMousedown(e: MouseEvent) {
-    /** The second click of a double one was meant for what opened the modal. */
-    pressed = e.button === 0 && e.detail < 2 ? e.target : null
+    pressed = e.button === 0 && !isStray() ? targetOf(e) : null
+    if (pressed === elements.root && isOnScrollbar(e))
+      pressed = null
+    scrollTop = elements.root?.scrollTop
     /** It would take the focus out of the modal, and Esc with it. */
-    if (e.target === elements.root)
+    if (targetOf(e) === elements.root)
       e.preventDefault()
   }
 
   /** A click that started on the content and ended on the root must not count as outside. */
   function onMouseup(e: MouseEvent) {
-    const outside = pressed === elements.root && e.target === elements.root
+    /** The scrollbar of macOS lies over the content, and only shows by what it does. */
+    const outside = pressed === elements.root && targetOf(e) === elements.root && scrollTop === elements.root?.scrollTop
     pressed = null
     if (!outside)
       return

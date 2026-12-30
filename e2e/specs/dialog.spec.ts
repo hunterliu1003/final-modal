@@ -49,7 +49,7 @@ test.describe('a dialog', () => {
     /** A browser lets a page refuse only once after each click. */
     await page.click('#d-input')
     await page.keyboard.press('Escape')
-    const refused = ['d:cancel', 'd:beforeClose', ...(app.platform.controlled ? [] : ['d:update:true'])]
+    const refused = ['d:cancel', 'd:beforeClose', ...(app.platform.repeatsOpen ? ['d:update:true'] : [])]
     await expectLog(app, refused)
     await expect(page.locator('#d:modal')).toBeVisible()
 
@@ -72,6 +72,19 @@ test.describe('a dialog', () => {
     expect(await app.log()).toEqual([])
     await page.mouse.click(...OUTSIDE)
     await expectLog(app, CLOSED_BY_USER)
+  })
+
+  test('with closedby any stays open after a double click on what opens it', async ({ app, page }) => {
+    await app.goto({ d: { closedby: 'any' } })
+    await page.click('#open-d')
+    await expect(page.locator('#d:modal')).toBeVisible()
+    await app.clearLog()
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.up({ clickCount: 2 })
+    await expect(page.locator('#d:modal')).toBeVisible()
+    expect(await app.log()).not.toContain('d:beforeClose')
+    await page.mouse.click(...OUTSIDE)
+    await app.expectEvent('d', 'closed')
   })
 
   test('with modal false leaves the page usable, and does not take Esc', async ({ app, page }) => {
@@ -250,7 +263,7 @@ test.describe('a dialog', () => {
 
 test.describe('a modal over a dialog', () => {
   test('is in the dialog, covers the window and can be used', async ({ app, page }) => {
-    await app.goto()
+    await app.goto({ over: 'd' })
     await openWithModalOver(app)
     await expect(page.locator('#d #a')).toBeVisible()
     expect(await app.root('a').boundingBox()).toEqual({ x: 0, y: 0, width: 1000, height: 700 })
@@ -264,7 +277,7 @@ test.describe('a modal over a dialog', () => {
   })
 
   test('takes Esc, which leaves the dialog for the next one, and is in the body again without it', async ({ app, page }) => {
-    await app.goto()
+    await app.goto({ over: 'd' })
     await openWithModalOver(app)
     await app.clearLog()
     await page.keyboard.press('Escape')
@@ -274,13 +287,16 @@ test.describe('a modal over a dialog', () => {
     await page.click('#d-input')
     await page.keyboard.press('Escape')
     await expectLog(app, CLOSED_BY_USER)
+    /** Declared in the dialog for good, it opens with that only. */
+    if (app.platform.inPlace)
+      return
     await app.open('a')
     await expect(page.locator('body > #a')).toBeVisible()
   })
 
   test('keeps Esc from the dialog also when it does not close itself', async ({ app, page }) => {
     for (const config of [{ a: { escToClose: false } }, { content: { a: 'stops-esc' as const } }]) {
-      await app.goto(config)
+      await app.goto({ over: 'd', ...config })
       await openWithModalOver(app)
       await app.clearLog()
       await page.click('#a-input')
@@ -294,8 +310,28 @@ test.describe('a modal over a dialog', () => {
     }
   })
 
+  test('lets Esc close a popover of the browser in it first, in a dialog and without one', async ({ app, page }) => {
+    for (const over of ['d', undefined] as const) {
+      await app.goto({ over })
+      await (over ? openWithModalOver(app) : app.openByClick('a'))
+      await page.evaluate(() => {
+        const menu = document.createElement('div')
+        menu.id = 'menu'
+        menu.popover = 'auto'
+        document.querySelector('#a .vfm__content')!.append(menu)
+        menu.showPopover()
+      })
+      await app.clearLog()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('#menu')).toBeHidden()
+      expect(await app.log()).toEqual([])
+      await page.keyboard.press('Escape')
+      await expectLog(app, MODAL_CLOSED_BY_USER)
+    }
+  })
+
   test('is all that a click outside closes, also with closedby any on the dialog', async ({ app, page }) => {
-    await app.goto({ d: { closedby: 'any' } })
+    await app.goto({ over: 'd', d: { closedby: 'any' } })
     await openWithModalOver(app)
     await app.clearLog()
     await page.mouse.click(...OUTSIDE)
@@ -307,7 +343,7 @@ test.describe('a modal over a dialog', () => {
   })
 
   test('is in the upper one of two dialogs, and Esc closes one at a time', async ({ app, page }) => {
-    await app.goto()
+    await app.goto({ over: 'e' })
     await page.click('#open-d')
     await app.expectEvent('d', 'opened')
     await page.click('#d-open-e')
@@ -323,6 +359,13 @@ test.describe('a modal over a dialog', () => {
     }
   })
 
+  test('covers the screen when a transform of the dialog would clip it, with no backdrop but its own overlay', async ({ app }) => {
+    await app.goto({ over: 'd', css: ['transformed'] })
+    await openWithModalOver(app)
+    await expect.poll(() => app.root('a').boundingBox()).toEqual({ x: 0, y: 0, width: 1000, height: 700 })
+    expect(await app.root('a').evaluate(root => getComputedStyle(root, '::backdrop').display)).toBe('none')
+  })
+
   test('is not moved into the dialog with appendTo false, nor into one that leaves the page usable', async ({ app, page }) => {
     await app.goto({ a: { appendTo: false } })
     await app.open('d')
@@ -331,19 +374,19 @@ test.describe('a modal over a dialog', () => {
 
     await app.goto({ d: { modal: false } })
     await openWithModalOver(app)
-    await expect(page.locator('body > #a')).toBeVisible()
+    await expect(app.inPlace('a')).toBeVisible()
   })
 
   test('is not lost when the dialog closes first', async ({ app, page }) => {
-    await app.goto()
+    await app.goto({ over: 'd' })
     await openWithModalOver(app)
     await page.evaluate(() => fixture.setShow('d', false))
     await app.expectEvent('d', 'closed')
-    /** It may have closed with the dialog. */
-    await expect.poll(() => page.evaluate(() => {
+    /** It may have closed with the dialog, or be hidden with it when it is declared in there. */
+    await expect.poll(() => page.evaluate((inPlace) => {
       const root = document.getElementById('a')
-      return !root || root.contains(document.elementFromPoint(500, 350))
-    })).toBe(true)
+      return !root || (inPlace && !root.checkVisibility()) || root.contains(document.elementFromPoint(500, 350))
+    }, app.platform.inPlace)).toBe(true)
     await app.close('a')
     await expect(app.root('a')).toHaveCount(0)
     await app.expectLocked(false)
@@ -358,7 +401,7 @@ test.describe('a dialog over a modal', () => {
       await app.goto({ dialogInside })
       await app.openByClick('a')
       await app.open('d')
-      await expect(page.locator('body > #a')).toHaveCount(1)
+      await expect(app.inPlace('a')).toHaveCount(1)
       await app.expectFocus('d-input')
       await page.keyboard.press('Tab')
       await app.expectFocus('d-input-2')
@@ -394,6 +437,7 @@ test.describe('a dialog over a modal', () => {
   })
 
   test('declared in the modal it can still be used, when that moves out of a dialog that closes', async ({ app, page }) => {
+    test.skip(!!app.platform.inPlace, 'It stays where the page has written it.')
     await app.goto({ dialogInside: true })
     await app.open('e')
     await page.click('#e-open-a')

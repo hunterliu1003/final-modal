@@ -3,6 +3,7 @@ import {
   createScrollLock,
   lockScroll,
   unlockScroll,
+  unlockCopy,
   isScrollLocked,
   clearAllScrollLocks,
 } from "../src";
@@ -57,6 +58,8 @@ function touch(
   target.dispatchEvent(event);
   return event;
 }
+
+const nextTask = () => new Promise((resolve) => setTimeout(resolve));
 
 /** jsdom does not expand the overflow shorthand into its longhands, so the lock is read from the longhands themselves. */
 function overflowOf(el: HTMLElement) {
@@ -334,8 +337,6 @@ describe("reserveScrollBarGap", () => {
 });
 
 describe("when the app rewrites the locked element's style", () => {
-  const nextTask = () => new Promise((resolve) => setTimeout(resolve));
-
   beforeEach(() => {
     clearAllScrollLocks();
     document.body.removeAttribute("style");
@@ -405,6 +406,81 @@ describe("when the app rewrites the locked element's style", () => {
   });
 });
 
+/** Turbo Drive keeps a copy of `<body>`, and puts it back when the user goes back. */
+describe("a copy of a locked body", () => {
+  const original = document.body;
+
+  /** The copy is the body, and the lock on the original has been released. */
+  function copyWhileLocked(style: string) {
+    original.style.cssText = style;
+    lockScroll(original, { reserveScrollBarGap: true });
+    const copy = original.cloneNode(true) as HTMLElement;
+    unlockScroll(original);
+    document.body = copy;
+    return copy;
+  }
+
+  beforeEach(() => {
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(
+      globalThis.window.innerWidth - 15,
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clearAllScrollLocks();
+    document.body = original;
+    original.removeAttribute("style");
+  });
+
+  const own = "color: red; overflow-y: scroll; padding-right: 5px;";
+
+  it("gets its own styles back by unlockCopy()", () => {
+    const copy = copyWhileLocked(own);
+    expect(overflowOf(copy)).toEqual(LOCKED);
+    unlockCopy(copy);
+    expect(copy.outerHTML).toBe(`<body style="${own}"></body>`);
+  });
+
+  it("gets them back after a lock of its own, too", () => {
+    const copy = copyWhileLocked(own);
+    lockScroll(copy, { reserveScrollBarGap: true });
+    expect(copy.style.paddingRight).toBe("20px");
+    unlockScroll(copy);
+    expect(copy.outerHTML).toBe(`<body style="${own}"></body>`);
+  });
+
+  it("gets the ones that the app has set during the lock", async () => {
+    lockScroll(original);
+    original.style.overflowY = "scroll";
+    await nextTask();
+    const copy = original.cloneNode() as HTMLElement;
+    unlockCopy(copy);
+    expect(overflowOf(copy)).toEqual(["", "scroll"]);
+  });
+
+  it("is no element that is locked itself, nor one that never was", () => {
+    lockScroll(original);
+    unlockCopy(original);
+    expect(overflowOf(original)).toEqual(LOCKED);
+
+    unlockScroll(original);
+    original.style.overflowY = "hidden";
+    unlockCopy(original);
+    expect(overflowOf(original)).toEqual(["", "hidden"]);
+  });
+
+  it("is no element that an isolated instance has locked", () => {
+    const other = createScrollLock();
+    other.lockScroll(original);
+    lockScroll(original);
+    unlockScroll(original);
+    expect(overflowOf(original)).toEqual(LOCKED);
+    other.unlockScroll(original);
+    expect(overflowOf(original)).toEqual(UNLOCKED);
+  });
+});
+
 describe("iOS", () => {
   type ScrollLock = typeof import("../src");
   let ios: ScrollLock;
@@ -436,6 +512,74 @@ describe("iOS", () => {
     expect(touch("touchmove", document.body, [10, 20]).defaultPrevented).toBe(
       false,
     );
+  });
+
+  it("lets a finger look around while the page is zoomed in", () => {
+    vi.stubGlobal(
+      "visualViewport",
+      Object.assign(new EventTarget(), { scale: 2, offsetTop: 0 }),
+    );
+    ios.lockScroll(document.body);
+
+    expect(touch("touchmove", document.body, [10]).defaultPrevented).toBe(
+      false,
+    );
+    vi.unstubAllGlobals();
+  });
+
+  describe("when the keyboard has moved the page", () => {
+    const viewport = Object.assign(new EventTarget(), {
+      scale: 1,
+      offsetTop: 0,
+    });
+
+    /** The two numbers Safari changes: where the page is, and how much of that is up to the keyboard. */
+    function move(scrollY: number, offsetTop: number) {
+      vi.stubGlobal("scrollY", scrollY);
+      viewport.offsetTop = offsetTop;
+      globalThis.dispatchEvent(new Event("scroll"));
+      viewport.dispatchEvent(new Event("scroll"));
+    }
+
+    beforeEach(() => {
+      vi.stubGlobal("visualViewport", viewport);
+      vi.stubGlobal("scrollTo", ({ top }: { top: number }) =>
+        move(top, viewport.offsetTop),
+      );
+      move(600, 0);
+      ios.lockScroll(document.body);
+      move(962, 338);
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("takes the page back when the keyboard goes", () => {
+      move(962, 0);
+      expect(globalThis.scrollY).toBe(600);
+    });
+
+    it("takes it back too when the lock goes first", () => {
+      ios.unlockScroll(document.body);
+      move(962, 0.6875);
+      expect(globalThis.scrollY).toBe(600);
+    });
+
+    it.each([338, 0])(
+      "leaves it where the app has scrolled it, with %i of the keyboard's part left",
+      (offsetTop) => {
+        move(0, offsetTop);
+        expect(globalThis.scrollY).toBe(0);
+        move(0, 0);
+        expect(globalThis.scrollY).toBe(0);
+      },
+    );
+
+    it("leaves it to the next finger after the lock", () => {
+      ios.unlockScroll(document.body);
+      touch("touchstart", document.body, [10]);
+      move(962, 0);
+      expect(globalThis.scrollY).toBe(962);
+    });
   });
 
   it("lets a scrollable child scroll while it still can", () => {

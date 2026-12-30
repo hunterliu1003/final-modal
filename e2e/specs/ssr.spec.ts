@@ -19,7 +19,9 @@ test.describe('rendered by a server', () => {
     })
     const html = await (await page.request.get(urlOf(config))).text()
     expect(html).toMatch(/id="a"/)
-    expect(html).toMatch(/z-index:\s*1000/)
+    /** On an element that the page has written, the stylesheet sets it. */
+    if (!app.platform.inPlace)
+      expect(html).toMatch(/z-index:\s*1000/)
     expect(html).toMatch(/id="a-close"/)
 
     await app.goto(config, '/ssr')
@@ -42,7 +44,7 @@ test.describe('rendered by a server', () => {
     await page.click('#open-a')
     await app.expectEvent('a', 'opened')
     await expect(app.root('a')).toBeVisible()
-    expect(await app.root('a').evaluate(root => root.parentElement!.localName)).toBe('body')
+    expect(await app.root('a').evaluate(root => root.parentElement!.localName)).toBe(app.platform.inPlace ? 'main' : 'body')
   })
 
   test('a modal that was open is in the body the next time it opens', async ({ app, page }) => {
@@ -51,7 +53,7 @@ test.describe('rendered by a server', () => {
     await page.click('#a-close')
     await expect(app.root('a')).toHaveCount(0)
     await page.click('#open-a')
-    await expect(page.locator('body > #a')).toBeVisible()
+    await expect(app.inPlace('a')).toBeVisible()
     await app.expectFocus('content of a')
   })
 
@@ -112,7 +114,7 @@ test.describe('rendered by a server, before any script runs', () => {
   test('an open modal can be seen, but no closed one and no dialog', async ({ app, page }) => {
     await page.goto(urlOf({ open: ['a', 'd'], b: { keepMounted: true } }))
     await expect(app.content('a')).toBeVisible()
-    await expect(app.root('b')).toHaveCount(app.platform.portalsOnServer ? 1 : 0)
+    await expect(app.root('b')).toHaveCount(app.platform.sendsClosed ? 1 : 0)
     for (const part of [app.root('b'), app.overlay('b'), app.content('b'), app.root('d')])
       await expect(part).toBeHidden()
     await expect(app.root('c')).toHaveCount(0)

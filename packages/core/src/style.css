@@ -23,6 +23,10 @@
     color: inherit;
     background: none;
   }
+  /* Its overlay is an element. Important, against a style of the page for the backdrops of its dialogs. */
+  .vfm[popover]::backdrop {
+    display: none !important;
+  }
   .vfm--overlay {
     z-index: -1;
     background-color: rgba(0, 0, 0, 0.5);

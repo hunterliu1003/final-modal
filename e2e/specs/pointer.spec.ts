@@ -59,18 +59,6 @@ test.describe('a click outside the content', () => {
     await app.expectEvent('a', 'opened')
   })
 
-  test('the second click of a double click on what opened the modal does not close it', async ({ app, page }) => {
-    await app.goto()
-    const { x, y, width, height } = (await page.locator('#open-a').boundingBox())!
-    await page.mouse.click(x + width / 2, y + height / 2)
-    await app.expectEvent('a', 'opened')
-    await page.mouse.down({ clickCount: 2 })
-    await page.mouse.up({ clickCount: 2 })
-    await app.expectEvent('a', 'opened')
-    await page.mouse.click(x + width / 2, y + height / 2)
-    await app.expectEvent('a', 'closed')
-  })
-
   test('a press or a release outside alone does nothing, and the focus stays inside', async ({ app, page }) => {
     await app.goto()
     await app.openByClick('a')
@@ -90,6 +78,23 @@ test.describe('a click outside the content', () => {
     await app.clearLog()
     await drag(page, OUTSIDE, INSIDE)
     await drag(page, INSIDE, OUTSIDE)
+    expect(await app.log()).toEqual([])
+    await page.mouse.click(...OUTSIDE)
+    await app.expectLog(CLOSED_BY_USER)
+  })
+
+  test('the scrollbar of a modal that scrolls its content does not close it', async ({ app, page }) => {
+    await app.goto({ css: ['classic-scrollbars'], a: { style: { overflowY: 'auto' }, contentStyle: { height: '2000px' } } })
+    await app.open('a')
+    await app.clearLog()
+    const scrolled = () => app.root('a').evaluate(root => root.scrollTop)
+    await drag(page, [992, 100], [992, 200])
+    await expect.poll(scrolled).toBeGreaterThan(0)
+    /** The one of macOS lies over the content, and only shows by what it does. */
+    await page.mouse.move(...OUTSIDE)
+    await page.mouse.down()
+    await app.root('a').evaluate(root => root.scrollTop = 0)
+    await page.mouse.up()
     expect(await app.log()).toEqual([])
     await page.mouse.click(...OUTSIDE)
     await app.expectLog(CLOSED_BY_USER)
@@ -117,6 +122,78 @@ test.describe('a click outside the content', () => {
     await drag(page, INSIDE, OUTSIDE)
     await page.mouse.click(...OUTSIDE)
     await app.expectLog(['a:clickOutside', 'a:clickOutside'])
+  })
+})
+
+test.describe('the second click of a double one', () => {
+  async function centerOf(page: Page, selector: string): Promise<Point> {
+    const { x, y, width, height } = (await page.locator(selector).boundingBox())!
+    return [x + width / 2, y + height / 2]
+  }
+
+  /** The browser counts the clicks, and Playwright only when told. */
+  async function doubleClick(page: Page, selector: string) {
+    await page.mouse.click(...await centerOf(page, selector))
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.up({ clickCount: 2 })
+  }
+
+  test('does not close the modal that the first one opened, and a click after that does', async ({ app, page }) => {
+    await app.goto()
+    await doubleClick(page, '#open-a')
+    await app.expectEvent('a', 'opened')
+    await page.mouse.click(...await centerOf(page, '#open-a'))
+    await app.expectEvent('a', 'closed')
+  })
+
+  test('presses nothing in a modal that the first one opened, nor behind one that it closed', async ({ app, page }) => {
+    await app.goto({ b: { contentTransition: 'slowest' } })
+    await app.openByClick('a')
+    /** The buttons of both modals are in the same places. */
+    await doubleClick(page, '#a-open-b')
+    await app.expectEvent('b', 'opened')
+    await doubleClick(page, '#b-close')
+    await app.expectEvent('b', 'closed')
+    expect(await app.log()).not.toContain('c:beforeOpen')
+    await app.expectEvent('a', 'opened')
+    await app.expectFocus('a-open-b')
+    await page.click('#a-close')
+    await app.expectEvent('a', 'closed')
+  })
+
+  test('presses what is behind the modal when the first one was outside of it', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'slowest' } })
+    const { clicks } = await pageButton(page)
+    await app.open('a')
+    await doubleClick(page, '#page-button')
+    await expect.poll(clicks).toBe('1')
+  })
+
+  test('counts in the modal that both were in', async ({ app, page }) => {
+    await app.goto({ a: { clickToClose: false } })
+    await app.openByClick('a')
+    await app.clearLog()
+    await doubleClick(page, '#open-a')
+    await app.expectLog(['a:clickOutside', 'a:clickOutside'])
+    await doubleClick(page, '#a-input')
+    await app.expectFocus('a-input')
+  })
+
+  test.describe('with a finger', () => {
+    test.use({ hasTouch: true })
+
+    test('neither closes the modal that the first one opened, nor presses anything in it', async ({ app, page }) => {
+      await app.goto()
+      for (const [selector, name] of [['#open-a', 'a'], ['#a-open-b', 'b']] as const) {
+        const point = await centerOf(page, selector)
+        await page.touchscreen.tap(...point)
+        await page.touchscreen.tap(...point)
+        await app.expectEvent(name, 'opened')
+        await app.expectFocus(`content of ${name}`)
+      }
+      expect(await app.log()).not.toContain('a:beforeClose')
+      expect(await app.log()).not.toContain('c:beforeOpen')
+    })
   })
 })
 
@@ -171,13 +248,13 @@ test.describe('an interactive background', () => {
 test.describe('a leaving modal', () => {
   for (const background of ['non-interactive', 'interactive'] as const) {
     test(`a leaving modal with background: '${background}' lets clicks through to the one below`, async ({ app, page }) => {
-      await app.goto({ b: { background, contentTransition: 'slowest' } })
+      await app.goto({ b: { background, contentTransition: { name: 'slowest', duration: { leave: 60_000 } } } })
       await app.openByClick('a', 'b')
       await app.clearLog()
       await page.evaluate(() => void fixture.close('b'))
       /** Its place is under the content of `b`. */
       await page.click('#a-close')
-      await app.expectLog(['b:beforeClose', 'b:update:false', 'a:beforeClose', 'a:update:false', 'a:closed', 'b:closed'])
+      await app.expectLog(['b:beforeClose', 'b:update:false', 'a:beforeClose', 'a:update:false', 'a:closed'])
     })
   }
 

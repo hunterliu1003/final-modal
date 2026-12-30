@@ -25,6 +25,7 @@ export interface Props {
   clickToClose?: boolean
   escToClose?: boolean
   background?: 'interactive' | 'non-interactive'
+  /** `setReturnFocus: 'as given'` for a function that returns what it is given. */
   focusTrap?: false | Record<string, unknown>
   lockScroll?: boolean
   reserveScrollBarGap?: boolean
@@ -60,6 +61,8 @@ export interface Config extends Partial<Record<Name, Props>> {
   inside?: 'b-in-a' | 'e-in-d'
   /** `d` is declared in the content of `a`. */
   dialogInside?: boolean
+  /** The dialog that `a` opens over, where a modal stays in place and has to be declared in there. */
+  over?: 'd' | 'e'
   /** Where `a` and `b` are declared. */
   place?: 'scroller' | 'relative'
   /** The open state is bound, but what the modal writes back is ignored. */
@@ -158,6 +161,7 @@ const Z_INDEX: Record<string, (context: { index: number }) => number | undefined
 function resolveProps({ zIndexFn, contentTransition, overlayTransition, appendTo, ...props }: Props): Props {
   return {
     ...props,
+    ...(props.focusTrap && props.focusTrap.setReturnFocus === 'as given' && { focusTrap: { ...props.focusTrap, setReturnFocus: (element: Element) => element } }),
     ...(appendTo !== undefined && { appendTo: appendTo === 'closed shadow root' ? createClosedRoot() as any : appendTo }),
     ...(zIndexFn && { zIndexFn: Z_INDEX[zIndexFn] }),
     ...(contentTransition && { contentTransition: resolveTransition(contentTransition) }),
