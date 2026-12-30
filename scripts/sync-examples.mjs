@@ -21,6 +21,14 @@ const targets = {
   },
   'svelte': { public: 'public', src: 'src' },
   'solid': { public: 'public', src: 'src' },
+  'solid-ssr': {
+    'public': 'public',
+    'src/art.ts': 'src/art.ts',
+    'src/fonts.css': 'src/fonts.css',
+    'src/icons.css': 'src/icons.css',
+    'src/theme.css': 'src/theme.css',
+    'src/use-cases/artwork-page': 'src/artwork-page',
+  },
   'angular': { public: 'public', src: 'src' },
   'web': { public: 'public', src: 'src' },
   'svelte-kit': {
