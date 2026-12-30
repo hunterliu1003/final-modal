@@ -1,6 +1,6 @@
 import type { Dialog, LifecycleConfig, LifecycleState, ModalCloseResult, ModalHandle, ModalId, ModalOpenResult, ModalState, ModalStatus } from '@final-modal/core'
 import type { Definitions } from './options'
-import { contains, getActiveElement, parentOf } from '@final-modal/core'
+import { contains, getActiveElement, parentOf, unlockCopies } from '@final-modal/core'
 import { pageModals } from './modals'
 import { isSet } from './options'
 
@@ -168,6 +168,7 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
   }
 
   connectedCallback() {
+    unlockCopies(this)
     if (!this.#subscribed) {
       this.#subscribed = true
       this.#takeProperties()
