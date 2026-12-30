@@ -25,16 +25,18 @@ export interface ModalLifecycleProps {
 /** What an effect asks for belongs to the next render: only what was asked for before this one began is called back in its effects. */
 function createAfterRender(): AfterRender {
   let asked = $state(0)
+  /** `asked` as this render began: the effect of a modal inside can change that before the second effect here has run. */
+  let began = $state(0)
   let count = 0
   const waiting: (() => void)[] = []
   const rendered: (() => void)[] = []
 
   $effect.pre(() => {
-    if (asked)
-      rendered.push(...waiting.splice(0))
+    began = asked
+    rendered.push(...waiting.splice(0))
   })
   $effect(() => {
-    if (asked)
+    if (began)
       untrack(() => rendered.splice(0).forEach(callback => callback()))
   })
 
