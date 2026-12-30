@@ -124,11 +124,16 @@ export class StepsDialog {
         onCleanup(autoHeight(box, panels))
     })
 
+    let last: HTMLElement | undefined
     afterRenderEffect(() => {
       const heading = this.heading()
-      this.movedAt = performance.now()
-      /** Not while the sheet still comes in from below: Safari would scroll the page around a frame to it. */
-      heading?.focus({ preventScroll: heading.getBoundingClientRect().top > innerHeight })
+      /** The first one gets the focus from the modal. Twice, and a quick visitor loses it again. */
+      if (heading && last) {
+        this.movedAt = performance.now()
+        /** Not while the sheet still comes in from below: Safari would scroll the page around a frame to it. */
+        heading.focus({ preventScroll: heading.getBoundingClientRect().top > innerHeight })
+      }
+      last = heading
     })
 
     /** Before anything in it hears of the press, which a listener in the template cannot do. */
