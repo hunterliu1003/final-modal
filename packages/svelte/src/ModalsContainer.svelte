@@ -15,9 +15,12 @@ Renders the modals that `useModal()` opens: put one at the root of the app. Of s
   /** Only after that: before Svelte 5.52, a server computes it at once. */
   const { container, entries } = $derived(read())
 
+  /** In a microtask, because before Svelte 5.48.5 the block that threw still runs, and nothing can change in there. */
   function fail(entry: AppModalEntry, error: unknown) {
-    entry.handle.destroy()
-    report(error)
+    queueMicrotask(() => {
+      entry.handle.destroy()
+      report(error)
+    })
   }
 </script>
 
