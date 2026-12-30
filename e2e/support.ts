@@ -8,8 +8,9 @@ export { expect }
 
 /** `window.fixture`, see `connect()` in shared/fixture.ts. */
 interface WindowFixture extends Omit<Manager, 'handles' | 'opened'> {
-  openModals: Manager['opened']
+  /** The ids of the modals that `openModals()` gives. */
   opened: () => (PropertyKey | undefined)[]
+  openModals: Manager['opened']
   log: string[]
   samples: Sample[]
   hookCalls: string[]

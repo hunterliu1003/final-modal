@@ -396,6 +396,17 @@ test.describe('focus after a modal has closed', () => {
     expect(await app.focused()).toBe('open-a')
   })
 
+  test('a modal gives it back also when what its options are made of goes together with it', async ({ app, page }) => {
+    await app.goto()
+    await app.openByClick('a')
+    await page.evaluate(() => {
+      fixture.setProps('a', { class: 'gone' })
+      fixture.mount('a', false)
+    })
+    await expect(app.root('a')).toHaveCount(0)
+    await app.expectFocus('open-a')
+  })
+
   test('who gets the focus back is decided when the modal closes', async ({ app }) => {
     await app.goto({ a: { focusTrap: { setReturnFocus: '#page-input' } } })
     await app.openByClick('a')

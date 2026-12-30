@@ -60,7 +60,13 @@ export function moveInto(parent: ParentNode, node: Element, before: Node | null 
   const focused = getActiveElement()
   parent.insertBefore(node, before)
   if (focused instanceof HTMLElement && contains(node, focused))
-    focused.focus({ preventScroll: true })
+    refocus(focused)
+}
+
+/** For WebKit, the page stays inert below a dialog that has just closed, until something asks for the layout. */
+export function refocus(element: HTMLElement | undefined) {
+  element?.getBoundingClientRect()
+  element?.focus({ preventScroll: true })
 }
 
 /** Where an element is laid out: also in the slot it was given to, and out of a shadow root. */

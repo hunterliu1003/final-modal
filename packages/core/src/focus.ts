@@ -3,7 +3,7 @@ import type { ModalStack, Opener, StackEntry } from './page'
 import type { FocusTrapOptions } from './types'
 import type { AfterRender } from './utils'
 import { createFocusTrap } from 'focus-trap'
-import { contains, getActiveElement, hasPage, parentOf, treeOf } from './dom'
+import { contains, getActiveElement, hasPage, parentOf, refocus, treeOf } from './dom'
 import { getPage } from './page'
 import { lastPress } from './press'
 import { findContaining } from './stack'
@@ -129,6 +129,8 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   let trap: FocusTrap | undefined
   /** The root while it is open. Most frameworks take it off the page before they tell, or render it again elsewhere. */
   let known: HTMLElement | undefined
+  /** Whether focus-trap has asked where the focus is to go: it does so in a timer of its own, right before it moves it. */
+  let asked = false
   /** What had the focus in this modal when another one opened on top. */
   let left: Element | null = null
   let covered = false
@@ -149,7 +151,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     if (tree instanceof ShadowRoot)
       document.addEventListener('focusin', regain)
     const { initialFocus, setReturnFocus: _, ...others } = follow(focusTrap)
-    let asked = false
+    asked = false
     left = null
     trap = createFocusTrap(root, {
       /** Outside clicks must still reach clickToClose and an interactive background. */
@@ -229,11 +231,11 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   function regain() {
     const root = entry.element()
     if (root && trap?.active && !trap.paused && !contains(root, getActiveElement(root)))
-      contentOrRoot(root).focus()
+      refocus(contentOrRoot(root))
   }
 
   return {
-    hasStarted: () => !!trap,
+    hasStarted: () => !!trap && asked,
     /** Called before the modal renders: content that focuses itself would pass for what opened it. */
     rememberOpener() {
       /** Opened again while it was closing, the focus can still be inside: it keeps where it opened from before. */

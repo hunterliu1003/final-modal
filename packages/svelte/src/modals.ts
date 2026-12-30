@@ -57,8 +57,14 @@ export function onceMounted(change: () => void | (() => void)) {
   onMount(() => undo)
 }
 
-/** The modal opened from code that is being rendered: it opens every modal inside that has no `open` and is not in another one. */
-export const [getEntry, setEntry] = createContext<AppModalEntry | undefined>()
+/** The modal opened from code that is being rendered, for each modal in its component that is not inside another one. */
+interface RenderedEntry {
+  entry: AppModalEntry
+  /** How many of those it opens now. */
+  modals?: number
+}
+
+export const [getRenderedEntry, setRenderedEntry] = createContext<RenderedEntry | undefined>()
 
 /** The modal that the component is declared in: Svelte runs the effects of what is inside it first, and it has to open first. */
 export const [getParent, setParent] = createContext<ModalParent>()
@@ -144,6 +150,6 @@ export type ModalChildren = Snippet<[ModalContextValue]>
 
 /** For what is inside the component. */
 export function provideModal(modal: ModalContextValue) {
-  setEntry(undefined)
+  setRenderedEntry(undefined)
   setModal(modal)
 }
