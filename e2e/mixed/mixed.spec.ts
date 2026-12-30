@@ -2,6 +2,9 @@ import type { Page } from '@playwright/test'
 import { test as base, expect } from '@playwright/test'
 import { FRAMEWORKS } from './island'
 
+/** Of the page next to its scrollbar, without the margins of its body. */
+const WIDTH = 1000 - 15 - 16
+
 const test = base.extend<{ mixed: Mixed }>({
   async mixed({ page }, use) {
     const complaints: string[] = []
@@ -29,7 +32,7 @@ class Mixed {
     }
   }
 
-  /** The last one has the pointer, the focus and the only overlay. Native dialogs alone do not lock the page. */
+  /** The last one has the pointer, the focus and the only overlay. Native dialogs alone do not lock the page, which never changes its width. */
   async expectOpen(names: string[]) {
     const last = names.at(-1)!
     const isDialog = (name: string) => name.endsWith('-dialog')
@@ -42,17 +45,19 @@ class Mixed {
         focus: nameOf(document.activeElement),
         overlays: overlays.map(nameOf),
         locked: document.body.style.overflowY === 'hidden',
+        width: document.querySelector('nav')!.getBoundingClientRect().width,
       }
     }), names.join(' > ')).toEqual({
       pointer: last,
       focus: last,
       overlays: isDialog(last) ? expect.any(Array) : [last],
       locked: !names.every(isDialog),
+      width: WIDTH,
     })
   }
 
   async expectClosed() {
-    await expect.poll(() => this.page.evaluate(() => document.body.style.overflowY)).toBe('')
+    await expect.poll(() => this.page.evaluate(() => document.body.style.cssText)).toBe('')
   }
 }
 

@@ -41,6 +41,7 @@ const page = `<!doctype html>
 <link rel="stylesheet" href="/web.css">
 <style>
   body { height: 3000px }
+  ::-webkit-scrollbar { width: 15px }
   button { display: block }
   .center { display: flex; align-items: center; justify-content: center }
   .box { width: 200px; background: white }
