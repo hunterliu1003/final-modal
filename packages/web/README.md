@@ -10,6 +10,8 @@ Modals and dialogs as custom elements, for a page without a framework and for on
 npm install @final-modal/web@beta
 ```
 
+It is in beta: please [tell us](https://github.com/hunterliu1003/final-modal/issues) what does not work.
+
 Import the elements and the stylesheet once:
 
 ```ts
@@ -76,12 +78,11 @@ export function askToDelete(file: string, onDelete: () => void) {
     content() {
       const card = document.createElement('div')
       card.className = 'card'
-      card.innerHTML = '<p></p> <button>Cancel</button> <button>Delete</button>'
+      card.innerHTML = '<p></p> <button class="cancel">Cancel</button> <button class="delete">Delete</button>'
 
-      const [text, cancel, confirm] = card.children as HTMLCollectionOf<HTMLElement>
-      text.textContent = `Delete ${file}?`
-      cancel.onclick = close
-      confirm.onclick = () => {
+      card.querySelector('p')!.textContent = `Delete ${file}?`
+      card.querySelector<HTMLElement>('.cancel')!.onclick = close
+      card.querySelector<HTMLElement>('.delete')!.onclick = () => {
         onDelete()
         close()
       }
