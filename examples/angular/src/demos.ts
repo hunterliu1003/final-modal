@@ -1,7 +1,7 @@
 import type { Type } from '@angular/core'
 
 /** The entry of each example, by its name in the address. */
-export const demos: Record<string, (() => Promise<{ Demo: Type<unknown> }>) | undefined> = {
+export const demos: Record<string, () => Promise<{ Demo: Type<unknown> }>> = {
   'confirm-modal': () => import('./basics/confirm-modal/demo'),
   'use-modal': () => import('./basics/use-modal/demo'),
   'open-state': () => import('./basics/open-state/demo'),
