@@ -154,8 +154,13 @@ export function connect(props: () => object, { mount, sync, unmount }: { mount: 
   onMount(() => unmount)
   onMount(mount)
   $effect(() => {
-    /** One by one: `$props()` itself, or a `$state`, is followed only in what is read from it. */
-    Object.values(props())
+    try {
+      /** One by one: `$props()` itself, or a `$state`, is followed only in what is read from it. */
+      Object.values(props())
+    }
+    catch {
+      /** Before Svelte 5.35.4 this still runs after `photo = undefined` in `onClosed`, although the modal goes with that. */
+    }
     untrack(sync)
   })
 }
