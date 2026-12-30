@@ -17,9 +17,9 @@ const CONTENT = path.resolve(import.meta.dirname, '../../content')
  */
 export function compose(body: string): string {
   return body
-    .replace(/<!-- include (\S+) -->/g, (_, file) => compose(readFileSync(path.join(CONTENT, file.replace('{site}', site)), 'utf8').trimEnd()))
     .replace(/^<!-- (only|except) ([a-z ]+) -->\n([\s\S]*?)^<!-- \/\1 -->\n?/gm, (_, kind, sites, lines) => isFor(kind, sites) ? lines : '')
     .replace(/<!-- (only|except) ([a-z ]+) -->(.*?)<!-- \/\1 -->/g, (_, kind, sites, words) => isFor(kind, sites) ? words : '')
+    .replace(/<!-- include (\S+) -->/g, (_, file) => compose(readFileSync(path.join(CONTENT, file.replace('{site}', site)), 'utf8').trimEnd()))
     .replace(/\$\[(\w+)\]/g, (_, name) => nameOf(name))
     .replace(/^<!-- example (\S+)((?: \S+)*) -->$/gm, (_, name, attributes) => example(name, attributes.trim()))
     .replace(/^<!-- app (\S+)((?: \S+)*) -->$/gm, (_, name, attributes) => app(name, attributes.trim()))
