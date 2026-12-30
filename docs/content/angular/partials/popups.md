@@ -3,7 +3,7 @@
 | Angular Material | `<mat-select>` and `<mat-autocomplete>` work as they are. Menus and date pickers need the directive below |
 | ng-select | It works as it is. In a `<final-dialog>`, it needs the directive below |
 | spartan/ui | Its select works as it is, but not in a `<final-dialog>` |
-| NG-ZORRO | It needs the directive below. `Esc` closes a `<final-modal>` with the popup |
+| NG-ZORRO | It needs the directive below. `Esc` closes a `<final-modal>` with the popup, and with a dropdown menu also a `<final-dialog>` |
 | PrimeNG | `<p-select>` and `<p-datepicker>` work as they are. `<p-menu>` and `<p-popover>` need `appendTo="body"` and `[focusTrap]="false"` on the modal, and do not work in a `<final-dialog>` |
 | ng-bootstrap | It works as it is. `Esc` closes a `<final-modal>` with a date picker or a popover |
 | ngx-bootstrap | It works as it is, the date picker of a `<final-dialog>` with a `container` in the dialog. `Esc` closes the modal with it |
