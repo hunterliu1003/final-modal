@@ -49,6 +49,31 @@ jobs:
           name: behavior-${{ matrix.platform }}
           path: e2e/test-results
 
+  # The same on the oldest versions that the packages support, and on Preact. The browsers differ in the same way there, so one is enough
+  compat:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [vue-3.3, react-18, preact-10, preact-11, svelte-5.33]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+
+      - name: Install the browser
+        run: pnpm --filter e2e exec playwright install --with-deps chromium
+
+      - name: Behavior tests
+        run: pnpm --filter e2e run test --project '*-chromium'
+        env:
+          PLATFORM: ${{ matrix.platform }}
+
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: compat-${{ matrix.platform }}
+          path: e2e/test-results
+
   # The modals of all platforms on one page, where they share the order, the focus and the scroll lock
   mixed:
     runs-on: ubuntu-latest
