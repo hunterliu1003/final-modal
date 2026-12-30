@@ -1,7 +1,7 @@
 {
   "name": "@final-modal/angular",
   "type": "module",
-  "version": "0.0.0",
+  "version": "1.0.0-beta.0",
   "private": false,
   "description": "Accessible, stackable and swipeable modals for Angular",
   "author": "Hunter Liu",
