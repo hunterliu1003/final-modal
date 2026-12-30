@@ -80,6 +80,8 @@ test.describe('focus while a modal is open', () => {
     test.skip(!app.platform.inPlace, 'Only the content of a custom element tells it by an attribute.')
     await app.goto({ content: { a: 'focus-on-mount' } })
     await app.open('a')
+    /** Tab only stays in the modal once the trap has started, which is a frame later. */
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve))))
     for (const where of ['a-input', 'a-close', 'a-input']) {
       await app.expectFocus(where)
       await page.keyboard.press('Tab')
