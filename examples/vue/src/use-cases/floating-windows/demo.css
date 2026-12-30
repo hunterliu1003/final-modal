@@ -1,5 +1,5 @@
 /** Windows leave the toolbar free. */
-:root { --window-inset: .5rem .5rem 5rem; }
+:root { --window-bottom: 5rem; }
 
 /** With a type they can change gradually, and everything that depends on them follows. */
 @property --x { syntax: '<number>'; inherits: true; initial-value: 0; }
