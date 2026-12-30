@@ -1,4 +1,4 @@
-import type { ModalCloseResult, ModalEntry, ModalId, ModalParent, Modals, ModalStatus, ModalsToggle } from '@final-modal/core'
+import type { ModalCloseResult, ModalEntry, ModalParent, Modals, ModalStatus, ModalsToggle, OpenModal } from '@final-modal/core'
 import type { Component, Snippet } from 'svelte'
 import { createModals } from '@final-modal/core'
 import { BROWSER } from 'esm-env'
@@ -107,8 +107,8 @@ export interface UseModalsReturn {
   close: Modals['close']
   toggle: ModalsToggle
   closeAll: () => Promise<PromiseSettledResult<ModalCloseResult>[]>
-  /** The `modalId` of each open modal, in the order they opened. */
-  readonly opened: readonly (ModalId | undefined)[]
+  /** The open modals, in the order they opened. One that leaves is `closing` until it has closed. */
+  readonly opened: readonly OpenModal[]
 }
 
 /**
@@ -125,7 +125,7 @@ export function useModals(): UseModalsReturn {
     toggle,
     closeAll,
     get opened() {
-      return read().opened.map(modal => modal.id())
+      return read().opened
     },
   }
 }

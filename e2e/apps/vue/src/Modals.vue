@@ -36,7 +36,7 @@ onMounted(() => fixture.connect({
   close: id => vfm!.close(id),
   toggle: (id, show) => vfm!.toggle(id, show),
   closeAll: () => vfm!.closeAll(),
-  opened: () => vfm!.openedModals.map(modal => modal.value.modalId.value),
+  opened: () => vfm!.openedModals.map(modal => ({ modalId: modal.value.modalId.value, status: modal.value.status.value, close: () => modal.value.toggle(false) })),
   handles,
 }))
 </script>

@@ -103,6 +103,40 @@ test.describe('events and results', () => {
     await expect.poll(() => page.evaluate(() => fixture.statuses('h'))).toEqual(['opening', 'opened', 'closing', 'closed'])
   })
 
+  test('the manager tells how far each open modal is, and closes each of them', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'slow' }, h: { contentTransition: 'slow' } })
+    const seen = await page.evaluate(async () => {
+      const seen: string[] = []
+      async function rendered() {
+        for (let frame = 0; frame < 5; frame++)
+          await new Promise(requestAnimationFrame)
+      }
+      function look() {
+        const now = fixture.openModals().map(({ modalId, status }) => `${modalId} ${status}`).join(', ')
+        if (now !== seen.at(-1))
+          seen.push(now)
+        requestAnimationFrame(look)
+      }
+      look()
+      await fixture.open('a')
+      await rendered()
+      await fixture.handle('h').open()
+      await rendered()
+      await fixture.openModals().at(-1)!.close()
+      await rendered()
+      return seen
+    })
+    expect(seen).toEqual([
+      '',
+      'a opening',
+      'a opened',
+      'a opened, h opening',
+      'a opened, h opened',
+      'a opened, h closing',
+      'a opened',
+    ])
+  })
+
   test('two opens and two closes in one tick are one', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'slow' }, h: { contentTransition: 'slow' } })
     const twice = (name: 'a' | 'h') => page.evaluate(async (name) => {

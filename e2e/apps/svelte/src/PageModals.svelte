@@ -39,7 +39,7 @@
 
   const handles = { h: createHandle('h'), k: createHandle('k') }
   const modals = useModals()
-  onMount(() => fixture.connect({ ...modals, opened: () => [...modals.opened], handles }))
+  onMount(() => fixture.connect({ ...modals, opened: () => modals.opened, handles }))
 </script>
 
 {#if !place}
