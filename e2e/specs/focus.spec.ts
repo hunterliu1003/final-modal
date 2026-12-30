@@ -394,6 +394,7 @@ test.describe('focus after a modal has closed', () => {
         /** As in Safari, where a click does not focus it. */
         button.onmousedown = e => e.preventDefault()
         button.onclick = () => {
+          document.querySelector('[role=menu]')?.remove()
           const menu = document.createElement('div')
           menu.setAttribute('role', 'menu')
           menu.style.cssText = 'position: fixed; top: 30px; right: 0'
@@ -417,7 +418,30 @@ test.describe('focus after a modal has closed', () => {
         }
         document.body.append(button)
       }, name)
-      for (const press of [() => page.keyboard.press('Enter'), () => page.click('#gone'), () => page.click('#gone-later'), () => page.click('#hidden')]) {
+      const pressAfterSubmenu = async () => {
+        await page.evaluate(() => {
+          const item = document.querySelector<HTMLElement>('#gone')!
+          const submenu = document.createElement('div')
+          submenu.setAttribute('role', 'menu')
+          submenu.append(document.createElement('button'))
+          document.body.append(submenu)
+          submenu.querySelector('button')!.focus()
+          item.focus()
+          submenu.remove()
+        })
+        await page.click('#gone')
+      }
+      const pressAfterModal = async () => {
+        /** What was pressed opens a modal only until the next key. */
+        await page.keyboard.press('ArrowDown')
+        await app.expectFocus('gone')
+        await app.open('b')
+        await app.expectFocus('content of b')
+        await closeWithEsc(app, 'b')
+        await app.expectFocus('gone')
+        await page.click('#gone')
+      }
+      for (const press of [() => page.keyboard.press('Enter'), () => page.click('#gone'), () => page.click('#gone-later'), () => page.click('#hidden'), pressAfterSubmenu, pressAfterModal]) {
         await page.click('#menu-button')
         await press()
         await app.expectEvent(name, 'opened')
@@ -430,6 +454,21 @@ test.describe('focus after a modal has closed', () => {
       }
     })
   }
+
+  test('a modal that has closed is not kept in memory when nothing gets the focus back', async ({ app, page }) => {
+    await app.goto()
+    const closed = await page.evaluateHandle((): WeakRef<Element>[] => [])
+    for (let i = 0; i < 10; i++) {
+      await app.open('a')
+      await app.expectFocus('content of a')
+      await closed.evaluate(refs => refs.push(new WeakRef(document.querySelector('#a')!)))
+      await closeWithEsc(app, 'a')
+    }
+    await expect.poll(async () => {
+      await page.requestGC()
+      return closed.evaluate(refs => new Set(refs.map(ref => ref.deref()).filter(Boolean)).size)
+    }).toBeLessThan(4)
+  })
 
   test('the page stays where a link in the modal has taken it', async ({ app, page }) => {
     await app.goto()
