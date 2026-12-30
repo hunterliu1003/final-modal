@@ -12,6 +12,7 @@ export type { LayerReport, Modal, ModalConfig, ModalElements, ModalLayer, ModalS
 export { createStack } from './page'
 export type { ModalStack } from './page'
 export { trackPresses } from './press'
+export { unlockCopies } from './scroll'
 export { createStore } from './store'
 export type { Store } from './store'
 export { isClipped } from './topLayer'
