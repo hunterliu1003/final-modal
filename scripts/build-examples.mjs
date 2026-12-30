@@ -9,6 +9,7 @@ import process from 'node:process'
 /** Vite finds the files of an app from any address. An app with a router has to know the one it will have. */
 const BUILDS = {
   'vue-nuxt': base => ({ script: 'generate', env: { NUXT_APP_BASE_URL: base } }),
+  'react-next': base => ({ script: 'build:static', env: { BASE_PATH: base.slice(0, -1) } }),
 }
 
 const names = process.argv.slice(2)
