@@ -1,10 +1,27 @@
 # Changelog
 
+# [1.0.0-beta.0](https://github.com/hunterliu1003/final-modal/compare/%40hunterliu%2Fscroll-lock%400.0.10...%40final-modal%2Fscroll-lock%401.0.0-beta.0) (2026-12-31)
+
+`@hunterliu/scroll-lock` is called `@final-modal/scroll-lock` from here on. Its functions are the same: change the name in the `package.json` and in the imports.
+
+### Features
+
+* count the locks of every copy on the page together, so that one of them does not let the page scroll under the modal of another ([4e011e2](https://github.com/hunterliu1003/final-modal/commit/4e011e22))
+* add `unlockCopy()` for a page that Turbo Drive brings back: it is a copy that was made during a lock, and stayed locked
+
+### Bug Fixes
+
+* take the page back to where it was after the keyboard of iOS has scrolled it, unless the app has scrolled it meanwhile
+* let a finger drag a slider, and the end of a text selection, on iOS
+* keep the width of a page that has `scrollbar-gutter: stable` and a scrollbar with a style of its own: Chromium drops the gutter then
+* let one finger look around on iOS while the page is zoomed in with two
+* measure the scrollbar of the page as it is now ([756d76d](https://github.com/hunterliu1003/final-modal/commit/756d76dd))
+
 ## [0.0.10](https://github.com/vue-final/vue-final-modal/compare/%40hunterliu%2Fscroll-lock%400.0.9...%40hunterliu%2Fscroll-lock%400.0.10) (2026-10-11)
 
 ### Bug Fixes
 
-* **scroll-lock:** typecheck without the [@types](https://github.com/types) packages hoisted to the root ([b5bb911](https://github.com/vue-final/vue-final-modal/commit/b5bb911ef1110045c1dc8bb37e7560660d235f30))
+* **scroll-lock:** typecheck without the `@types` packages hoisted to the root ([b5bb911](https://github.com/vue-final/vue-final-modal/commit/b5bb911ef1110045c1dc8bb37e7560660d235f30))
 
 ## v0.0.9
 

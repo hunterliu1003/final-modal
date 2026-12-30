@@ -6,7 +6,7 @@ import { examples } from './examples'
 
 const demos = import.meta.glob<{ default: object }>(['./use-cases/*/Demo.vue', './basics/*/Demo.vue'])
 const slug = new URLSearchParams(location.search).get('example')
-const load = demos[`./use-cases/${slug}/Demo.vue`] ?? demos[`./basics/${slug}/Demo.vue`]
+const load = Object.entries(demos).find(([path]) => path.endsWith(`/${slug}/Demo.vue`))?.[1]
 const Demo = load && defineAsyncComponent(async () => (await load()).default)
 </script>
 

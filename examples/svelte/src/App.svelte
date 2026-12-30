@@ -6,7 +6,7 @@
 
   const demos = import.meta.glob<{ default: Component }>(['./use-cases/*/Demo.svelte', './basics/*/Demo.svelte'])
   const slug = new URLSearchParams(location.search).get('example')
-  const load = demos[`./use-cases/${slug}/Demo.svelte`] ?? demos[`./basics/${slug}/Demo.svelte`]
+  const load = Object.entries(demos).find(([path]) => path.endsWith(`/${slug}/Demo.svelte`))?.[1]
 </script>
 
 {#if load}

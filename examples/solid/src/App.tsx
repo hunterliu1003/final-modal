@@ -6,7 +6,7 @@ import { examples } from './examples'
 
 const demos = import.meta.glob<{ default: Component }>(['./use-cases/*/Demo.tsx', './basics/*/Demo.tsx'])
 const slug = new URLSearchParams(location.search).get('example')
-const load = demos[`./use-cases/${slug}/Demo.tsx`] ?? demos[`./basics/${slug}/Demo.tsx`]
+const load = Object.entries(demos).find(([path]) => path.endsWith(`/${slug}/Demo.tsx`))?.[1]
 const Demo = load && lazy(load)
 
 export function App() {

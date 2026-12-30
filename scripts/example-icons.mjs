@@ -12,8 +12,9 @@ const names = [...readFileSync(file, 'utf8').matchAll(/^\.icon--([a-z\d-]+)/gm)]
 names.push(...process.argv.slice(3))
 
 const rules = [...new Set(names)].sort().map((name) => {
-  const svg = readFileSync(path.join(source, `${name}.svg`), 'utf8')
-    .replace(/<!--.*?-->|\s+class="[^"]*"/gs, '')
+  const text = readFileSync(path.join(source, `${name}.svg`), 'utf8')
+  /** Without the class, and the license, which is named once below. */
+  const svg = `<svg ${text.slice(text.indexOf('xmlns='))}`
     .replace(/\s+/g, ' ')
     .replace(/> </g, '><')
     .replace(/"/g, '\'')

@@ -8,7 +8,7 @@ import './icons.css'
 
 const demos = import.meta.glob(['./use-cases/*/demo.ts', './basics/*/demo.ts'])
 const slug = new URLSearchParams(location.search).get('example')
-const load = demos[`./use-cases/${slug}/demo.ts`] ?? demos[`./basics/${slug}/demo.ts`]
+const load = Object.entries(demos).find(([path]) => path.endsWith(`/${slug}/demo.ts`))?.[1]
 
 if (load) {
   void load()
