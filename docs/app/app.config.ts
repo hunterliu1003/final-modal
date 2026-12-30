@@ -17,7 +17,7 @@ export default defineAppConfig({
         variants: {
           color: {
             info: { base: 'text-info-800' },
-            warning: { base: 'text-warning-800' },
+            warning: { base: 'text-warning-800 [&_code]:text-warning-800' },
           },
         },
       },
