@@ -43,7 +43,7 @@
 .plan__stage {
   container-type: size;
   overflow: auto hidden;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: contain;
   scroll-behavior: smooth;
 }
 
@@ -253,7 +253,7 @@
 
   /** Large text on a small screen. */
   @container plan (max-width: 22rem) {
-    & .button { padding-inline: .5rem; font-size: .8125rem; }
+    & .button { padding-inline: min(.5rem, 2.5cqw); font-size: .8125rem; }
     & .icon { display: none; }
   }
 }
@@ -271,7 +271,7 @@
   min-height: 4.875rem;
   line-height: 1.2;
 
-  & img { flex: none; width: 4rem; height: 4rem; border-radius: .5rem; object-fit: cover; }
+  & img { flex: none; width: min(4rem, 22cqw); height: min(4rem, 22cqw); border-radius: .5rem; object-fit: cover; }
   & .work-title { font-size: 1.0625rem; text-wrap: balance; }
   & .muted { font-size: .875rem; }
 }
@@ -376,6 +376,7 @@
   height: calc(100% - 3rem);
   padding: .25rem 1rem 1rem;
   border: 0;
+  border-radius: inherit;
   outline: 0;
   background: none;
   resize: none;

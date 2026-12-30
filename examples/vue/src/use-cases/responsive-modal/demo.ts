@@ -25,10 +25,13 @@ export interface List {
   works: string[]
 }
 
-export const lists: List[] = [
-  { id: 0, name: 'To see on Sunday', works: ['great-wave', 'harvesters', 'dance-class', 'young-woman-with-a-water-pitcher'] },
-  { id: 1, name: 'With the kids', works: ['hippo', 'ejiri'] },
-]
+/** New ones each time, because saving changes them. */
+export function firstLists(): List[] {
+  return [
+    { id: 0, name: 'To see on Sunday', works: ['great-wave', 'harvesters', 'dance-class', 'young-woman-with-a-water-pitcher'] },
+    { id: 1, name: 'With the kids', works: ['hippo', 'ejiri'] },
+  ]
+}
 
 interface Chapter {
   title: string

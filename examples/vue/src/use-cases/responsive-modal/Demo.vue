@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { artImage } from '../../art'
-import { about, facts, lists as firstLists, link, work } from './demo'
+import { about, facts, firstLists, link, work } from './demo'
 import ResponsiveModal from './ResponsiveModal.vue'
 import SaveWork from './SaveWork.vue'
 import ShareWork from './ShareWork.vue'
@@ -12,7 +12,7 @@ const sharing = ref(false)
 const saving = ref(false)
 const reading = ref(false)
 
-const lists = ref(firstLists)
+const lists = ref(firstLists())
 const saved = computed(() => lists.value.some(({ works }) => works.includes(work.slug)))
 
 const shared = { title: work.title, url: link }
