@@ -3,7 +3,7 @@ import type { ModalStack, Opener, StackEntry } from './page'
 import type { FocusTrapOptions } from './types'
 import type { AfterRender } from './utils'
 import { createFocusTrap } from 'focus-trap'
-import { contains, getActiveElement, hasPage, parentOf, treeOf } from './dom'
+import { contains, getActiveElement, hasPage, parentOf, refocus, treeOf } from './dom'
 import { getPage } from './page'
 import { lastPress } from './press'
 import { findContaining } from './stack'
@@ -82,7 +82,7 @@ function isActive({ active }: ModalStack, modal: Element | null) {
   return !modal || active.some(entry => entry.element() === modal)
 }
 
-/** WebKit would scroll the page around an iframe to what is out of sight only because the modal still comes in. */
+/** WebKit would scroll the page, and those around an iframe, to what is out of sight only because the modal still comes in. */
 function isPartlyOutside(content: Element) {
   const { top, right, bottom, left } = content.getBoundingClientRect()
   return top < 0 || left < 0 || bottom > innerHeight || right > innerWidth
@@ -94,11 +94,12 @@ function isComingIn(content: Element) {
   return isPartlyOutside(content) && width <= innerWidth && height <= innerHeight
 }
 
-/** The way browsers and focus-trap do it, except that nothing around the content scrolls. */
-function focusInside(content: Element, element: HTMLElement) {
-  element.focus({ preventScroll: true })
-  if (element instanceof HTMLInputElement)
-    element.select()
+/** The way browsers do it, except that nothing around the content scrolls while that still comes in. */
+export function focusInside(content: Element, element: HTMLElement) {
+  const comesIn = isComingIn(content)
+  element.focus({ preventScroll: comesIn })
+  if (!comesIn || !isFocused(element))
+    return
   for (let around = parentOf(element); around && contains(content, around); around = parentOf(around)) {
     const inner = element.getBoundingClientRect()
     const outer = around.getBoundingClientRect()
@@ -126,7 +127,10 @@ function follow(options: () => false | FocusTrapOptions | undefined): FocusTrapO
 
 export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTrapOptions | undefined, afterRender: AfterRender) {
   let trap: FocusTrap | undefined
-  let trapped: HTMLElement | undefined
+  /** The root while it is open. Most frameworks take it off the page before they tell, or render it again elsewhere. */
+  let known: HTMLElement | undefined
+  /** Whether focus-trap has asked where the focus is to go: it does so in a timer of its own, right before it moves it. */
+  let asked = false
   /** What had the focus in this modal when another one opened on top. */
   let left: Element | null = null
   let covered = false
@@ -136,19 +140,18 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   let returning = false
 
   /** The trap that starts last has the keyboard, so the one of a covered modal waits. */
-  function activate() {
-    const root = entry.element()
+  function activate(root = entry.element()) {
     if (!waiting || covered || !root || !hasPage())
       return
     waiting = false
     rememberFor(root)
-    trapped = root
+    known = root
     const tree = treeOf(root)
     /** From inside a closed shadow root the trap does not hear that the focus goes elsewhere. */
     if (tree instanceof ShadowRoot)
       document.addEventListener('focusin', regain)
     const { initialFocus, setReturnFocus: _, ...others } = follow(focusTrap)
-    let asked = false
+    asked = false
     left = null
     trap = createFocusTrap(root, {
       /** Outside clicks must still reach clickToClose and an interactive background. */
@@ -156,7 +159,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       /** Esc belongs to escToClose. */
       escapeDeactivates: false,
       /** focus-trap falls back to this when an initialFocus selector matches nothing, and throws without it. */
-      fallbackFocus: () => entry.content?.() ?? root,
+      fallbackFocus: () => contentOrRoot(root),
       setReturnFocus(previous) {
         /** The focus was inside already when the content had focused itself, or the trap started later than the modal. */
         const target = returnTarget(entry) || (!contains(root, previous) && previous)
@@ -189,8 +192,12 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
         /** focus-trap itself looks for a selector in the whole page, and does not see into a shadow root what has the focus. */
         const first = (typeof target === 'string' ? root.querySelector<HTMLElement>(target) ?? target : target) ?? focusedIn(root)
         const content = entry.content?.()
-        if (content && first instanceof HTMLElement && !isFocused(first) && !others.preventScroll && isComingIn(content))
+        if (content && first instanceof HTMLElement && !isFocused(first) && !others.preventScroll) {
           focusInside(content, first)
+          /** As focus-trap does with what gets the focus from it. */
+          if (first instanceof HTMLInputElement)
+            first.select()
+        }
         return first
       },
     })
@@ -201,6 +208,12 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   function focusContent({ preventScroll }: FocusTrapOptions) {
     const content = entry.content?.()
     content?.focus({ preventScroll: !!preventScroll || isPartlyOutside(content) })
+  }
+
+  /** In a custom element the content is the page's, which can take it away. */
+  function contentOrRoot(root: HTMLElement) {
+    const content = entry.content?.()
+    return content && contains(root, content) ? content : root
   }
 
   function rememberFor(root: HTMLElement) {
@@ -217,12 +230,12 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   /** An element that is moved in the page loses the focus. */
   function regain() {
     const root = entry.element()
-    if (trap?.active && !trap.paused && !contains(root, getActiveElement(root)))
-      entry.content?.()?.focus()
+    if (root && trap?.active && !trap.paused && !contains(root, getActiveElement(root)))
+      refocus(contentOrRoot(root))
   }
 
   return {
-    hasStarted: () => !!trap,
+    hasStarted: () => !!trap && asked,
     /** Called before the modal renders: content that focuses itself would pass for what opened it. */
     rememberOpener() {
       /** Opened again while it was closing, the focus can still be inside: it keeps where it opened from before. */
@@ -237,6 +250,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       if (!root)
         return
       rememberFor(root)
+      known = root
       if (focusTrap() === false)
         return
       waiting = true
@@ -244,10 +258,15 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       requestAnimationFrame(() => setTimeout(activate))
     },
     blur() {
-      const root = entry.element()
-      /** What has the focus before the trap starts gives it back like any other: an input with `autofocus`, or what another modal gave it back to. */
-      if (root && contains(root, getActiveElement(root)))
-        activate()
+      const root = entry.element() ?? known
+      known = undefined
+      const focused = root && getActiveElement(root)
+      /**
+       * What has the focus before the trap starts gives it back like any other: an input with `autofocus`, or what another modal gave it back to.
+       * When the modal is off the page already, that has gone with it.
+       */
+      if (focused && (contains(root, focused) || focused === document.body))
+        activate(root)
       /** A trap activated after close() would pause the parent modal's trap and lose focus once this modal's element is removed. */
       waiting = false
       if (!trap)
@@ -285,7 +304,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     /** Some frameworks can only move a modal to another place by rendering it again there. */
     follow() {
       const root = entry.element()
-      if (!trap || !root || root === trapped)
+      if (!trap || !root || root === known)
         return
       end({ returnFocus: false })
       waiting = true

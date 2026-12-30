@@ -1,4 +1,4 @@
-import type { ModalCloseResult, ModalEntry, ModalId, ModalParent, Modals, ModalStatus, ModalsToggle } from '@final-modal/core'
+import type { ModalCloseResult, ModalEntry, ModalParent, Modals, ModalStatus, ModalsToggle, OpenModal } from '@final-modal/core'
 import type { Component, Snippet } from 'svelte'
 import { createModals } from '@final-modal/core'
 import { BROWSER } from 'esm-env'
@@ -57,8 +57,14 @@ export function onceMounted(change: () => void | (() => void)) {
   onMount(() => undo)
 }
 
-/** The modal opened from code that is being rendered: it opens every modal inside that has no `open` and is not in another one. */
-export const [getEntry, setEntry] = createContext<AppModalEntry | undefined>()
+/** The modal opened from code that is being rendered, for each modal in its component that is not inside another one. */
+interface RenderedEntry {
+  entry: AppModalEntry
+  /** How many of those it opens now. */
+  modals?: number
+}
+
+export const [getRenderedEntry, setRenderedEntry] = createContext<RenderedEntry | undefined>()
 
 /** The modal that the component is declared in: Svelte runs the effects of what is inside it first, and it has to open first. */
 export const [getParent, setParent] = createContext<ModalParent>()
@@ -101,8 +107,8 @@ export interface UseModalsReturn {
   close: Modals['close']
   toggle: ModalsToggle
   closeAll: () => Promise<PromiseSettledResult<ModalCloseResult>[]>
-  /** The `modalId` of each open modal, in the order they opened. */
-  readonly opened: readonly (ModalId | undefined)[]
+  /** The open modals, in the order they opened. One that leaves is `closing` until it has closed. */
+  readonly opened: readonly OpenModal[]
 }
 
 /**
@@ -119,7 +125,7 @@ export function useModals(): UseModalsReturn {
     toggle,
     closeAll,
     get opened() {
-      return read().opened.map(modal => modal.id())
+      return read().opened
     },
   }
 }
@@ -144,6 +150,6 @@ export type ModalChildren = Snippet<[ModalContextValue]>
 
 /** For what is inside the component. */
 export function provideModal(modal: ModalContextValue) {
-  setEntry(undefined)
+  setRenderedEntry(undefined)
   setModal(modal)
 }

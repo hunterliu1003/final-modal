@@ -103,6 +103,40 @@ test.describe('events and results', () => {
     await expect.poll(() => page.evaluate(() => fixture.statuses('h'))).toEqual(['opening', 'opened', 'closing', 'closed'])
   })
 
+  test('the manager tells how far each open modal is, and closes each of them', async ({ app, page }) => {
+    await app.goto({ a: { contentTransition: 'slow' }, h: { contentTransition: 'slow' } })
+    const seen = await page.evaluate(async () => {
+      const seen: string[] = []
+      async function rendered() {
+        for (let frame = 0; frame < 5; frame++)
+          await new Promise(requestAnimationFrame)
+      }
+      function look() {
+        const now = fixture.openModals().map(({ modalId, status }) => `${String(modalId)} ${status}`).join(', ')
+        if (now !== seen.at(-1))
+          seen.push(now)
+        requestAnimationFrame(look)
+      }
+      look()
+      await fixture.open('a')
+      await rendered()
+      await fixture.handle('h').open()
+      await rendered()
+      await fixture.openModals().at(-1)!.close()
+      await rendered()
+      return seen
+    })
+    expect(seen).toEqual([
+      '',
+      'a opening',
+      'a opened',
+      'a opened, h opening',
+      'a opened, h opened',
+      'a opened, h closing',
+      'a opened',
+    ])
+  })
+
   test('two opens and two closes in one tick are one', async ({ app, page }) => {
     await app.goto({ a: { contentTransition: 'slow' }, h: { contentTransition: 'slow' } })
     const twice = (name: 'a' | 'h') => page.evaluate(async (name) => {
@@ -162,6 +196,20 @@ test.describe('events and results', () => {
     await expect.poll(() => page.evaluate(() => fixture.handle('h').status())).toBe('opening')
     expect(await results).toEqual(['opened', 'closed'])
     expect(await app.log()).toEqual(['h:beforeOpen', 'h:opened', 'h:beforeClose', 'h:closed'])
+  })
+
+  test('opened from code: its component closes it by the open state that it binds', async ({ app, page }) => {
+    test.skip(!app.platform.bindsOpen, 'Only who opens it holds that state.')
+    await app.goto({ bindsOpen: true })
+    for (const name of ['h', 'k'] as const) {
+      for (let times = 0; times < 2; times++) {
+        expect(await page.evaluate(name => fixture.handle(name).open(), name)).toBe('opened')
+        await page.click(`#${name}-close`)
+        await app.expectEvent(name, 'closed')
+        await expect(app.root(name)).toBeHidden()
+        expect(await page.evaluate(name => fixture.handle(name).status(), name)).toBe('closed')
+      }
+    }
   })
 
   test('stopped before events: nothing changes, and the owner gets its state back', async ({ app, page }) => {

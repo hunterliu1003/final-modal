@@ -1,7 +1,7 @@
 import type { ElementView, LayerState, ModalState, ModalView } from '@final-modal/core'
 import type { Listens, ModalEventMap } from './ModalElement'
 import type { FinalModalOptions } from './options'
-import { contains, createModal, createTransitions, getActiveElement, getModalView, isClipped, moveInto } from '@final-modal/core'
+import { contains, createModal, createTransitions, focusInside, getActiveElement, getModalView, isClipped, moveInto } from '@final-modal/core'
 import { h, setClasses, setDefault } from './dom'
 import { ModalElement } from './ModalElement'
 import { modalOptions } from './options'
@@ -19,10 +19,19 @@ export interface FinalModalElement extends FinalModalOptions {
 }
 
 const ON_SCREEN: LayerState = { shown: true, classes: '' }
+const UNSEEN = 'script, style, template, link'
+
+/** A component that hands its own children on does it with a `<slot>`, which has no box. */
+function boxOf(element: HTMLElement | null) {
+  if (!(element instanceof HTMLSlotElement))
+    return element ?? undefined
+  return element.assignedElements({ flatten: true }).find(assigned => !assigned.matches(UNSEEN)) as HTMLElement | undefined
+}
 
 /**
  * A modal with the content that is written in it. The element fills the screen, and its first child is the box that moves.
  * Every option is a property. As an attribute it is written with dashes, and one that is on by default is turned off by `no-`.
+ * A button with `commandfor` opens and closes it with the commands `--open`, `--close` and `--toggle`.
  *
  * @tag final-modal
  * @attr {boolean} open - Whether it is open.
@@ -52,6 +61,8 @@ const ON_SCREEN: LayerState = { shown: true, classes: '' }
  * @slot overlay - An overlay of your own.
  * @slot swipe-banner - What to swipe with `show-swipe-banner`, in place of a bar at each side. It may also be in the content.
  * @csspart overlay - The overlay.
+ * @cssprop --vfm-swipe-offset - How far the content is swiped out of its place, such as `120px`. Only there while it is, for your own styles.
+ * @cssprop --vfm-swipe-progress - The same from 0 to 1, where 1 is the whole size of the content: for an overlay that fades with the finger.
  */
 // eslint-disable-next-line ts/no-unsafe-declaration-merging
 export class FinalModalElement extends ModalElement<FinalModalOptions> {
@@ -83,15 +94,28 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
   readonly #overlaySlot = h('slot', { name: 'overlay' })
   readonly #contentSlot = h('slot')
   readonly #banner = h('div', {}, h('slot', { name: 'swipe-banner' }, h('div', { class: 'vfm-swipe-banner-back' }), h('div', { class: 'vfm-swipe-banner-forward' })))
+  #box: HTMLElement | undefined
   #transform: string | undefined
+  #answered = false
+  /**
+   * The content is the page's: a framework or a morph writes its classes anew, and more can come. Made with the element, so
+   * that it hears of a change before focus-trap, which looks for the content to give it the focus.
+   */
+  readonly #changes = new MutationObserver(() => {
+    if (this.#answered)
+      return
+    this.#answered = true
+    this.#followPage()
+    /** Once in a frame, or it would go on for ever with somebody who writes a class back whenever it changes. */
+    requestAnimationFrame(() => {
+      this.#answered = false
+      this.#followPage()
+    })
+  })
 
-  constructor() {
-    super()
-    /** Not from HTML, which a page with Trusted Types refuses. */
-    const root = this.attachShadow({ mode: 'open' })
+  protected build(root: ShadowRoot) {
     root.append(this.#overlaySlot, this.#contentSlot)
-    root.addEventListener('slotchange', () => this.refresh())
-    this.adoptedCallback()
+    root.addEventListener('slotchange', () => this.#followPage())
   }
 
   protected sheets(document: Document) {
@@ -99,13 +123,29 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
     return [modalStyles(document), this.#sheet]
   }
 
-  /** As a `<dialog>` does. */
-  #autofocus() {
-    if (!contains(this, getActiveElement(this)))
-      this.querySelector<HTMLElement>('[autofocus]')?.focus()
+  /** As a `<dialog>` does: the first one that can take it. */
+  #autofocus(...others: HTMLElement[]) {
+    for (const element of [...this.querySelectorAll<HTMLElement>('[autofocus]'), ...others]) {
+      const focused = getActiveElement(this)
+      if (focused !== this && contains(this, focused))
+        return
+      focusInside(this.#box ?? this, element)
+    }
+  }
+
+  #followPage() {
+    const { activeElement, body } = this.ownerDocument
+    if (!this.isConnected)
+      return
+    /** The focus comes back when it got lost. Elsewhere in the page it can be on purpose, with `initialFocus: false`. */
+    if (activeElement === body)
+      this.update()
+    else
+      this.refresh()
   }
 
   protected render(waiting: boolean) {
+    this.#changes.disconnect()
     if (this.isConnected)
       this.core.setElement('root', this)
     const state: ModalState = waiting
@@ -125,9 +165,18 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
       if (state.visible && this.isConnected)
         moveInto(state.coveringDialog ?? this.opener.place, this)
     }
+    const own = boxOf(this.querySelector(':scope > [slot="overlay"]'))
+    const box = boxOf(this.querySelector(`:scope > :not([slot], ${UNSEEN})`))
     this.#renderHost(state, root.style)
-    this.#renderOverlay(state.layers.overlay, overlay.class)
-    this.#renderContent(state, content)
+    this.#renderOverlay(state.layers.overlay, overlay.class, own)
+    this.#renderContent(state, content, box)
+    if (!state.visible)
+      return
+    this.#changes.observe(this, { subtree: true, childList: true, attributeFilter: ['slot'] })
+    for (const element of [own, box]) {
+      if (element)
+        this.#changes.observe(element, { attributeFilter: ['class', 'tabindex'] })
+    }
   }
 
   #renderHost({ visible, leaving }: ModalState, { zIndex, '--vfm-swipe-offset': offset, '--vfm-swipe-progress': progress }: ElementView['style']) {
@@ -148,8 +197,7 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
     this.#rules = rules
   }
 
-  #renderOverlay({ shown, classes }: LayerState, className: string) {
-    const own = this.querySelector<HTMLElement>(':scope > [slot="overlay"]')
+  #renderOverlay({ shown, classes }: LayerState, className: string, own: HTMLElement | undefined) {
     const overlay = this.options.hideOverlay ? undefined : own ?? this.#overlay
     this.core.setElement('overlay', overlay)
     this.#overlaySlot.hidden = !shown || !overlay
@@ -167,26 +215,33 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
       this.#overlaySlot.before(this.#overlay)
   }
 
-  #renderContent({ visible, layers }: ModalState, view: ModalView['content']) {
-    const box = this.querySelector<HTMLElement>(':scope > :not([slot], script, style, template, link)') ?? undefined
+  #renderContent({ visible, layers }: ModalState, view: ModalView['content'], box: HTMLElement | undefined) {
+    const isNew = box !== this.#box
+    this.#box = box
     this.core.setElement('content', box)
     this.#contentSlot.hidden = !layers.content.shown
-    if (!box)
+    if (!box) {
+      /** The focus has to leave the page behind the modal, and goes on to the content once that is there. */
+      setDefault(this, 'tabindex', visible ? '-1' : undefined)
       return
+    }
 
     /** Those that stay are in the sheet of the shadow root. */
     const classes = view.class.split(' ').filter(name => !/^vfm(?:--|__)/.test(name)).join(' ')
     setClasses(box, classes)
     setDefault(box, 'tabindex', visible ? `${view.tabindex}` : undefined)
+    if (isNew && getActiveElement(this) === this)
+      this.#autofocus(box)
+    setDefault(this, 'tabindex', undefined)
     const transform = visible ? view.style.transform : undefined
     if (transform || this.#transform)
       box.style.transform = transform ?? ''
     this.#transform = transform
-    this.#renderBanner(box, visible, classes)
+    this.#renderBanner(box, isNew, visible, classes)
   }
 
   /** The bars belong into the content, which is the page's: they lie over it, and move along. */
-  #renderBanner(box: HTMLElement, visible: boolean, classes: string) {
+  #renderBanner(box: HTMLElement, isNew: boolean, visible: boolean, classes: string) {
     const { showSwipeBanner, preventNavigationGestures } = this.options
     const own = showSwipeBanner
       ? [...box.querySelectorAll<HTMLElement>('[slot="swipe-banner"]')].find(element => element.closest(this.localName) === this)
@@ -205,9 +260,9 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
       height: `${box.offsetHeight}px`,
       transform: this.#transform ?? '',
     })
-    if (!this.#banner.parentNode) {
-      this.#contentSlot.after(this.#banner)
+    if (isNew || !this.#banner.parentNode)
       this.watch(box)
-    }
+    if (!this.#banner.parentNode)
+      this.#contentSlot.after(this.#banner)
   }
 }

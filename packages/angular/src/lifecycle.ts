@@ -43,7 +43,7 @@ function injectAfterRender(): AfterRender {
   }
 }
 
-type Tied = Pick<Lifecycle, 'get' | 'mount' | 'suspend' | 'unmount' | 'sync' | 'whenMounted'>
+type Tied = Pick<Lifecycle, 'get' | 'subscribe' | 'setOpen' | 'mount' | 'suspend' | 'unmount' | 'sync' | 'whenMounted'>
 
 /** By the elements that have their content in them. */
 const modalsByElement = new WeakMap<Node, Tied>()
@@ -71,19 +71,23 @@ export function injectLifecycle<T extends Tied>(
   /** No input has its value before the first change detection. */
   let ready = false
   let present = false
-  const owner = () => ready ? untracked(open) ?? undefined : undefined
+  const isFromCode = () => !!slot && slot.modal() === members
+  const owner = () => untracked(() => ready && !isFromCode() ? open() ?? undefined : undefined)
 
   const lifecycle = create({
     owner,
     modals,
     id: () => ready ? untracked(() => members.modalId?.()) : undefined,
     handle: () => untracked(() => {
-      if (!slot || !ready || owner() !== undefined)
+      if (!slot || !ready)
         return undefined
       /** A server renders it before Angular has put the component into the page. */
-      if (!slot.modal() && (host.isConnected || (modals.server && slot.element.contains(host))))
+      const isInPage = host.isConnected || (modals.server && slot.element.contains(host))
+      if (!slot.modal() && isInPage && (slot.taken || open() == null)) {
         slot.modal.set(members)
-      return slot.modal() === members ? slot.handle : undefined
+        slot.taken = true
+      }
+      return isFromCode() ? slot.handle : undefined
     }),
     awaitsProps: true,
     parent: {
@@ -146,6 +150,28 @@ export function injectLifecycle<T extends Tied>(
     if (late())
       untracked(update)
   }, { injector: inject(EnvironmentInjector) })
+
+  /**
+   * The component of a modal that is opened from code can still close it by an `open` of its own. For that to be a change, this one
+   * also has to hold what became of the modal.
+   */
+  const state = toState(lifecycle)
+  let last: boolean | null | undefined
+  effect(() => {
+    if (!isFromCode())
+      return
+    state()
+    const asked = open()
+    untracked(() => {
+      const differs = () => open() != null && open() !== lifecycle.get().open
+      if (asked !== last && differs())
+        lifecycle.setOpen(asked!)
+      if (differs())
+        members.openChange?.emit(lifecycle.get().open)
+      last = open()
+    })
+  })
+
   afterEveryRender({
     earlyRead() {
       if (host.isConnected !== present)

@@ -69,6 +69,8 @@ export interface Config extends Partial<Record<Name, Props>> {
   place?: 'scroller' | 'relative'
   /** The open state is bound, but what the modal writes back is ignored. */
   oneWay?: Name[]
+  /** The button in `h` and `k` closes them by an open state that their component binds. */
+  bindsOpen?: boolean
   containers?: 0 | 1 | 2
   /** Without the plugin, for a platform that has one. No modal is declared then, because each needs it. */
   manager?: boolean
@@ -124,8 +126,7 @@ export interface Platform {
   close: (id: string | number) => Result
   toggle: (id: string | number, show?: boolean) => Result
   closeAll: () => Promise<PromiseSettledResult<string>[]>
-  /** The ids of the open modals. */
-  opened: () => (string | number | undefined)[]
+  opened: () => readonly { modalId: PropertyKey | undefined, status: string, close: () => Promise<string> }[]
   handles: Record<'h' | 'k', Handle>
 }
 
@@ -322,7 +323,8 @@ export function createFixture(config: Config) {
           close: to.close,
           toggle: to.toggle,
           closeAll: to.closeAll,
-          opened: to.opened,
+          openModals: to.opened,
+          opened: () => to.opened().map(modal => modal.modalId),
           handle: (name: 'h' | 'k') => to.handles[name],
           setShow,
           getShow: (name: Name) => state.shows[name],

@@ -1,4 +1,4 @@
-import type { ModalCloseResult, ModalEntry, ModalId, ModalParent, Modals, ModalStatus, ModalsToggle } from '@final-modal/core'
+import type { ModalCloseResult, ModalEntry, ModalParent, Modals, ModalStatus, ModalsToggle, OpenModal } from '@final-modal/core'
 import type { JSX } from '@solidjs/web'
 import type { Accessor, Component } from 'solid-js'
 import { createModals } from '@final-modal/core'
@@ -38,11 +38,11 @@ export interface UseModalsReturn {
   close: Modals['close']
   toggle: ModalsToggle
   closeAll: () => Promise<PromiseSettledResult<ModalCloseResult>[]>
-  /** The `modalId` of each open modal, in the order they opened. */
-  opened: Accessor<readonly (ModalId | undefined)[]>
+  /** The open modals, in the order they opened. One that leaves is `closing` until it has closed. */
+  opened: Accessor<readonly OpenModal[]>
 }
 
-function createOpened(modals: AppModals) {
+function createOpened(modals: AppModals): Accessor<readonly OpenModal[]> {
   /** Empty on a server: a part of the page can hydrate long after others, once a modal has opened. */
   const hydrating = isServer || isHydrating()
   let update!: () => void
@@ -60,7 +60,7 @@ function createOpened(modals: AppModals) {
   return opened
 }
 
-let openedOfPage: ReturnType<typeof createOpened> | undefined
+let openedOfPage: Accessor<readonly OpenModal[]> | undefined
 
 /**
  * The modals of the app, or of the closest `ModalsProvider`. Works outside of components as well, such as in a module or in an
@@ -71,7 +71,7 @@ export function useModals(): UseModalsReturn {
   /** Outside of a component, nothing would ever end what each call subscribes to. */
   const opened = getOwner() ? createOpened(modals) : openedOfPage ??= createOpened(modals)
   const { open, close, toggle, closeAll } = modals
-  return { open, close, toggle, closeAll, opened: () => opened().map(modal => modal.id()) }
+  return { open, close, toggle, closeAll, opened }
 }
 
 /** What the content of a modal gets from the modal it is in. */

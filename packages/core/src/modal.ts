@@ -3,7 +3,7 @@ import type { StackEntry } from './page'
 import type { SwipeState } from './swipe'
 import type { LayerState, TransitionHost, TransitionRunner } from './transition'
 import type { ModalOptions, ModalToggle } from './types'
-import { closest, contains, targetOf } from './dom'
+import { closest, contains, findAll, targetOf } from './dom'
 import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
@@ -417,24 +417,22 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     return e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && findPressed(stack, e) === entry
   }
 
-  /** The selects, menus and popovers in the modal that are open, as far as their controls tell. */
-  const countPopups = () => elements.root?.querySelectorAll('[aria-expanded="true"]:is([aria-haspopup], [role="combobox"])').length ?? 0
-  let popups = 0
+  /** The controls in the modal that say that something is open: a select, a menu, a popover, or a section that Esc leaves alone. */
+  const findExpanded = () => findAll(elements.root, '[aria-expanded="true"]')
+  let expanded: HTMLElement[] = []
 
   /** The browser closes them with Esc, one after another, and a dialog only then. */
   function hasPopover() {
-    const { root } = elements
-    return Array.from(root?.querySelectorAll<HTMLElement>('[popover]') ?? [])
-      .some(element => element.popover !== 'manual' && element.matches(':popover-open'))
+    return findAll(elements.root, '[popover]').some(element => element.popover !== 'manual' && element.matches(':popover-open'))
       /** The list of a select with `appearance: base-select` is one, too. */
-      || (!!globalThis.CSS?.supports?.('selector(:open)') && !!root?.querySelector('select:open'))
+      || (!!globalThis.CSS?.supports?.('selector(:open)') && findAll(elements.root, 'select:open').length > 0)
   }
 
   /** Inside a dialog, Esc also asks the dialog to close, even when the content keeps the key from getting here. */
   function onKeydownCapture(e: KeyboardEvent) {
     if (!takesEsc(e))
       return
-    popups = countPopups()
+    expanded = findExpanded()
     if (!isInDialog())
       return
     for (const name of ['stopPropagation', 'stopImmediatePropagation'] as const) {
@@ -453,13 +451,24 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     handled.add(e)
     if (hasPopover())
       return
+    const before = expanded
+    const hasClosedOne = () => findExpanded().length < before.length
     /** Without a popup, an app can prevent the default of every Esc, and count on its modals closing all the same. */
-    const isForPopup = popups > 0 && (e.defaultPrevented || countPopups() < popups)
+    const isForPopup = hasClosedOne() || (e.defaultPrevented && before.some(control => control.matches('[aria-haspopup], [role="combobox"]')))
     if (isInDialog())
       e.preventDefault()
     /** Held down, it would close the modals below one after another. */
-    if (!isForPopup && !e.repeat && (options().escToClose ?? true))
+    if (isForPopup || e.repeat || !(options().escToClose ?? true))
+      return
+    if (before.length === 0) {
       lifecycle.setOpen(false)
+      return
+    }
+    /** A popup with a `CloseWatcher` only closes once the browser is done with the key. */
+    setTimeout(() => {
+      if (!hasClosedOne())
+        lifecycle.setOpen(false)
+    })
   }
 
   function isInDialog() {
@@ -472,7 +481,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   /** Where the root scrolls its content, and has a scrollbar that takes room. */
   function isOnScrollbar({ offsetX, offsetY }: MouseEvent) {
     const { clientWidth = 0, clientHeight = 0 } = elements.root ?? {}
-    return offsetX < 0 || offsetX >= clientWidth || offsetY >= clientHeight
+    /** The DOM of a unit test has no sizes. */
+    return clientWidth > 0 && (offsetX < 0 || offsetX >= clientWidth || offsetY >= clientHeight)
   }
 
   function onMousedown(e: MouseEvent) {

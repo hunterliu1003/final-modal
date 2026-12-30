@@ -1,10 +1,10 @@
-import type { ViewRef } from '@angular/core'
+import type { Type, ViewRef } from '@angular/core'
 import type { Name } from '../../../shared/fixture'
 import { afterNextRender, Component, DestroyRef, Directive, effect, inject, Injectable, input, signal, TemplateRef, untracked, ViewContainerRef } from '@angular/core'
 import { FinalModals, injectModal } from '@final-modal/angular'
 import { NodeList } from './content'
 import { FIXTURE, HOST, STATE } from './fixture'
-import { NamedDialog, NamedModal } from './named'
+import { BoundModal, NamedDialog, NamedModal } from './named'
 import { OwnDialog } from './own'
 
 @Injectable({ providedIn: 'root' })
@@ -54,13 +54,14 @@ class PageModals {
   constructor() {
     const handles = { h: this.createHandle('h'), k: this.createHandle('k') }
     const { open, close, toggle, closeAll, opened } = inject(FinalModals)
-    afterNextRender(() => this.fixture.connect({ open, close, toggle, closeAll, opened: () => [...opened()] as any, handles }))
+    afterNextRender(() => this.fixture.connect({ open, close, toggle, closeAll, opened, handles }))
   }
 
   private createHandle(name: 'h' | 'k') {
     const { status: tell } = this.fixture.events(name)
+    const component: Type<Pick<NamedModal, 'name'>> = this.config.bindsOpen ? BoundModal : NamedModal
     const { open, close, destroy, status } = injectModal({
-      component: NamedModal,
+      component,
       inputs: { name },
       keepMounted: name === 'k',
       defaultOpen: this.fixture.get().props[name].defaultOpen,

@@ -184,3 +184,12 @@ describe.each([
     expect(modal.status.value).toBe('closed')
   })
 })
+
+it('closes with a click outside in a DOM without sizes', async () => {
+  const vfm = mountApp()
+  const modal = useModal({ component: VueFinalModal, attrs: { focusTrap: false } })
+  await settled(modal.open())
+  for (const type of ['mousedown', 'mouseup'])
+    document.querySelector('.vfm')!.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }))
+  await expect.poll(() => vfm.openedModals).toHaveLength(0)
+})
