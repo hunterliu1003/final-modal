@@ -258,12 +258,12 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
     blur() {
       const root = entry.element() ?? known
       known = undefined
-      const focused = getActiveElement(root)
+      const focused = root && getActiveElement(root)
       /**
        * What has the focus before the trap starts gives it back like any other: an input with `autofocus`, or what another modal gave it back to.
-       * It has gone with a modal that is off the page already.
+       * When the modal is off the page already, that has gone with it.
        */
-      if (root && (contains(root, focused) || (!root.isConnected && focused === document.body)))
+      if (focused && (contains(root, focused) || focused === document.body))
         activate(root)
       /** A trap activated after close() would pause the parent modal's trap and lose focus once this modal's element is removed. */
       waiting = false

@@ -472,7 +472,8 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   /** Where the root scrolls its content, and has a scrollbar that takes room. */
   function isOnScrollbar({ offsetX, offsetY }: MouseEvent) {
     const { clientWidth = 0, clientHeight = 0 } = elements.root ?? {}
-    return offsetX < 0 || offsetX >= clientWidth || offsetY >= clientHeight
+    /** The DOM of a unit test has no sizes. */
+    return clientWidth > 0 && (offsetX < 0 || offsetX >= clientWidth || offsetY >= clientHeight)
   }
 
   function onMousedown(e: MouseEvent) {
