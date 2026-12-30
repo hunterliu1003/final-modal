@@ -1,0 +1,63 @@
+/**
+ * StackBlitz imports the folder of one example alone, so each example has a copy of what they share.
+ * `--check` only tells whether the copies are up to date.
+ */
+import { cpSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+
+const examples = path.resolve(import.meta.dirname, '../examples')
+
+/** For each example, what it gets of examples/shared, and where that goes. */
+const targets = {
+  'vue': { public: 'public', src: 'src' },
+  'vue-nuxt': {
+    'public': 'public',
+    'src/art.ts': 'app/art.ts',
+    'src/fonts.css': 'app/fonts.css',
+    'src/icons.css': 'app/icons.css',
+    'src/theme.css': 'app/theme.css',
+    'src/use-cases/artwork-page': 'app/artwork-page',
+  },
+}
+
+/** Not for an example without a router: its works have addresses. */
+const ROUTED = 'use-cases/artwork-page/'
+
+/** What the examples have of their own in these folders. Everything else is a copy. */
+const OWN = /\.vue$|(?:^|\/)(?:main|use[A-Z]\w*)\.ts$/
+
+function filesIn(source) {
+  return statSync(source).isFile()
+    ? ['']
+    : readdirSync(source, { recursive: true }).filter(file => statSync(path.join(source, file)).isFile() && !file.endsWith('.DS_Store'))
+}
+
+const check = process.argv.includes('--check')
+
+function complain(text) {
+  process.stderr.write(`${text}\n`)
+  process.exitCode = 1
+}
+
+for (const [example, sources] of Object.entries(targets)) {
+  for (const [from, to] of Object.entries(sources)) {
+    const source = path.join(examples, 'shared', from)
+    const target = path.join(examples, example, to)
+    const files = filesIn(source).filter(file => !file.startsWith(ROUTED))
+    for (const file of files) {
+      const original = path.join(source, file)
+      const copy = path.join(target, file)
+      if (existsSync(copy) && readFileSync(original).equals(readFileSync(copy)))
+        continue
+      if (check)
+        complain(`${path.relative(examples, copy)} differs from ${path.relative(examples, original)}: run node scripts/sync-examples.mjs`)
+      else
+        cpSync(original, copy)
+    }
+    for (const file of existsSync(target) ? filesIn(target) : []) {
+      if (!files.includes(file) && !OWN.test(file))
+        complain(`${path.join(example, to, file)} has no original in ${path.join('shared', from)}: delete it`)
+    }
+  }
+}

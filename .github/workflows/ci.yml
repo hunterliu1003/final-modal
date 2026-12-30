@@ -16,6 +16,9 @@ jobs:
       - name: Lint
         run: pnpm exec eslint .
 
+      - name: Shared files of the examples
+        run: node scripts/sync-examples.mjs --check
+
       - name: Release policy tests
         run: node --test scripts/release-policy.test.mjs
 
@@ -97,6 +100,37 @@ jobs:
           name: mixed
           path: e2e/test-results
 
+  # The use cases and the basic examples, which every platform has with the same markup, in the app that the docs show
+  use-cases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: vue
+            apps: vue vue-nuxt
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+
+      - name: Install the browsers
+        run: pnpm --filter e2e exec playwright install --with-deps chromium webkit
+
+      - name: Build the examples with the packages of this repo
+        run: node scripts/build-examples.mjs ${{ matrix.apps }}
+
+      - name: Tests
+        run: pnpm --filter e2e run test:use-cases
+        env:
+          PLATFORM: ${{ matrix.platform }}
+
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: use-cases-${{ matrix.platform }}
+          path: e2e/test-results
+
   # Every story opens in Chromium, without an error and with its modal
   storybook:
     runs-on: ubuntu-latest
@@ -158,7 +192,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [vue3, nuxt]
+        example: [vue3, nuxt, vue, vue-nuxt]
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup

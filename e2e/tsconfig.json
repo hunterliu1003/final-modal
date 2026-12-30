@@ -15,6 +15,7 @@
     "*.ts",
     "mixed",
     "shared",
-    "specs"
+    "specs",
+    "use-cases"
   ]
 }

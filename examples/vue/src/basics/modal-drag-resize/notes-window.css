@@ -1,0 +1,63 @@
+.work {
+  max-height: 50dvh;
+  margin-bottom: .5rem;
+  border-radius: .25rem;
+}
+
+.work__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+  margin-top: .75rem;
+}
+
+.notes__content {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: 17rem;
+  height: 11rem;
+  min-width: min(11rem, 100vw);
+  min-height: 7rem;
+  max-width: 100vw;
+  max-height: 100dvh;
+  overflow: hidden;
+  resize: both;
+  /** Small where the grip is, or the grip would stick out. */
+  border-radius: .75rem .75rem .25rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  /** Never out of the screen. */
+  translate: clamp(0px, var(--x), 100vw - 100%) clamp(0px, var(--y), 100dvh - 100%);
+
+  & textarea {
+    flex: 1;
+    margin-bottom: 1rem;
+    padding: 0 1rem;
+    border: 0;
+    outline: 0;
+    background: none;
+    resize: none;
+  }
+
+  & .icon-button { position: absolute; top: 0; right: 0; }
+}
+
+.notes__bar {
+  padding: .625rem 1rem;
+  font-weight: 550;
+  text-align: start;
+  cursor: grab;
+  /** Or a finger scrolls the page instead. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+
+  &:active { cursor: grabbing; }
+  &:focus-visible { outline-offset: -2px; }
+}
+
+.notes-enter-active { transition: opacity .18s, scale .25s var(--ease); }
+.notes-leave-active { transition: opacity .14s, scale .14s; }
+.notes-enter-from, .notes-leave-to { opacity: 0; scale: .94; }
