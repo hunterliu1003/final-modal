@@ -167,9 +167,7 @@
     },
     [createAttachmentKey()]: (root: HTMLElement) => {
       if (target) {
-        const place = coveringDialog ?? target
-        moveInto(place, root)
-        hearEventsIn(place)
+        moveInto(coveringDialog ?? target, root)
       }
       else if (root.parentNode !== end.parentNode) {
         moveInto(end.parentNode!, root, end)
@@ -178,6 +176,12 @@
       }
     },
   }
+
+  /** Each time it opens: a place that has been out of the page meanwhile is no longer heard. */
+  $effect(() => {
+    if (visible && target)
+      hearEventsIn(coveringDialog ?? target)
+  })
 
   function findTarget() {
     /** Before Svelte 5.52, a server asks as well. */
