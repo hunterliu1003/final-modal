@@ -141,6 +141,11 @@ function focusedIn(root: HTMLElement) {
   return contains(root, focused) ? focused as HTMLElement : undefined
 }
 
+/** Also what had it until just now: an element that is hidden or taken off the page loses it before anybody tells. */
+export function lastFocusedIn(root: Element | undefined): HTMLElement | undefined {
+  return [getActiveElement(root), getPage().trail.last].find((el): el is HTMLElement => el instanceof HTMLElement && contains(root, el))
+}
+
 /** Each function is the one that the options have when it is called: those that React gave when the trap started still see the values of that render. */
 function follow(options: () => false | FocusTrapOptions | undefined): FocusTrapOptions {
   return Object.fromEntries(Object.entries(options() || {}).map(([name, value]) => [name, typeof value !== 'function'
@@ -159,6 +164,8 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
   let asked = false
   /** What had the focus in this modal when another one opened on top. */
   let left: Element | null = null
+  /** What had it when the page this modal is in was hidden. */
+  let kept: Element | null = null
   let covered = false
   /** The trap is to start in the next frame, or once no modal covers this one. */
   let waiting = false
@@ -178,7 +185,8 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       document.addEventListener('focusin', regain)
     const { initialFocus, setReturnFocus: _, ...others } = follow(focusTrap)
     asked = false
-    left = null
+    left = kept
+    kept = null
     trap = createFocusTrap(root, {
       /** Outside clicks must still reach clickToClose and an interactive background. */
       allowOutsideClick: true,
@@ -211,9 +219,9 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
         const focused = focusedIn(root)
         if (asked && focused)
           return focused
+        asked = true
         if (last instanceof HTMLElement && contains(root, last))
           return giveBack(last, others)
-        asked = true
         if (initialFocus === undefined && !focused)
           focusContent(others)
         const target = typeof initialFocus === 'function' ? initialFocus() : initialFocus
@@ -272,6 +280,7 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       /** Two that stay mounted and open each other in turn: the way back to the page is the one of the first time. */
       if (next && !(root && leadsTo(next.modal, root)))
         entry.opener = next
+      kept = null
     },
     focus() {
       const root = entry.element()
@@ -284,6 +293,10 @@ export function createFocus(entry: StackEntry, focusTrap: () => false | FocusTra
       waiting = true
       /** After the timer in which a modal that closed in the same moment gives the focus back: focus-trap 8 drops that once the next trap has started. */
       requestAnimationFrame(() => setTimeout(activate))
+    },
+    /** Before `blur()` when the modal goes only for as long as its page is hidden. */
+    keep() {
+      kept = covered ? left : lastFocusedIn(entry.element() ?? known) ?? null
     },
     blur() {
       const root = entry.element() ?? known

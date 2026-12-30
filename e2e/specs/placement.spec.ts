@@ -266,6 +266,23 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await expect(app.root('d')).toBeHidden()
   })
 
+  for (const name of ['a', 'd'] as const) {
+    test(`the field of ${name === 'a' ? 'a modal' : 'a dialog'} that had the focus gets the next letters as well`, async ({ app, page }) => {
+      await app.goto({ hideable: true, content: { [name]: 'inputs' } })
+      await app.open(name)
+      await page.click(`#${name}-two`)
+      await page.keyboard.type('a')
+      await page.evaluate(() => fixture.hide(true))
+      await expect.poll(() => app.focused()).not.toBe(`${name}-two`)
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      await page.evaluate(() => fixture.hide(false))
+      await expect(app.root(name)).toBeVisible()
+      await app.expectFocus(`${name}-two`)
+      await page.keyboard.type('bc')
+      await expect(page.locator(`#${name}-two`)).toHaveValue('abc')
+    })
+  }
+
   test('a modal that was still opening reports that it has opened only once it is back', async ({ app, page }) => {
     await app.goto({ hideable: true, a: { contentTransition: 'slow' } })
     await page.evaluate(async () => {

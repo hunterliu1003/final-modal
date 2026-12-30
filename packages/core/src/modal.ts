@@ -318,6 +318,9 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       runner?.jump('content', false)
       runner?.jump('overlay', false)
     }
+    else {
+      focus.keep()
+    }
     /** First, as in `leave()`: focus-trap 8 no longer gives the focus back once the trap below has resumed after this one ended. */
     leaveStack(stack, entry)
     focus.blur()
