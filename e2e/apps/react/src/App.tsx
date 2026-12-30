@@ -6,7 +6,7 @@ import { FixtureContext, useFixture, useFixtureState } from './fixture'
 import { NamedModal, PageModals } from './Modals'
 
 const { Suspense, useState } = React
-/** React before 19.2 hides a part of the page only while something in it loads again. */
+/** React before 19.2 and Preact hide a part of the page only while something in it loads again. */
 const { Activity = Loading } = React
 
 function Loading({ children }: ActivityProps) {

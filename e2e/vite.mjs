@@ -15,8 +15,9 @@ export default async function buildApp({ app, root, outDir, mode }) {
   const { dependencies } = createRequire(path.join(root, 'package.json'))('./package.json')
   /** The packages of the workspace would find the versions they are developed with. */
   const resolve = { dedupe: Object.keys(dependencies) }
+  const entry = 'preact' in dependencies ? 'src/preact' : 'src/client'
   await Promise.all([
-    bundle({ root, mode, resolve, build: { outDir: client, sourcemap: true, rollupOptions: { input: path.join(app, 'src/client'), output: { entryFileNames: 'client.js' } } } }),
+    bundle({ root, mode, resolve, build: { outDir: client, sourcemap: true, rollupOptions: { input: path.join(app, entry), output: { entryFileNames: 'client.js' } } } }),
     bundle({ root, mode, resolve, build: { outDir: server, ssr: path.join(app, 'src/server'), rollupOptions: { output: { entryFileNames: 'server.js' } } } }),
   ])
   const { render } = await import(pathToFileURL(path.join(server, 'server.js')).href)
