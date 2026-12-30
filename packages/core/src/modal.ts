@@ -478,16 +478,23 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   let pressed: EventTarget | null = null
   let scrollTop: number | undefined
 
-  /** Where the root scrolls its content, and has a scrollbar that takes room. */
-  function isOnScrollbar({ offsetX, offsetY }: MouseEvent) {
-    const { clientWidth = 0, clientHeight = 0 } = elements.root ?? {}
-    /** The DOM of a unit test has no sizes. */
-    return clientWidth > 0 && (offsetX < 0 || offsetX >= clientWidth || offsetY >= clientHeight)
+  /** Where the root scrolls its content, and has a scrollbar that takes room: between its content and its border. */
+  function isOnScrollbar({ clientX, clientY }: MouseEvent, root: HTMLElement) {
+    const { left, top, width, height } = root.getBoundingClientRect()
+    const { borderLeftWidth, borderRightWidth, borderBottomWidth } = getComputedStyle(root)
+    const { offsetWidth, offsetHeight, clientLeft, clientTop, clientWidth, clientHeight } = root
+    /** Unlike these sizes, the event and the rectangle have the `zoom` of the page in them. */
+    const x = (clientX - left) * offsetWidth / width
+    const y = (clientY - top) * offsetHeight / height
+    const isBetween = (at: number, start: number, end: number) => at >= start && at < end
+    return isBetween(x, clientLeft + clientWidth, offsetWidth - Number.parseFloat(borderRightWidth))
+      || isBetween(x, Number.parseFloat(borderLeftWidth), clientLeft)
+      || isBetween(y, clientTop + clientHeight, offsetHeight - Number.parseFloat(borderBottomWidth))
   }
 
   function onMousedown(e: MouseEvent) {
     pressed = e.button === 0 && !isStray() ? targetOf(e) : null
-    if (pressed === elements.root && isOnScrollbar(e))
+    if (pressed && pressed === elements.root && isOnScrollbar(e, elements.root))
       pressed = null
     scrollTop = elements.root?.scrollTop
     /** It would take the focus out of the modal, and Esc with it. */

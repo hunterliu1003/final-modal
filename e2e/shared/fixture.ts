@@ -79,7 +79,7 @@ export interface Config extends Partial<Record<Name, Props>> {
   /** `o`, which a module creates, is opened before the app renders, on the server and in the browser. */
   outside?: boolean
   /** Classes on `<html>`, see fixture.css. */
-  css?: ('classic-scrollbars' | 'html-overflow' | 'stable-gutter' | 'transformed' | 'dialog-transition')[]
+  css?: ('classic-scrollbars' | 'html-overflow' | 'stable-gutter' | 'transformed' | 'zoomed' | 'dialog-transition')[]
 }
 
 /** An element of the content of a modal, for each platform to render in its own way. */

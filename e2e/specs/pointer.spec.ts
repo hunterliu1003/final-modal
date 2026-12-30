@@ -103,6 +103,16 @@ test.describe('a click outside the content', () => {
     await app.expectLog(CLOSED_BY_USER)
   })
 
+  test('a click outside closes the modal of a page with zoom, also on the border of its root', async ({ app, page }) => {
+    await app.goto({ css: ['zoomed'], a: { style: { border: '20px solid transparent' } } })
+    for (const point of [[995, 350], [20, 695], [995, 695], [5, 5]] as Point[]) {
+      await app.open('a')
+      await page.mouse.click(...point)
+      await expect.poll(() => app.log()).toContain('a:closed')
+      await app.clearLog()
+    }
+  })
+
   test('only the primary button closes the modal', async ({ app, page }) => {
     await app.goto()
     await app.openByClick('a')

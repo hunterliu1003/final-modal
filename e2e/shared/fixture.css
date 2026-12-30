@@ -122,6 +122,9 @@ body {
 .transformed dialog {
   transform: translateX(0);
 }
+.zoomed {
+  zoom: 1.5;
+}
 .dialog-transition dialog {
   opacity: 0;
   transition:
