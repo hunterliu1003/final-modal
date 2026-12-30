@@ -66,9 +66,9 @@ const OWN = /\.(?:vue|tsx|svelte|svelte\.ts)$|(?:^|\/)(?:main|use[A-Z]\w*)\.ts$/
 /** A component of Angular or a custom element ends like the scripts that are shared. */
 const OWN_SCRIPTS = /\.(?:ts|html)$/
 
-/** With custom elements, a `demo.ts` is the script of its `demo.html`, so what is in the shared one is called `data.ts`. */
+/** There a `demo.ts` is the component of the page, or the script of its `demo.html`, so what is in the shared one is called `data.ts`. */
 function nameIn(example, file) {
-  return example === 'web' ? file.replace(/\/demo\.ts$/, '/data.ts') : file
+  return example === 'web' || example === 'angular' ? file.replace(/\/demo\.ts$/, '/data.ts') : file
 }
 
 function filesIn(source) {
