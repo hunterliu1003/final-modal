@@ -8,6 +8,7 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
@@ -30,6 +31,7 @@ jobs:
   # The behavior every platform has in common, against its own app
   behavior:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -52,9 +54,36 @@ jobs:
           name: behavior-${{ matrix.platform }}
           path: e2e/test-results
 
+  # The same on the oldest versions that the packages support, and on Preact. The browsers differ in the same way there, so one is enough
+  compat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [vue-3.3, react-18, preact-10, preact-11, svelte-5.33]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+
+      - name: Install the browser
+        run: pnpm --filter e2e exec playwright install --with-deps chromium
+
+      - name: Behavior tests
+        run: pnpm --filter e2e run test --project '*-chromium'
+        env:
+          PLATFORM: ${{ matrix.platform }}
+
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: compat-${{ matrix.platform }}
+          path: e2e/test-results
+
   # The modals of all platforms on one page, where they share the order, the focus and the scroll lock
   mixed:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
@@ -74,6 +103,7 @@ jobs:
   # The use cases and the basic examples, which every platform has with the same markup, in the app that the docs show
   use-cases:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -127,6 +157,7 @@ jobs:
 
   components:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -143,6 +174,7 @@ jobs:
 
   scroll-lock:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: packages/scroll-lock
@@ -162,10 +194,11 @@ jobs:
   # What users install, packed the way npm gets it
   examples:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        example: [vue3, nuxt, vue, vue-nuxt, react, react-next, svelte, svelte-kit, web, web-astro]
+        example: [vue3, nuxt, vue, vue-nuxt, react, react-next, svelte, svelte-kit, solid, web, web-astro]
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
@@ -175,6 +208,7 @@ jobs:
 
   vue-use-template-nuxt:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup

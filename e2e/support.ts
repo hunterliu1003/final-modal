@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import type { Platform, PlatformName } from './platforms'
+import type { AppName, Platform, PlatformName } from './platforms'
 import type { Config, Platform as Manager, Name, Props, Sample } from './shared/fixture'
 import { test as base, expect } from '@playwright/test'
 import { PLATFORMS } from './platforms'
@@ -168,10 +168,12 @@ export function touch(target: Locator, ...steps: ['touchstart' | 'touchmove' | '
   }), steps)
 }
 
-export const test = base.extend<{ platform: PlatformName, app: App }>({
-  platform: ['vue', { option: true }],
-  app: async ({ page, platform }, use) => {
-    const app = new App(page, PLATFORMS[platform])
+export const test = base.extend<{ platformName: PlatformName, platform: AppName, app: App }>({
+  platformName: ['vue', { option: true }],
+  /** Without the version. */
+  platform: ({ platformName }, use) => use(PLATFORMS[platformName].app),
+  app: async ({ page, platformName }, use) => {
+    const app = new App(page, PLATFORMS[platformName])
     await use(app)
     expect(app.unexpected).toEqual([])
   },

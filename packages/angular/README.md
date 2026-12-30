@@ -10,6 +10,8 @@ Modals and dialogs for Angular 22: focus trap, scroll lock, stacking, transition
 npm install @final-modal/angular@beta
 ```
 
+It is in beta: please [tell us](https://github.com/hunterliu1003/final-modal/issues) what does not work.
+
 Import the stylesheet once, in `src/styles.css`: from a `.ts` file it would not reach the page. It is small, and sits in the cascade layer `vfm`, so that your own styles win:
 
 ```css

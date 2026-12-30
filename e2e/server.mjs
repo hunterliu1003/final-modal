@@ -1,5 +1,9 @@
-/** Builds the fixture app of a platform and serves it: rendered in the browser at `/`, by the server at `/ssr`. */
-import { existsSync } from 'node:fs'
+/**
+ * Builds the fixture app of a platform and serves it: rendered in the browser at `/`, by the server at `/ssr`.
+ * `node server.mjs <platform> <port> [<package>@<version>…]`, with these packages in place of what the app has.
+ */
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
@@ -7,15 +11,26 @@ import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
-const [platform, port] = process.argv.slice(2)
+const [platform, port, ...packages] = process.argv.slice(2)
 /** The development builds of the frameworks, which warn, and check more. */
 process.env.NODE_ENV ??= 'development'
 
-const root = path.resolve(import.meta.dirname, 'apps', platform)
-const ownBuild = path.join(root, 'build.mjs')
+const app = path.resolve(import.meta.dirname, 'apps', platform)
+const root = packages.length > 0 ? install() : app
+const ownBuild = path.join(app, 'build.mjs')
 const { default: buildApp } = await import(existsSync(ownBuild) ? pathToFileURL(ownBuild).href : './vite.mjs')
 /** `client` is the folder of client.js. `render(config, document)` gives the `html` for the app and for the `body`, or the whole `document`. */
-const { client, render } = await buildApp({ root, outDir: path.join(root, 'dist', port), mode: process.env.NODE_ENV })
+const { client, render } = await buildApp({ app, root, outDir: path.join(root, 'dist', port), mode: process.env.NODE_ENV })
+
+/** In a folder inside the app, which finds everything else in the `node_modules` around it. The workspace stays as it is. */
+function install() {
+  const folder = path.join(app, 'dist', packages[0])
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(path.join(folder, 'package.json'), '{ "private": true, "type": "module" }')
+  copyFileSync(path.join(app, 'vite.config.ts'), path.join(folder, 'vite.config.ts'))
+  execFileSync('npm', ['install', '--no-audit', '--no-fund', ...packages], { cwd: folder, stdio: 'inherit' })
+  return folder
+}
 
 const files = {
   '/style.css': createRequire(path.join(root, 'package.json')).resolve(`@final-modal/${platform}/style.css`),

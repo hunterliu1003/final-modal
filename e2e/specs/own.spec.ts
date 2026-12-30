@@ -1,4 +1,15 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from '../support'
+
+function logShown(page: Page) {
+  return page.evaluate(() => {
+    const { showModal } = HTMLDialogElement.prototype
+    HTMLDialogElement.prototype.showModal = function () {
+      fixture.log.push('shown')
+      showModal.call(this)
+    }
+  })
+}
 
 test.describe('a dialog that the app makes itself', () => {
   test('has the events of a modal, and is not asked when it closes by itself', async ({ app, page }) => {
@@ -27,7 +38,7 @@ test.describe('a dialog that the app makes itself', () => {
   })
 
   test('goes with a part of the page that is hidden, and is open again once that is back', async ({ app, page }) => {
-    test.skip(!app.platform.hidesTrees, 'A hidden part does not keep its state.')
+    test.skip(app.platform.hidesTrees !== true, 'A hidden part does not keep its state.')
     await app.goto({ hideable: true })
     await app.open('l')
     await app.clearLog()
@@ -40,21 +51,28 @@ test.describe('a dialog that the app makes itself', () => {
   })
 
   test('closed while its part of the page is hidden, it does not show once more', async ({ app, page }) => {
-    test.skip(!app.platform.hidesTrees, 'A hidden part does not keep its state.')
+    test.skip(app.platform.hidesTrees !== true, 'A hidden part does not keep its state.')
     await app.goto({ hideable: true })
     await app.open('l')
     await page.evaluate(() => fixture.hide(true))
     await expect(app.root('l')).toBeHidden()
     await app.clearLog()
-    await page.evaluate(() => {
-      const { showModal } = HTMLDialogElement.prototype
-      HTMLDialogElement.prototype.showModal = function () {
-        fixture.log.push('shown')
-        showModal.call(this)
-      }
-      fixture.setShow('l', false)
-    })
+    await logShown(page)
+    await page.evaluate(() => fixture.setShow('l', false))
     await page.evaluate(() => fixture.hide(false))
     await app.expectLog(['l:beforeClose', 'l:closed'])
+  })
+
+  test('in a part of the page that starts anew when it comes back, it is shown once', async ({ app, page }) => {
+    test.skip(app.platform.hidesTrees !== 'anew', 'A hidden part keeps its state, or nothing hides one.')
+    await app.goto({ hideable: true })
+    await app.open('l')
+    await page.evaluate(() => fixture.hide(true))
+    await expect(app.root('l')).toBeHidden()
+    await app.clearLog()
+    await logShown(page)
+    await page.evaluate(() => fixture.hide(false))
+    await app.expectLog(['l:beforeOpen', 'shown', 'l:opened'])
+    await expect(page.locator('#l:modal')).toBeVisible()
   })
 })
