@@ -195,8 +195,12 @@ test('works by touch', { tag: '@phone' }, async ({ page }) => {
 })
 
 test('does not leave a second time after a swipe back', { tag: '@phone' }, async ({ page }) => {
-  /** No test can swipe like that. The browser says so with the event. */
-  await page.addInitScript(() => addEventListener('popstate', event => Object.defineProperty(event, 'hasUAVisualTransition', { value: true }), true))
+  /** No test can swipe like that. The browser says so with both events. */
+  await page.addInitScript(() => {
+    const swipe = (event: Event) => Object.defineProperty(event, 'hasUAVisualTransition', { value: true })
+    window.navigation?.addEventListener('navigate', event => event.navigationType === 'traverse' && swipe(event))
+    addEventListener('popstate', swipe)
+  })
   await noteMotion(page)
   await page.goto('')
   const html = page.locator('html')
