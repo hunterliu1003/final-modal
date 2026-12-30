@@ -67,10 +67,22 @@ export function moveInto(parent: ParentNode, node: Element, before: Node | null 
     (parent as ParentNode & { moveBefore: (node: Node, child: Node | null) => void }).moveBefore(node, before)
     return
   }
-  const focused = getActiveElement()
+  const restore = keepState(node)
   parent.insertBefore(node, before)
-  if (focused instanceof HTMLElement && contains(node, focused))
-    refocus(focused)
+  restore()
+}
+
+/** Gives back what a plain move takes away, once called after it: the focus, and where everything inside is scrolled to. */
+export function keepState(root: Element) {
+  const focused = getActiveElement(root)
+  const scrolled = [root, ...root.querySelectorAll('*')]
+    .map(element => ({ element, top: element.scrollTop, left: element.scrollLeft }))
+    .filter(({ top, left }) => top || left)
+  return () => {
+    scrolled.forEach(({ element, top, left }) => element.scrollTo({ top, left, behavior: 'instant' }))
+    if (focused instanceof HTMLElement && focused !== getActiveElement(root) && contains(root, focused))
+      refocus(focused)
+  }
 }
 
 /** For WebKit, the page stays inert below a dialog that has just closed, until something asks for the layout. */

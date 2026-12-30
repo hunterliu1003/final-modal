@@ -2,7 +2,7 @@ import type { ElementView, ModalElements, ModalTransition, ViewOptions } from '@
 import type { ComponentProps, JSX } from '@solidjs/web'
 import type { ModalLifecycleProps } from './lifecycle'
 import type { ModalChildren } from './modals'
-import { contains, createModal, createTransitions, findPlace, getActiveElement, getModalView, isClipped } from '@final-modal/core'
+import { createModal, createTransitions, findPlace, getModalView, isClipped, keepState } from '@final-modal/core'
 import { isServer, Portal } from '@solidjs/web'
 import { children, createEffect, createMemo, createSignal, flush, isHydrating, merge, omit, onCleanup, Show, untrack } from 'solid-js'
 import { LIFECYCLE_PROPS } from './lifecycle'
@@ -108,7 +108,7 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
       placeholder!.replaceWith(...root.toArray() as Element[])
       const rendered = inPlace() && initial().visible
       if (rendered && !isLoading(root() as Element)) {
-        const restore = saveState(root() as Element)
+        const restore = keepState(root() as Element)
         setInPlace(false)
         flush()
         restore()
@@ -218,19 +218,6 @@ export function FinalModal(props: FinalModalProps): JSX.Element {
 /** Solid looks for what a server still has to send only in the element it hydrates: moved out of there, the content would be created again. */
 function isLoading(root: Element) {
   return !!root.querySelector('template[id^="pl-"]')
-}
-
-/** Safari has no `moveBefore()`: an element that moves there loses the focus, and what it was scrolled to. */
-function saveState(root: Element) {
-  const focused = getActiveElement(root)
-  const scrolled = [root, ...root.querySelectorAll('*')]
-    .map(element => ({ element, top: element.scrollTop, left: element.scrollLeft }))
-    .filter(({ top, left }) => top || left)
-  return () => {
-    scrolled.forEach(({ element, top, left }) => element.scrollTo({ top, left, behavior: 'instant' }))
-    if (focused !== getActiveElement(root) && contains(root, focused))
-      (focused as HTMLElement).focus({ preventScroll: true })
-  }
 }
 
 /** Solid takes the names that CSS has. */
