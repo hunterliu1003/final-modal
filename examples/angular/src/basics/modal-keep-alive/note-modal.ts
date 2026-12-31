@@ -1,6 +1,8 @@
 import { Component, output, signal, ViewEncapsulation } from '@angular/core'
 import { FinalModal, FinalModalContent } from '@final-modal/angular'
 
+let count = 0
+
 @Component({
   selector: 'app-note-modal',
   imports: [FinalModal, FinalModalContent],
@@ -12,10 +14,10 @@ import { FinalModal, FinalModalContent } from '@final-modal/angular'
       overlayTransition="note"
       contentTransition="note"
       [focusTrap]="{ initialFocus: 'textarea' }"
-      aria-labelledby="note-title"
+      aria-labelledby="{{ id }}-title"
     >
       <form *finalModalContent="let close" (submit)="submit($event)">
-        <h2 id="note-title">A note to the museum</h2>
+        <h2 id="{{ id }}-title">A note to the museum</h2>
         <label class="field">
           <span>What did you like, and what not?</span>
           <textarea #field required [value]="note()" (input)="note.set(field.value)"></textarea>
@@ -32,6 +34,8 @@ import { FinalModal, FinalModalContent } from '@final-modal/angular'
 })
 export class NoteModal {
   readonly send = output<string>()
+
+  protected readonly id = `note-${++count}`
   protected readonly note = signal('')
 
   protected submit(event: SubmitEvent) {

@@ -2,6 +2,8 @@ import { Component, DestroyRef, inject, output, signal, ViewEncapsulation } from
 import { FinalModal, FinalModalContent } from '@final-modal/angular'
 import { signIn } from './members'
 
+let count = 0
+
 @Component({
   selector: 'app-sign-in-modal',
   imports: [FinalModal, FinalModalContent],
@@ -13,11 +15,11 @@ import { signIn } from './members'
       overlayTransition="sign-in"
       contentTransition="sign-in"
       [focusTrap]="{ initialFocus: 'input' }"
-      aria-labelledby="sign-in-title"
+      aria-labelledby="{{ id }}-title"
     >
       <form *finalModalContent="let close" (submit)="submit($event, emailField)">
         <div class="sign-in__header">
-          <h2 id="sign-in-title">Sign in to Atrium</h2>
+          <h2 id="{{ id }}-title">Sign in to Atrium</h2>
           <button type="button" class="icon-button" aria-label="Close" (click)="close()">
             <i class="icon icon--x"></i>
           </button>
@@ -31,13 +33,13 @@ import { signIn } from './members'
             required
             autocomplete="username"
             [aria-invalid]="!!error()"
-            aria-describedby="sign-in-error"
+            aria-describedby="{{ id }}-error"
             [value]="email()"
             (input)="email.set($event.target.value)"
           >
         </label>
         @if (error()) {
-          <p id="sign-in-error" class="hint" role="alert">{{ error() }}</p>
+          <p id="{{ id }}-error" class="hint" role="alert">{{ error() }}</p>
         }
         <label class="field">
           <span>Password</span>
@@ -54,6 +56,7 @@ export class SignInModal {
   readonly signedIn = output<string>()
 
   private readonly destroyRef = inject(DestroyRef)
+  protected readonly id = `sign-in-${++count}`
   protected readonly email = signal('')
   protected readonly password = signal('')
   protected readonly error = signal('')
