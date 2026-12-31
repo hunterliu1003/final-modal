@@ -41,6 +41,9 @@ const { BASE_URL } = import.meta.env
   /** How long the history was when the work was opened. */
   let entries = history.length
 
+  /** Whether the list is behind a work. It is not when somebody goes back before the work has come. */
+  let isBehind = modal.open
+
   modal.focusTrap = {
     preventScroll: true,
     /** The page works before its script does: the focus of a visitor who is in it already stays where it is. */
@@ -119,6 +122,9 @@ const { BASE_URL } = import.meta.env
   function showList() {
     modal.open = false
     setPage('The collection · Atrium')
+    if (!isBehind)
+      return
+    isBehind = false
     /**
      * The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal.
      * Not at once: on the way back, Firefox puts the list where it was all the same, and does so in the next frame.
@@ -138,6 +144,7 @@ const { BASE_URL } = import.meta.env
     else {
       content.replaceChildren(closeLink, work)
       entries = history.length
+      isBehind = true
       modal.open = true
       /** The box stays in the page, and would be where somebody has scrolled it the last time. */
       requestAnimationFrame(() => content.scrollTo(0, 0))
