@@ -19,7 +19,7 @@ type RootAttrs = Pick<HTMLAttributes, Extract<keyof HTMLAttributes, RootAttrName
 type RootAttr<P extends keyof RootAttrs> = RootAttrs[P] | (P extends `on${string}` ? object : (string & {}) | number | boolean | null | undefined)
 
 /** The names of a component without types, such as one of `declare module '*.vue'`, are not known: it takes any. */
-type KnownAttrs<T extends Component> = [keyof TemplateAttrs<T>] extends [never]
+export type KnownAttrs<T extends Component> = [keyof TemplateAttrs<T>] extends [never]
   ? Record<PropertyKey, any>
   : TemplateAttrs<T> & { [P in Exclude<keyof RootAttrs, keyof ComponentProps<T>>]?: MaybeRef<RootAttr<P>> }
 

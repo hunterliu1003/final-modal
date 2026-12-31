@@ -374,6 +374,19 @@ test.describe('in a part of the page that is hidden and comes back', () => {
     await app.expectLocked()
   })
 
+  test('a modal from code that is closed meanwhile is closed once it is back', async ({ app, page }) => {
+    await app.goto({ hideable: true })
+    await page.evaluate(() => fixture.handle('h').open())
+    await page.evaluate(() => fixture.hide(true))
+    await page.evaluate(() => fixture.rendered?.())
+    const closing = page.evaluate(() => fixture.handle('h').close())
+    await page.evaluate(() => fixture.hide(false))
+    await closing
+    /** Only what is back opens. */
+    await app.open('a')
+    await expect(app.root('h')).toHaveCount(0)
+  })
+
   test('a modal that its owner opens meanwhile is above the one that was open before', async ({ app, page }) => {
     await app.goto({ hideable: true })
     await app.open('b')
