@@ -1,11 +1,14 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "experimentalDecorators": true,
     "module": "preserve",
     "types": ["node"],
     "strict": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": true,
     "importHelpers": true,
     "isolatedModules": true,
     "skipLibCheck": true

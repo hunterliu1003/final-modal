@@ -19,8 +19,8 @@ import { SuccessPanel } from './success-panel'
         <button type="button" class="shop__bag" aria-haspopup="dialog" aria-label="Bag, {{ count() ? items(count()) : 'empty' }}" (click)="showBag.set(true)">
           <i class="icon icon--shopping-bag"></i>
           Bag
-          @for (shown of count() ? [count()] : []; track shown) {
-            <span class="shop__count">{{ shown }}</span>
+          @for (shown of count() ? [{ count: count() }] : []; track shown.count) {
+            <span class="shop__count">{{ shown.count }}</span>
           }
         </button>
       </header>
@@ -107,6 +107,6 @@ export class Demo {
     bag.add(product)
     this.added.set(product)
     clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.added.set(undefined), 1600)
+    this.timer = window.setTimeout(() => this.added.set(undefined), 1600)
   }
 }

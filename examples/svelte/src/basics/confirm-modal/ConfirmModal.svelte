@@ -21,6 +21,7 @@
 </script>
 
 <FinalModal
+  {...props}
   bind:open
   class="confirm"
   overlayClass="confirm__overlay"
@@ -30,7 +31,6 @@
   focusTrap={{ initialFocus: () => harmless.focus({ preventScroll: true }) }}
   aria-labelledby="{id}-title"
   aria-describedby="{id}-text"
-  {...props}
 >
   {#snippet children({ close })}
     <h2 id="{id}-title">{title}</h2>

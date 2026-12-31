@@ -18,8 +18,7 @@ export function Slides<Image extends ViewerImage>(props: SlidesProps<Image>) {
   let strip!: HTMLDivElement
 
   /** While a picture is away from it, its place on the page is empty, and in sight. */
-  createEffect(() => props.index, (index, before) => {
-    const place = props.thumbnail(index)
+  createEffect(() => props.thumbnail(props.index), (place, before) => {
     if (!place)
       return
     if (before !== undefined)

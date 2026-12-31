@@ -48,7 +48,8 @@ export class WorkModal {
   private readonly work = computed<Artwork | undefined>(() => {
     /** The snapshot is no signal, but there is a new one after each navigation. */
     this.router.lastSuccessfulNavigation()
-    return this.route.snapshot.firstChild?.data.work
+    const { work } = this.route.snapshot.firstChild?.data ?? {}
+    return work
   })
 
   /** Told to close, the modal leaves at once and does not wait for the browser to go back: a second Esc until then would go back twice. */
@@ -103,7 +104,7 @@ export class WorkModal {
   protected showList() {
     const state = this.location.getState() as { fromList?: boolean } | null
     if (state?.fromList && history.length === this.entries)
-      /** `Location` also counts the steps of the page around a frame, `navigation` does not. Browsers from before 2026 have no `navigation`. */
+      /** `Location` also counts the steps of the page around a frame, `navigation` does not. Some browsers from before 2026 have no `navigation`. */
       (window.navigation ?? this.location).back()
     else
       void this.router.navigateByUrl('/', { replaceUrl: true })

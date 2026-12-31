@@ -40,6 +40,13 @@ export default antfu(
     },
   },
   {
+    files: ['examples/angular-ssr/src/server.ts'],
+    rules: {
+      /** It says where it listens. */
+      'no-console': 'off',
+    },
+  },
+  {
     files: ['scripts/**', 'e2e/**/*.mjs'],
     rules: {
       'antfu/no-top-level-await': 'off',

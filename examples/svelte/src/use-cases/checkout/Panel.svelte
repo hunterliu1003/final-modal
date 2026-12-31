@@ -40,6 +40,7 @@
 </script>
 
 <FinalModal
+  {...props}
   bind:open
   modalId={id}
   class="panel"
@@ -52,7 +53,6 @@
   swipeToClose="right"
   aria-labelledby="{id}-title"
   onBeforeClose={busy ? refuse : onBeforeClose}
-  {...props}
 >
   {#snippet children({ close })}
     <div bind:this={header} class="panel__header">

@@ -93,7 +93,7 @@
       <div class="payment__fields">
         {#each shipping as option (option.name)}
           <label class="choice">
-            <input bind:group={speed} type="radio" name="{id}-shipping" value={option}>
+            <input type="radio" name="{id}-shipping" checked={option.name === speed.name} onchange={() => speed = option}>
             <span>{option.name}</span>
             <span>{money(option.price)}</span>
             <small>By {arrival(option, 'short')}</small>
@@ -107,7 +107,15 @@
       <div class="payment__fields">
         {#each cards as option (option.ending)}
           <label class="choice">
-            <input bind:group={card} type="radio" name="{id}-card" value={option} onchange={() => problem = ''}>
+            <input
+              type="radio"
+              name="{id}-card"
+              checked={option.ending === card.ending}
+              onchange={() => {
+                card = option
+                problem = ''
+              }}
+            >
             <img src={option.image} alt="">
             <span>Test card {option.ending}</span>
             <small>{option.hint}</small>

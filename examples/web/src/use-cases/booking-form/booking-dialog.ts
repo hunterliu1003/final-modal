@@ -1,6 +1,6 @@
 import type { FinalModalElement } from '@final-modal/web'
 import type { Booking, Field, Rate, VisitDay } from './booking'
-import { canAdd, countTickets, formatDay, formatDays, formatPeople, formatTickets, formatTotal, isStarted, newBooking, problems, timesOn } from './booking'
+import { canAdd, countTickets, formatDay, formatDays, formatPeople, formatPrice, formatTickets, formatTotal, isStarted, newBooking, problems, timesOn } from './booking'
 import { makeStepsDialog } from './steps-dialog'
 import './booking-dialog.css'
 
@@ -112,7 +112,9 @@ export function makeBookingDialog(dialog: FinalModalElement, { rates, getDays, o
 
   for (const row of rows) {
     const rate = row.dataset.rate!
+    const { price, note } = rates.find(({ id }) => id === rate)!
     const [fewer, more] = row.querySelectorAll('button')
+    row.querySelector('.muted')!.textContent = [formatPrice(price), note].filter(Boolean).join(', ')
     fewer.addEventListener('click', () => add(rate, -1))
     more.addEventListener('click', () => add(rate, 1))
   }

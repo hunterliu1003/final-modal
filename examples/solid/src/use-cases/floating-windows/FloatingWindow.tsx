@@ -2,7 +2,7 @@ import type { ModalLifecycleProps } from '@final-modal/solid'
 import type { JSX } from '@solidjs/web'
 import type { Place } from './floating-window'
 import { FinalModal } from '@final-modal/solid'
-import { createSignal, omit } from 'solid-js'
+import { createSignal, omit, untrack } from 'solid-js'
 import { WindowFrame } from './WindowFrame'
 import './floating-window.css'
 
@@ -17,7 +17,7 @@ interface FloatingWindowProps extends ModalLifecycleProps {
 /** Where it was moved to is in here, not in the modal, and stays while that is closed. */
 export function FloatingWindow(props: FloatingWindowProps) {
   const rest = omit(props, 'title', 'start', 'min', 'children')
-  const [place, setPlace] = createSignal(() => props.start)
+  const [place, setPlace] = createSignal(untrack(() => props.start))
   const [level, setLevel] = createSignal(0)
 
   return (

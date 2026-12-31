@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web'
 import { FinalModal } from '@final-modal/solid'
 import { useNavigate, useParams } from '@solidjs/router'
-import { createEffect, createMemo, createSignal, onSettled } from 'solid-js'
+import { createEffect, createMemo, createSignal, flush, onSettled } from 'solid-js'
 import { artwork } from '../art'
 import { Work } from './Work'
 import '../artwork-page/work-modal.css'
@@ -38,6 +38,8 @@ export function WorkModal() {
    */
   function onOpenChange() {
     setOpen(false)
+    /** Or it would wait until the page of the list has loaded. */
+    flush()
     /** The router does not say what comes before a page, but browsers do, since 2026 all of them. In the same document it is always the list. */
     const before = window.navigation?.entries()[navigation.currentEntry!.index - 1]
     if (before?.sameDocument && history.length === entries)

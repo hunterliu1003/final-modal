@@ -103,8 +103,17 @@ export class PaymentPanel {
   protected readonly showField = showField
   protected readonly id = `payment-${++count}`
 
-  protected readonly speed = linkedSignal(() => this.shipping()[0]!)
-  protected readonly card = linkedSignal(() => this.cards()[0]!)
+  /** By their names: the next answer of a server brings the same options as new objects. */
+  protected readonly speed = linkedSignal<Shipping[], Shipping>({
+    source: this.shipping,
+    computation: (options, last) => options.find(({ name }) => name === last?.value.name) ?? options[0]!,
+  })
+
+  protected readonly card = linkedSignal<Card[], Card>({
+    source: this.cards,
+    computation: (options, last) => options.find(({ ending }) => ending === last?.value.ending) ?? options[0]!,
+  })
+
   protected readonly total = computed(() => subtotalOf(this.lines()) + this.speed().price)
 
   /** Meanwhile everything in the form is disabled, and a keyboard scrolls it by the form itself. */

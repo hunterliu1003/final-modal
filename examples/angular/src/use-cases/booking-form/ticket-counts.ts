@@ -2,14 +2,16 @@ import type { Rate, Tickets } from './booking'
 import { Component, input, model } from '@angular/core'
 import { canAdd, formatPrice, MOST_TICKETS } from './booking'
 
+let count = 0
+
 @Component({
   selector: 'app-ticket-counts',
   host: { style: 'display: contents' },
   template: `
     <div class="ticket-counts">
       @for (rate of rates(); track rate.id) {
-        <div role="group" aria-labelledby="rate-{{ rate.id }}">
-          <span id="rate-{{ rate.id }}" class="ticket-counts__rate">
+        <div role="group" aria-labelledby="{{ id }}-{{ rate.id }}">
+          <span id="{{ id }}-{{ rate.id }}" class="ticket-counts__rate">
             <strong>{{ rate.label }}</strong>
             <span class="muted">{{ formatPrice(rate.price) }}{{ rate.note && ', ' + rate.note }}</span>
           </span>
@@ -33,6 +35,7 @@ export class TicketCounts {
   readonly rates = input.required<Rate[]>()
   readonly tickets = model.required<Tickets>()
 
+  protected readonly id = `rates-${++count}`
   protected readonly mostTickets = MOST_TICKETS
   protected readonly canAdd = canAdd
   protected readonly formatPrice = formatPrice

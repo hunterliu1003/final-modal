@@ -18,7 +18,7 @@ const template = document.querySelector('template')!
 const openers = document.querySelectorAll<HTMLElement>('.plan__tools button')
 const status = document.querySelector('[role="status"]')!
 
-const position = document.querySelector('.position')!
+const position = document.querySelector<HTMLElement>('.position')!
 const picture = position.querySelector('img')!
 const title = position.querySelector('.work-title')!
 const size = position.querySelector('.muted')!
@@ -49,6 +49,8 @@ position.addEventListener('change', ({ target }) => {
   move(x, y)
   showWork(wall, works[selected])
 })
+/** Esc closes the window, and the browser would enter what is typed. */
+position.addEventListener('keydown', ({ key }) => key === 'Escape' && render())
 /** Behind the text that is there already, where somebody goes on writing. */
 notes.selectionStart = notes.textLength
 

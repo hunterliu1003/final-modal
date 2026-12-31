@@ -31,6 +31,10 @@ export function SnapSheet({ stops, stop, onStopChange, onMove, header, children,
     arrived.current = done
   }
 
+  function go(next: number) {
+    onStopChange(Math.min(Math.max(next, 0), stops.length - 1))
+  }
+
   return (
     <FinalModal
       {...props}
@@ -41,12 +45,12 @@ export function SnapSheet({ stops, stop, onStopChange, onMove, header, children,
       focusTrap={covers && trap}
       lockScroll={false}
       hideOverlay
-      onClickOutside={() => onStopChange(stop - 1)}
+      onClickOutside={() => go(stop - 1)}
     >
       <SheetFrame
         stops={stops}
         stop={stop}
-        onStopChange={onStopChange}
+        onStopChange={go}
         onMove={(position) => {
           setCovers(position.cover >= 1)
           onMove(position)

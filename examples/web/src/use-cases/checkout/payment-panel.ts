@@ -1,6 +1,6 @@
 import type { FinalModalElement } from '@final-modal/web'
 import type { BagLine } from './bag'
-import type { Card, Order, Payment, Shipping } from './checkout'
+import type { Address, Card, Order, Payment, Shipping } from './checkout'
 import { showField } from '../../lib/show-field'
 import { bag, subtotalOf } from './bag'
 import { arrival, money } from './checkout'
@@ -9,6 +9,8 @@ import { setTexts } from './texts'
 import './checkout.css'
 
 interface PaymentPanelOptions {
+  /** The fields have the names of its parts. */
+  address: Address
   /** The radio buttons are in the same order, and have the name of each as their value. */
   shipping: Shipping[]
   /** The radio buttons have the ending of each as their value. */
@@ -18,9 +20,10 @@ interface PaymentPanelOptions {
   onPaid: (order: Order) => void
 }
 
-export function makePaymentPanel(panel: FinalModalElement, { shipping, cards, charge, onPaid }: PaymentPanelOptions) {
+export function makePaymentPanel(panel: FinalModalElement, { address, shipping, cards, charge, onPaid }: PaymentPanelOptions) {
   const form = panel.querySelector('form')!
   const fieldsets = form.querySelectorAll('fieldset')
+  const prices = form.querySelectorAll('[name="shipping"] ~ span + span')
   const arrivals = form.querySelectorAll('[name="shipping"] ~ small')
   const alert = form.querySelector('[role="alert"]')!
   const payButton = panel.querySelector<HTMLElement>('[type="submit"]')!
@@ -31,6 +34,11 @@ export function makePaymentPanel(panel: FinalModalElement, { shipping, cards, ch
   let paying = false
 
   makePanel(panel, { isBusy: () => paying })
+
+  /** What a reset goes back to. */
+  for (const [name, value] of Object.entries(address))
+    form.querySelector<HTMLInputElement>(`[name="${name}"]`)!.defaultValue = value
+  prices.forEach((element, i) => element.textContent = money(shipping[i].price))
 
   panel.addEventListener('beforeopen', () => {
     lines = bag.get()

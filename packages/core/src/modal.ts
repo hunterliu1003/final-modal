@@ -3,7 +3,7 @@ import type { StackEntry } from './page'
 import type { SwipeState } from './swipe'
 import type { LayerState, TransitionHost, TransitionRunner } from './transition'
 import type { ModalOptions, ModalToggle } from './types'
-import { closest, contains, findAll, targetOf } from './dom'
+import { closest, contains, findAll, on, targetOf } from './dom'
 import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
@@ -159,7 +159,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   let suspended = false
   /** Reports the open or close whose transition is running as done. */
   let done: () => void = noop
-  let listening: AbortController | undefined
+  const stops: (() => void)[] = []
   /** What was in full screen when it opened, for as long as it is. A video that goes there later covers the modal like the rest of the page. */
   let full: Element | null = null
   /** The root while it is in the top layer. */
@@ -332,8 +332,7 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   function letGo() {
     swipe.reset()
     removeFromStack(stack, entry)
-    listening?.abort()
-    listening = undefined
+    stops.splice(0).forEach(stop => stop())
     scroll.release()
     moves?.disconnect()
     moves = undefined
@@ -415,15 +414,17 @@ export function createModal({ options, events, transitions, topLayer, ...config 
 
   /** On window: React, Solid and Svelte call a handler of the content later than a listener on the modal, and it has to come first to keep Esc for itself. */
   function listen(target: Window = window) {
-    listening ??= new AbortController()
-    const { signal } = listening
-    target.document.addEventListener('fullscreenchange', followCovering, { signal })
-    target.addEventListener('keydown', (e) => {
-      onKeydownCapture(e)
-      /** Behind what a popup in the modal has put on window since it opened. */
-      target.removeEventListener('keydown', onKeydown)
-      target.addEventListener('keydown', onKeydown, { signal })
-    }, { capture: true, signal })
+    let stop = noop
+    stops.push(
+      on(target.document, 'fullscreenchange', followCovering),
+      on(target, 'keydown', (e) => {
+        onKeydownCapture(e)
+        /** Behind what a popup in the modal has put on window since it opened. */
+        stop()
+        stop = on(target, 'keydown', onKeydown)
+      }, { capture: true }),
+      () => stop(),
+    )
   }
 
   function takesEsc(e: KeyboardEvent) {
@@ -540,19 +541,19 @@ export function createModal({ options, events, transitions, topLayer, ...config 
       e.preventDefault()
   }
 
-  const listeners: Record<keyof ModalElements, (element: HTMLElement, signal: AbortSignal) => void> = {
-    root(element, signal) {
-      element.addEventListener('mousedown', onMousedown, { capture: true, signal })
-      element.addEventListener('mouseup', onMouseup, { signal })
-    },
+  const listeners: Record<keyof ModalElements, (element: HTMLElement) => (() => void)[]> = {
+    root: element => [
+      on(element, 'mousedown', onMousedown, { capture: true }),
+      on(element, 'mouseup', onMouseup),
+    ],
     content: swipe.listen,
-    overlay: noop,
-    swipeBanner(element, signal) {
-      swipe.listen(element, signal)
-      element.addEventListener('touchstart', onBannerTouchstart, { passive: false, signal })
-    },
+    overlay: () => [],
+    swipeBanner: element => [
+      ...swipe.listen(element),
+      on(element, 'touchstart', onBannerTouchstart, { passive: false }),
+    ],
   }
-  const attached: Partial<Record<keyof ModalElements, AbortController>> = {}
+  const attached: Partial<Record<keyof ModalElements, (() => void)[]>> = {}
 
   function combine(life: LifecycleState, own: ReturnType<typeof store.get>): ModalState {
     return {
@@ -606,12 +607,11 @@ export function createModal({ options, events, transitions, topLayer, ...config 
     setElement(name, element) {
       if ((element ?? undefined) === elements[name])
         return
-      attached[name]?.abort()
+      attached[name]?.splice(0).forEach(stop => stop())
       elements[name] = element ?? undefined
       if (!element)
         return
-      attached[name] = new AbortController()
-      listeners[name](element, attached[name].signal)
+      attached[name] = listeners[name](element)
       /** Rendered again in another place. Vue tells before it has put it there. */
       if (name === 'root' && lifecycle.get().open && startedRun === run) {
         afterRender(() => {

@@ -1,13 +1,15 @@
 <script lang="ts">
   import type { KeyboardEventHandler } from 'svelte/elements'
-  import { afterNavigate, goto, onNavigate, snapshot } from '$app/navigation'
+  import { afterNavigate, goto, onNavigate } from '$app/navigation'
   import { resolve } from '$app/paths'
   import { page } from '$app/state'
   import { FinalModal } from '@final-modal/svelte'
   import Work from './Work.svelte'
   import '#lib/artwork-page/work-modal.css'
 
-  const open = $derived(!!page.data.work)
+  /** It closes at once, however long the list takes. A link that is pressed meanwhile opens it again, and one to the same work brings no new data. */
+  let open = $derived(!!page.data.work)
+  afterNavigate(() => open = !!page.data.work)
 
   /** The work that was open last: at `/` the page has none any more, but the modal still has to leave with one. */
   let work = $state.raw(page.data.work)
@@ -25,24 +27,25 @@
   })
   const transition = $derived(swiped ? undefined : 'work-modal')
 
-  /** How long the history was when the list opened the work, also after a reload. */
+  /** How long the history was when the modal opened. */
   let entries = 0
-  afterNavigate(({ from }) => {
-    if (from?.route.id === '/(collection)')
+  $effect(() => {
+    if (open)
       entries = history.length
   })
-  snapshot({ capture: () => entries, restore: length => entries = length })
 
   /**
    * Goes back when the modal was opened from the list, so that Forward opens it again. Otherwise the list takes the place of the work,
    * also when more has happened since: a frame shares its history with the page around it, and Back would undo what was done there.
    */
   function onOpenChange() {
-    if (history.length === entries)
-      /** `history` also counts the steps of the page around a frame, `navigation` does not. Browsers from before 2026 have no `navigation`. */
-      (window.navigation ?? history).back()
+    const list = resolve('')
+    /** SvelteKit does not say what comes before a page, but browsers do, since 2026 all of them. */
+    const before = window.navigation?.entries()[navigation.currentEntry!.index - 1]?.url
+    if (before && new URL(before).pathname === list && history.length === entries)
+      navigation.back()
     else
-      goto(resolve(''), { replace: true, reset: false })
+      goto(list, { replace: true, reset: false })
   }
 
   /** The page works before its script does: the focus of a visitor who is in it already stays where it is. */
@@ -69,7 +72,7 @@
 </script>
 
 <FinalModal
-  {open}
+  bind:open
   class="work-modal"
   overlayClass="work-modal__overlay"
   contentClass="work-modal__content"

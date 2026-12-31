@@ -61,6 +61,7 @@
 </script>
 
 <FinalModal
+  {...props}
   bind:open
   class="steps"
   overlayClass="steps__overlay"
@@ -71,7 +72,6 @@
   swipeToClose={phone.current ? 'down' : 'none'}
   focusTrap={{ initialFocus: () => heading()! }}
   aria-label={title}
-  {...props}
 >
   {#snippet children({ close })}
     <form

@@ -2,11 +2,13 @@ import type { VisitDay } from './booking'
 import { Component, computed, input, model } from '@angular/core'
 import { formatDay, formatDays, timesOn } from './booking'
 
+let count = 0
+
 @Component({
   selector: 'app-visit-time',
   host: { style: 'display: contents' },
   template: `
-    <fieldset class="visit-time" role="radiogroup" aria-required="true" [aria-invalid]="!!dayProblem()" aria-describedby="visit-day">
+    <fieldset class="visit-time" role="radiogroup" aria-required="true" [aria-invalid]="!!dayProblem()" aria-describedby="{{ id }}-day">
       <legend>{{ period() }}</legend>
       <div class="visit-time__days">
         @for (option of days(); track option.id) {
@@ -26,12 +28,12 @@ import { formatDay, formatDays, timesOn } from './booking'
         }
       </div>
       @if (!times().length) {
-        <p id="visit-day" class="hint" aria-live="polite">{{ dayProblem() ?? 'Pick a day to see its times.' }}</p>
+        <p id="{{ id }}-day" class="hint" aria-live="polite">{{ dayProblem() ?? 'Pick a day to see its times.' }}</p>
       }
     </fieldset>
 
     @if (times().length) {
-      <fieldset class="visit-time" role="radiogroup" aria-required="true" [aria-invalid]="!!timeProblem()" aria-describedby="visit-time">
+      <fieldset class="visit-time" role="radiogroup" aria-required="true" [aria-invalid]="!!timeProblem()" aria-describedby="{{ id }}-time">
         <legend>{{ formatDay(day()) }}</legend>
         <div class="visit-time__times">
           @for (option of times(); track option.id) {
@@ -52,7 +54,7 @@ import { formatDay, formatDays, timesOn } from './booking'
           }
         </div>
         @if (timeProblem()) {
-          <p id="visit-time" class="hint" aria-live="polite">{{ timeProblem() }}</p>
+          <p id="{{ id }}-time" class="hint" aria-live="polite">{{ timeProblem() }}</p>
         }
       </fieldset>
     }
@@ -66,6 +68,7 @@ export class VisitTime {
   readonly day = model.required<string>()
   readonly time = model.required<string>()
 
+  protected readonly id = `visit-${++count}`
   protected readonly times = computed(() => timesOn(this.day(), this.days()))
   protected readonly period = computed(() => formatDays(this.days()[0].id, this.days().at(-1)!.id))
   protected readonly formatDay = formatDay

@@ -20,6 +20,7 @@
 </script>
 
 <FinalModal
+  {...props}
   bind:open
   class="responsive-modal"
   overlayClass="responsive-modal__overlay"
@@ -30,7 +31,6 @@
   focusTrap={{ initialFocus: () => body.focus({ preventScroll: true }) }}
   aria-labelledby={id}
   aria-describedby={description && `${id}-description`}
-  {...props}
 >
   {#snippet children({ close })}
     <div class="responsive-modal__header">

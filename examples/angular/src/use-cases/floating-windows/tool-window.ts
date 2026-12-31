@@ -63,7 +63,7 @@ export class ToolWindow {
   private opener: Element | null = null
 
   protected readonly hint = `window-hint-${++count}`
-  protected readonly place = linkedSignal(() => this.start())
+  protected readonly place = linkedSignal<Place, Place>({ source: this.start, computation: (start, last) => last?.value ?? start })
   protected readonly zIndexFn = () => 100 + this.level()
 
   constructor() {

@@ -15,6 +15,8 @@ const REVIEW = 3
 /** The fields of each step. What is wrong with them only shows once the visitor has left them, or wants to go on. */
 const fields: Field[][] = [['day', 'time'], [], ['name', 'email'], []]
 
+let count = 0
+
 @Component({
   selector: 'app-booking-dialog',
   imports: [BookingTicket, Step, StepsDialog, TicketCounts, VisitTime],
@@ -51,13 +53,13 @@ const fields: Field[][] = [['day', 'time'], [], ['name', 'email'], []]
             autocomplete="name"
             aria-required="true"
             [aria-invalid]="!!problem('name')"
-            aria-describedby="booking-name"
+            aria-describedby="{{ id }}-name"
             [value]="booking().name"
             (input)="change({ name: $event.target.value })"
             (blur)="leaveField('name')"
           >
         </label>
-        <p id="booking-name" class="hint" aria-live="polite">{{ problem('name') ?? 'We print it on the tickets.' }}</p>
+        <p id="{{ id }}-name" class="hint" aria-live="polite">{{ problem('name') ?? 'We print it on the tickets.' }}</p>
         <label class="field">
           <span>Email</span>
           <input
@@ -65,13 +67,13 @@ const fields: Field[][] = [['day', 'time'], [], ['name', 'email'], []]
             autocomplete="email"
             aria-required="true"
             [aria-invalid]="!!problem('email')"
-            aria-describedby="booking-email"
+            aria-describedby="{{ id }}-email"
             [value]="booking().email"
             (input)="change({ email: $event.target.value })"
             (blur)="leaveField('email')"
           >
         </label>
-        <p id="booking-email" class="hint" aria-live="polite">{{ problem('email') ?? 'We send the tickets here.' }}</p>
+        <p id="{{ id }}-email" class="hint" aria-live="polite">{{ problem('email') ?? 'We send the tickets here.' }}</p>
       </ng-template>
 
       <ng-template appStep="Look it over">
@@ -118,9 +120,15 @@ export class BookingDialog {
   readonly work = input.required<Artwork>()
   readonly booked = output<Booking>()
 
+  protected readonly id = `booking-${++count}`
   protected readonly step = signal(0)
   protected readonly ended = computed(() => this.step() > REVIEW)
-  protected readonly booking = linkedSignal(() => newBooking(this.rates()))
+  /** New rates change what it costs, not what was entered. */
+  protected readonly booking = linkedSignal<Rate[], Booking>({
+    source: this.rates,
+    computation: (rates, last) => last?.value ?? newBooking(rates),
+  })
+
   protected readonly day = computed(() => formatDay(this.booking().day))
   protected readonly tickets = computed(() => formatTickets(countTickets(this.booking().tickets)))
   protected readonly people = computed(() => formatPeople(this.booking().tickets, this.rates()))

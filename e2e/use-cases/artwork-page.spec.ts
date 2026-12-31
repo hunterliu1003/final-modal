@@ -5,6 +5,8 @@ const work = (page: Page) => page.getByRole('dialog')
 const link = (page: Page, name: string) => page.getByRole('link', { name })
 const entries = (page: Page) => page.evaluate(() => history.length)
 const place = (page: Page) => page.evaluate(() => scrollY)
+/** A link that is pressed before the app has taken over loads a whole page, which knows nothing of the list. */
+const visitList = (page: Page) => page.goto('', { waitUntil: 'networkidle' })
 
 /** Only once it has the focus do keys reach the modal, and closing gives the focus back. */
 async function arrived(page: Page, name: string) {
@@ -37,7 +39,7 @@ test('hangs the works of a row on one line, below the name of the wing', { tag: 
 })
 
 test('opens over the list, and Back and Forward close and open it', async ({ page }) => {
-  await page.goto('')
+  await visitList(page)
   const wheatField = link(page, 'Wheat Field')
   /** Only its caption is to be seen, at the top of the window: the list must not even move to show all of it. */
   await wheatField.evaluate(element => scrollTo(0, scrollY + element.getBoundingClientRect().bottom - 90))
@@ -70,7 +72,7 @@ for (const [way, close] of Object.entries({
   'a click outside': (page: Page) => page.mouse.click(8, 8),
 })) {
   test(`${way} goes back to the list, and takes the place of a work that the visit started with`, async ({ page }) => {
-    await page.goto('')
+    await visitList(page)
     await link(page, 'Ejiri').click()
     await arrived(page, 'Ejiri in Suruga Province')
     const opened = await entries(page)
@@ -92,7 +94,7 @@ for (const [way, close] of Object.entries({
 }
 
 test('previous and next take the place of the work, and the focus returns to the last one', { tag: '@desktop' }, async ({ page }) => {
-  await page.goto('')
+  await visitList(page)
   await link(page, 'Under the Wave').press('Enter')
   await arrived(page, 'Under the Wave off Kanagawa')
   const opened = await entries(page)
@@ -119,8 +121,8 @@ test('previous and next take the place of the work, and the focus returns to the
 })
 
 /** Slower than the modal is to leave. On a fast machine, the browser is back before the focus is. */
-test('goes back once, to the last work, with a browser that takes its time', { tag: '@desktop' }, async ({ page }) => {
-  await page.addInitScript(() => {
+function goBackLate(page: Page) {
+  return page.addInitScript(() => {
     const late = <Result>(go: () => Result) => new Promise<Result>(resolve => setTimeout(() => resolve(go()), 500))
     for (const name of ['back', 'go'] as const) {
       const method = History.prototype[name]
@@ -136,9 +138,13 @@ test('goes back once, to the last work, with a browser that takes its time', { t
       }
     }
   })
+}
+
+test('goes back once, to the last work, with a browser that takes its time', { tag: '@desktop' }, async ({ page }) => {
+  await goBackLate(page)
   /** Where a second step back leads. */
   await page.goto('works/irises')
-  await page.goto('')
+  await visitList(page)
   await link(page, 'Under the Wave').press('Enter')
   await arrived(page, 'Under the Wave off Kanagawa')
   await link(page, 'Previous: Hippopotamus').press('Enter')
@@ -154,23 +160,48 @@ test('goes back once, to the last work, with a browser that takes its time', { t
   await arrived(page, 'Hippopotamus (“William”)')
 })
 
-/** Some apps ask the server for the list first. */
-test('opens the work again when the visitor is faster than the network', { tag: '@desktop' }, async ({ page }) => {
-  await page.route('**', async (route) => {
-    if (route.request().resourceType() === 'fetch')
-      await page.waitForTimeout(1000)
-    await route.continue()
-  })
-  await page.goto('works/ejiri')
-  await arrived(page, 'Ejiri in Suruga Province')
+test('still opens works after one that was pressed before such a browser had gone back', { tag: '@desktop' }, async ({ page }) => {
+  await goBackLate(page)
+  await visitList(page)
+  await link(page, 'Under the Wave').press('Enter')
+  await arrived(page, 'Under the Wave off Kanagawa')
   await page.keyboard.press('Escape')
   await expect(work(page)).toHaveCount(0)
-  await page.keyboard.press('Enter')
-  await arrived(page, 'Ejiri in Suruga Province')
+  await link(page, 'Ejiri').press('Enter')
+  await page.waitForTimeout(800)
+  /** Back has led to the list from there, or to the first work. */
   await page.keyboard.press('Escape')
   await left(page)
-  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await link(page, 'Wheat Field').press('Enter')
+  await arrived(page, 'Wheat Field with Cypresses')
 })
+
+for (const reload of [false, true]) {
+  for (const [name, title] of [['Ejiri', 'Ejiri in Suruga Province'], ['Under the Wave', 'Under the Wave off Kanagawa']] as const) {
+    test(`opens ${name === 'Ejiri' ? 'the work again' : 'another work'} when the visitor is faster than the network${reload ? ', after a reload' : ''}`, { tag: '@desktop' }, async ({ page }) => {
+      if (reload) {
+        await visitList(page)
+        await link(page, 'Ejiri').press('Enter')
+        await arrived(page, 'Ejiri in Suruga Province')
+      }
+      /** Some apps ask the server for the list first, others load the script of its page. */
+      await page.route('**', async (route) => {
+        if (/fetch|script/.test(route.request().resourceType()))
+          await page.waitForTimeout(1000)
+        await route.continue()
+      })
+      await (reload ? page.reload() : page.goto('works/ejiri'))
+      await arrived(page, 'Ejiri in Suruga Province')
+      await page.keyboard.press('Escape')
+      await expect(work(page)).toHaveCount(0)
+      await link(page, name).press('Enter')
+      await arrived(page, title)
+      await page.keyboard.press('Escape')
+      await left(page)
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+    })
+  }
+}
 
 test('in a frame, Close shows the list, and the page around it stays as it is', async ({ page }) => {
   const frame = await visitInFrame(page, '')
@@ -202,7 +233,7 @@ test('turns the page at once for people who prefer less motion', { tag: '@deskto
 })
 
 test('follows the browser in the middle of a transition', async ({ page }) => {
-  await page.goto('')
+  await visitList(page)
   await link(page, 'Under the Wave').click()
   await page.waitForURL('works/great-wave')
   await page.goBack()
@@ -235,7 +266,7 @@ test('copies the link', async ({ page }) => {
 
 test('works by touch', { tag: '@phone' }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 })
-  await page.goto('')
+  await visitList(page)
   await link(page, 'Under the Wave').tap()
   await arrived(page, 'Under the Wave off Kanagawa')
   const picture = work(page).getByRole('img')
@@ -257,7 +288,7 @@ test('does not leave a second time after a swipe back', { tag: '@phone' }, async
     addEventListener('popstate', swipe)
   })
   await noteMotion(page)
-  await page.goto('')
+  await visitList(page)
   const html = page.locator('html')
   for (const work of ['Ejiri', 'Under the Wave']) {
     await link(page, work).tap()

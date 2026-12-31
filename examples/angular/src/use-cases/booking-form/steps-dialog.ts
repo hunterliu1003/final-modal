@@ -1,7 +1,7 @@
 import type { ElementRef } from '@angular/core'
 import type { StoppableEvent } from '@final-modal/angular'
 import { NgTemplateOutlet } from '@angular/common'
-import { afterRenderEffect, ApplicationRef, Component, computed, contentChildren, DestroyRef, Directive, inject, input, model, output, signal, TemplateRef, viewChild, viewChildren, ViewEncapsulation } from '@angular/core'
+import { afterNextRender, afterRenderEffect, ApplicationRef, Component, computed, contentChildren, DestroyRef, Directive, inject, input, model, output, signal, TemplateRef, viewChild, viewChildren, ViewEncapsulation } from '@angular/core'
 import { FinalModal, FinalModalContent } from '@final-modal/angular'
 import { autoHeight } from '../../lib/auto-height'
 import { showField } from '../../lib/show-field'
@@ -13,6 +13,8 @@ export class Step {
   readonly heading = input.required<string>({ alias: 'appStep' })
   readonly content = inject(TemplateRef)
 }
+
+let count = 0
 
 /** The last step is the end: it is not counted, and nothing goes back from it. What is in here besides the steps is the summary. */
 @Component({
@@ -47,7 +49,7 @@ export class Step {
             </button>
           }
           @if (!ended()) {
-            <span id="steps-count" class="steps__count" [style.--progress]="(step() + 1) / count()">Step {{ step() + 1 }} of {{ count() }}</span>
+            <span id="{{ id }}-count" class="steps__count" [style.--progress]="(step() + 1) / count()">Step {{ step() + 1 }} of {{ count() }}</span>
           }
           <button type="button" class="icon-button steps__close" aria-label="Close" (click)="close()">
             <i class="icon icon--x"></i>
@@ -62,7 +64,7 @@ export class Step {
                 [attr.data-place]="index < step() ? 'before' : index > step() ? 'after' : 'here'"
                 [inert]="index !== step()"
               >
-                <h2 #heading tabindex="-1" aria-describedby="steps-count">{{ panel.heading() }}</h2>
+                <h2 #heading tabindex="-1" aria-describedby="{{ id }}-count">{{ panel.heading() }}</h2>
                 <ng-container [ngTemplateOutlet]="panel.content" />
               </div>
             }
@@ -98,6 +100,7 @@ export class StepsDialog {
   private readonly heading = computed(() => this.headings()[this.step()]?.nativeElement)
   private movedAt = 0
 
+  protected readonly id = `steps-${++count}`
   protected readonly steps = contentChildren(Step)
   protected readonly count = computed(() => this.steps().length - 1)
   protected readonly ended = computed(() => this.step() === this.count())
@@ -110,12 +113,14 @@ export class StepsDialog {
   constructor() {
     const mounted = new AbortController()
     inject(DestroyRef).onDestroy(() => mounted.abort())
-    followKeyboard(mounted.signal)
+    afterNextRender(() => {
+      followKeyboard(mounted.signal)
 
-    const phone = matchMedia('(max-width: 40rem)')
-    const follow = () => this.isSheet.set(phone.matches)
-    follow()
-    phone.addEventListener('change', follow, { signal: mounted.signal })
+      const phone = matchMedia('(max-width: 40rem)')
+      const follow = () => this.isSheet.set(phone.matches)
+      follow()
+      phone.addEventListener('change', follow, { signal: mounted.signal })
+    })
 
     afterRenderEffect((onCleanup) => {
       const box = this.box()?.nativeElement

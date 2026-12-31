@@ -201,7 +201,7 @@ export class Demo {
   private makeDraggable(frame: HTMLElement, slug: string) {
     let from: HungWork
     return onDrag(frame, {
-      start: ({ event }) => {
+      start: ({ event }): boolean | void => {
         /** A finger scrolls the wall, until it has selected a work. */
         if (event.pointerType === 'touch' && slug !== this.selected())
           return false

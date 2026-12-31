@@ -2,7 +2,7 @@ import type { FinalModalProps, ModalLifecycleProps } from '@final-modal/solid'
 import type { JSX } from '@solidjs/web'
 import type { SheetPosition, SheetStop } from './sheet'
 import { FinalModal } from '@final-modal/solid'
-import { createEffect, createSignal, omit, onSettled } from 'solid-js'
+import { createEffect, createSignal, Loading, omit, onSettled } from 'solid-js'
 import { createSheet } from './sheet'
 import './snap-sheet.css'
 
@@ -28,6 +28,7 @@ export function SnapSheet(props: SnapSheetProps) {
   /** The sheet takes over from the page while it is all the way up, unless there is room beside it. */
   const [covers, setCovers] = createSignal(false)
 
+  /** Set by a function: with `ref={header}`, Solid keeps the element of last time in memory, and the modal around it. */
   let header!: HTMLDivElement
   let sheet: ReturnType<typeof createSheet>
 
@@ -57,18 +58,22 @@ export function SnapSheet(props: SnapSheetProps) {
     }
   }
 
+  function go(stop: number) {
+    props.onStopChange(Math.min(Math.max(stop, 0), props.stops.length - 1))
+  }
+
   function onKeyDown(event: KeyboardEvent) {
     const step = steps[event.key]
     if (!step || event.altKey || event.ctrlKey || event.metaKey)
       return
     event.preventDefault()
-    props.onStopChange(Math.min(Math.max(props.stop + step, 0), props.stops.length - 1))
+    go(props.stop + step)
   }
 
   /** What the keyboard has reached has to show. */
   function onFocusIn({ target }: { target: Element }) {
     if (target.matches(':focus-visible'))
-      props.onStopChange(Math.max(props.stop, 1))
+      go(Math.max(props.stop, 1))
   }
 
   return (
@@ -84,11 +89,11 @@ export function SnapSheet(props: SnapSheetProps) {
       focusTrap={covers() && trap}
       lockScroll={false}
       hideOverlay
-      onClickOutside={() => props.onStopChange(props.stop - 1)}
+      onClickOutside={() => go(props.stop - 1)}
     >
       {({ close }) => (
         <>
-          <div ref={header} class="sheet__header">
+          <div ref={(element) => { header = element }} class="sheet__header">
             <button
               type="button"
               class="sheet__handle"
@@ -102,10 +107,10 @@ export function SnapSheet(props: SnapSheetProps) {
               onClick={() => props.onStopChange((props.stop + 1) % props.stops.length)}
               onKeyDown={onKeyDown}
             />
-            {props.header}
+            <Loading>{props.header}</Loading>
           </div>
           <div ref={slide(close)} class="sheet__list" tabindex="0" onFocusIn={onFocusIn}>
-            {props.children}
+            <Loading>{props.children}</Loading>
           </div>
         </>
       )}

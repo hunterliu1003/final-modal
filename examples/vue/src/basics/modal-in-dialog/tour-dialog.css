@@ -22,7 +22,6 @@
 
   &::backdrop { background: var(--scrim); }
 
-  /** Only a fade: the modal is inside of the dialog, and a transform would hold it there. */
   &, &::backdrop {
     transition: opacity .2s;
     @starting-style { opacity: 0; }

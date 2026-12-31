@@ -22,11 +22,11 @@ export const routes: Routes = [
         /** Any other address is a 404. */
         canMatch: [(_route, [, slug]) => order.includes(slug.path)],
         children: [],
-        title: ({ params }) => {
-          const { title, artist } = artwork(params.slug)
+        title: ({ params: { slug } }) => {
+          const { title, artist } = artwork(slug)
           return `${title}, ${artist}`
         },
-        resolve: { work: ({ params }: ActivatedRouteSnapshot) => artwork(params.slug) },
+        resolve: { work: ({ params: { slug } }: ActivatedRouteSnapshot) => artwork(slug) },
       },
     ],
   },
