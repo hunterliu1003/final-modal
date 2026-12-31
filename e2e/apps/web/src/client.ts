@@ -1,7 +1,6 @@
 import type { FinalModalElement } from '@final-modal/web'
 import type { ContentNode, Name, State } from '../../../shared/fixture'
-import { createHookTransitions, createLifecycle } from '@final-modal/core'
-import { createModal, modals } from '@final-modal/web'
+import { createModal, createModalLifecycle, modals } from '@final-modal/web'
 import { createFixture, readConfig } from '../../../shared/fixture'
 import { contentHtml, optionsOf, pageHtml, rootAttributes } from './html'
 import { outside } from './outside'
@@ -27,6 +26,14 @@ function listenTo(root: ParentNode, nodes: ContentNode[], close: () => void) {
   }
 }
 
+function listenToModal(element: HTMLElement, name: Name) {
+  const events = fixture.events(name)
+  element.addEventListener('beforeopen', event => events.beforeOpen({ stop: () => event.preventDefault() }))
+  element.addEventListener('opened', events.opened)
+  element.addEventListener('beforeclose', event => events.beforeClose({ stop: () => event.preventDefault() }))
+  element.addEventListener('closed', events.closed)
+}
+
 /** A modal or a dialog of the page. */
 function declared(name: Name) {
   const inner = document.getElementById(name)!
@@ -39,10 +46,7 @@ function declared(name: Name) {
   }
   moveTo(fixture.get().props[name].appendTo)
   Object.assign(element, optionsOf(fixture.get().props[name]).properties)
-  element.addEventListener('beforeopen', event => events.beforeOpen({ stop: () => event.preventDefault() }))
-  element.addEventListener('opened', events.opened)
-  element.addEventListener('beforeclose', event => events.beforeClose({ stop: () => event.preventDefault() }))
-  element.addEventListener('closed', events.closed)
+  listenToModal(element, name)
   element.addEventListener('openchange', event => events.change(event.detail.open))
   element.addEventListener('clickoutside', events.clickOutside)
   listenTo(element, fixture.content(name), () => void element.close())
@@ -71,41 +75,31 @@ function declared(name: Name) {
   }
 }
 
-/** A dialog that the app makes itself, with the core. */
+/** A dialog that the app makes itself. */
 function own() {
   const dialog = document.querySelector<HTMLDialogElement>('#l')!
-  const events = fixture.events('l')
-  const transitions = createHookTransitions({ open: () => dialog.showModal(), close: () => dialog.close() }, queueMicrotask)
-  const lifecycle = createLifecycle({
-    owner: () => fixture.get().shows.l,
-    afterRender: queueMicrotask,
-    transitions,
-    events: {
-      openChange: events.change,
-      beforeOpen: events.beforeOpen,
-      opened: events.opened,
-      beforeClose: events.beforeClose,
-      closed: events.closed,
-    },
+  const modal = createModalLifecycle(dialog, { open: () => dialog.showModal(), close: () => dialog.close() })
+  listenToModal(dialog, 'l')
+  /** It also tells what the page asked for itself. */
+  dialog.addEventListener('openchange', (event) => {
+    const { open } = (event as CustomEvent<{ open: boolean }>).detail
+    if (open !== fixture.get().shows.l)
+      fixture.events('l').change(open)
   })
-  const close = () => lifecycle.setOpen(false)
-  listenTo(dialog, fixture.content('l'), close)
+  listenTo(dialog, fixture.content('l'), modal.close)
   dialog.addEventListener('cancel', (event) => {
     event.preventDefault()
-    close()
+    void modal.close()
   })
-  dialog.addEventListener('close', () => dialog.open || lifecycle.reportClosed())
+  dialog.addEventListener('close', () => dialog.open || modal.reportClosed())
 
-  function update({ hidden }: State) {
-    lifecycle.sync()
-    if (hidden) {
-      transitions.hide()
-      lifecycle.suspend()
-    }
-    else {
-      lifecycle.mount()
-      transitions.mount()
-    }
+  function update(state: State, before?: State) {
+    if (state.shows.l !== !!before?.shows.l)
+      void modal.toggle(state.shows.l)
+    if (state.hidden)
+      modal.disconnect()
+    else
+      modal.connect()
   }
   update(fixture.get())
   return update

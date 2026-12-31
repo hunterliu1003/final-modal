@@ -1,12 +1,13 @@
+import type { Provider } from '@angular/core'
 import type { ModalCloseResult, Modals, ModalsToggle, OpenModal } from '@final-modal/core'
 import { isPlatformServer } from '@angular/common'
 import { computed, inject, Injectable, InjectionToken, PLATFORM_ID, signal } from '@angular/core'
 import { createModals } from '@final-modal/core'
 
+const createSet = () => createModals({ server: isPlatformServer(inject(PLATFORM_ID)) })
+
 /** One for each application, so for each request on a server. */
-export const MODALS = new InjectionToken<Modals>('MODALS', {
-  factory: () => createModals({ server: isPlatformServer(inject(PLATFORM_ID)) }),
-})
+export const MODALS = new InjectionToken<Modals>('MODALS', { factory: createSet })
 
 interface Source<T> {
   get: () => T
@@ -41,4 +42,21 @@ export class FinalModals {
   readonly closeAll: () => Promise<PromiseSettledResult<ModalCloseResult>[]> = this.modals.closeAll
   /** The open modals, in the order they opened. One that leaves is `closing` until it has closed. */
   readonly opened = computed<readonly OpenModal[]>(() => this.state().opened)
+}
+
+/**
+ * Keeps the modals of a component or a route, and of all that is in it, apart from the others of the app: `inject(FinalModals)`
+ * in there knows only those, and the one of the app does not know them.
+ * @example
+ * ```ts
+ * @Component({
+ *   selector: 'app-checkout',
+ *   providers: [provideFinalModals()],
+ *   template: `…`,
+ * })
+ * export class Checkout {}
+ * ```
+ */
+export function provideFinalModals(): Provider[] {
+  return [{ provide: MODALS, useFactory: createSet }, FinalModals]
 }

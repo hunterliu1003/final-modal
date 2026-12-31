@@ -73,10 +73,11 @@ export interface SwipeView {
 export function getSwipeView({ swiping, swipeOffset, swipeProgress, status }: SwipeState & Pick<ModalState, 'status'>, direction: SwipeDirection = 'none'): SwipeView {
   if (direction === 'none')
     return { root: {}, content: { class: '', style: {} } }
+  const isOpened = status === 'opened'
   return {
     root: swipeOffset ? { '--vfm-swipe-offset': `${swipeOffset}px`, '--vfm-swipe-progress': swipeProgress } : {},
     content: {
-      class: !swiping && status === 'opened' ? 'vfm-bounce-back' : '',
+      class: [isOpened && !swiping && 'vfm-bounce-back', isOpened && (swiping || swipeOffset) && 'vfm-swiping'].filter(Boolean).join(' '),
       style: { transform: `translate${direction === 'up' || direction === 'down' ? 'Y' : 'X'}(${swipeOffset}px)` },
     },
   }

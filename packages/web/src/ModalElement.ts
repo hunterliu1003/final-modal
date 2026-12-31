@@ -1,4 +1,4 @@
-import type { Dialog, LifecycleConfig, LifecycleState, ModalCloseResult, ModalHandle, ModalId, ModalOpenResult, ModalState, ModalStatus } from '@final-modal/core'
+import type { Dialog, LifecycleConfig, LifecycleEvents, LifecycleState, ModalCloseResult, ModalHandle, ModalId, ModalOpenResult, ModalState, ModalStatus } from '@final-modal/core'
 import type { Definitions } from './options'
 import { contains, getActiveElement, parentOf, unlockCopies } from '@final-modal/core'
 import { pageModals } from './modals'
@@ -60,6 +60,21 @@ export function upgrade(define: () => void) {
   finally {
     upgrading = false
   }
+}
+
+export function emit(element: HTMLElement, type: string, init?: CustomEventInit) {
+  return element.dispatchEvent(new CustomEvent(type, init))
+}
+
+/** What core tells of a modal, as events of its element. */
+export function eventsOf(element: HTMLElement) {
+  return {
+    openChange: open => void emit(element, 'openchange', { detail: { open } }),
+    beforeOpen: event => emit(element, 'beforeopen', { cancelable: true }) || event.stop(),
+    opened: () => void emit(element, 'opened'),
+    beforeClose: event => emit(element, 'beforeclose', { cancelable: true }) || event.stop(),
+    closed: () => void emit(element, 'closed'),
+  } satisfies Partial<LifecycleEvents>
 }
 
 /** Each element in the page looks whether its part of the page is hidden. */
@@ -277,11 +292,8 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
     return (this as { [OPENER]?: Opener })[OPENER]
   }
 
-  protected emit(type: string, init?: CustomEventInit) {
-    return this.dispatchEvent(new CustomEvent(type, init))
-  }
-
   protected config() {
+    const events = eventsOf(this)
     return {
       owner: () => this.opener ? undefined : this.open,
       handle: () => this.opener?.handle,
@@ -297,16 +309,13 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
       },
       afterRender: callback => queueMicrotask(() => this.isConnected && callback()),
       events: {
+        ...events,
         openChange: (open) => {
           this.open = open
           /** Also when the attribute stays: what opened it from code has changed. */
           this.#queueUpdate()
-          this.emit('openchange', { detail: { open } })
+          events.openChange(open)
         },
-        beforeOpen: event => this.emit('beforeopen', { cancelable: true }) || event.stop(),
-        opened: () => this.emit('opened'),
-        beforeClose: event => this.emit('beforeclose', { cancelable: true }) || event.stop(),
-        closed: () => this.emit('closed'),
       },
     } satisfies Omit<LifecycleConfig, 'transitions'>
   }

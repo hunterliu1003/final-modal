@@ -28,3 +28,9 @@ export function removeFrom<T>(list: T[], item: T) {
 
 /** Calls `callback` once whatever the last state change renders is in the DOM. */
 export type AfterRender = (callback: () => void) => void
+
+/** What `finished` of an animation gives when that is cancelled, as by the transition that overtakes it. */
+export function ignoreAbort(error: unknown) {
+  if ((error as Error | undefined)?.name !== 'AbortError')
+    throw error
+}

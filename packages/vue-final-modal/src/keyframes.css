@@ -1,0 +1,12 @@
+/* The names that 5.0 had for the keyframes of vfm-fade. They are global, so styles of an app may use them. */
+@layer vfm {
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+}
