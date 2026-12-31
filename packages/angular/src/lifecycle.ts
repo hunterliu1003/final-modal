@@ -66,6 +66,7 @@ export function injectLifecycle<T extends Tied>(
 ): T {
   const host: HTMLElement = inject(ElementRef).nativeElement
   const zone = inject(NgZone)
+  const appRef = inject(ApplicationRef)
   const modals = inject(MODALS)
   const slot = inject(Slot, { optional: true })
   /** No input has its value before the first change detection. */
@@ -102,7 +103,11 @@ export function injectLifecycle<T extends Tied>(
     },
     afterRender: injectAfterRender(),
     events: {
-      openChange: open => members.openChange?.emit(open),
+      openChange(open) {
+        members.openChange?.emit(open)
+        /** Without zone.js, Angular renders some time after an event. An owner that changes it back until then would not be heard: its binding still has that value. */
+        queueMicrotask(() => appRef.destroyed || zone.run(() => appRef.tick()))
+      },
       beforeOpen: event => members.beforeOpen?.emit(event),
       opened: () => members.opened?.emit(),
       beforeClose: event => members.beforeClose?.emit(event),
