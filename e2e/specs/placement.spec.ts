@@ -194,6 +194,15 @@ test.describe('a modal opened from code', () => {
     await expect(app.root('h')).toBeVisible()
   })
 
+  test('open when the page goes, it does not keep the page from hearing of that', async ({ app, page, platform }) => {
+    test.skip(platform !== 'angular', 'It does not render next to the component that creates it.')
+    await app.goto()
+    await page.evaluate(() => fixture.handle('h').open())
+    await page.evaluate(() => fixture.mount('page', false))
+    await expect(app.root('h')).toHaveCount(0)
+    expect(await page.evaluate(() => fixture.hookCalls)).toEqual(['page goes'])
+  })
+
   test('shows what changes in its options at once, and keeps the focus where it is', async ({ app, page }) => {
     await app.goto()
     await page.click('#open-h')
