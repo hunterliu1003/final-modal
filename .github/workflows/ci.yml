@@ -123,6 +123,8 @@ jobs:
             apps: svelte svelte-kit
           - platform: solid
             apps: solid solid-ssr
+          - platform: angular
+            apps: angular angular-ssr
           - platform: web
             apps: web web-astro
     steps:
