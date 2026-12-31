@@ -129,7 +129,7 @@ export function useStay(enter: () => void, leave: () => void) {
     return () => {
       state.present = false
       queueMicrotask(() => {
-        if (state.present)
+        if (state.present || !state.entered)
           return
         state.entered = false
         latest.current.leave()
