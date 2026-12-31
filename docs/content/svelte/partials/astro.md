@@ -48,6 +48,7 @@ import '@final-modal/svelte/style.css'
 ```astro [src/pages/index.astro]
 ---
 import { ModalsContainer } from '../modals-container'
+import '@final-modal/svelte/style.css'
 ---
 
 <button data-work="Wheat Field with Cypresses">Wheat Field with Cypresses</button>

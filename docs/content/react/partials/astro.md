@@ -55,6 +55,7 @@ export default function OpeningHours({ children }: { children?: ReactNode }) {
 ```astro [src/pages/index.astro]
 ---
 import { ModalsContainer } from '../modals-container'
+import '@final-modal/react/style.css'
 ---
 
 <button data-work="Wheat Field with Cypresses">Wheat Field with Cypresses</button>

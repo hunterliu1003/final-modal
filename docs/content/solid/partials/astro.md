@@ -55,6 +55,7 @@ export default function OpeningHours(props: ParentProps) {
 ```astro [src/pages/index.astro]
 ---
 import { ModalsContainer } from '@final-modal/solid'
+import '@final-modal/solid/style.css'
 ---
 
 <button data-work="Wheat Field with Cypresses">Wheat Field with Cypresses</button>
