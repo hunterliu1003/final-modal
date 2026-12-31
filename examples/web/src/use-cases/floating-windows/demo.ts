@@ -18,7 +18,7 @@ const template = document.querySelector('template')!
 const openers = document.querySelectorAll<HTMLElement>('.plan__tools button')
 const status = document.querySelector('[role="status"]')!
 
-const position = document.querySelector('.position')!
+const position = document.querySelector<HTMLElement>('.position')!
 const picture = position.querySelector('img')!
 const title = position.querySelector('.work-title')!
 const size = position.querySelector('.muted')!
