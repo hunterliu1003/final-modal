@@ -16,7 +16,6 @@ export interface ElementView {
     'display'?: 'none'
     'visibility'?: 'hidden'
     'transform'?: string
-    'transition'?: 'none'
     'zIndex'?: number
     '--vfm-swipe-offset'?: string
     '--vfm-swipe-progress'?: number
@@ -68,7 +67,7 @@ export function getModalView(state: Readonly<ModalState>, options: ViewOptions):
 export interface SwipeView {
   /** For the styles of the user, such as an overlay that fades with the finger. Only while the content is out of its place. */
   root: Pick<ElementView['style'], '--vfm-swipe-offset' | '--vfm-swipe-progress'>
-  content: { class: string, style: Pick<ElementView['style'], 'transform' | 'transition'> }
+  content: { class: string, style: Pick<ElementView['style'], 'transform'> }
 }
 
 export function getSwipeView({ swiping, swipeOffset, swipeProgress, status }: SwipeState & Pick<ModalState, 'status'>, direction: SwipeDirection = 'none'): SwipeView {
@@ -78,12 +77,8 @@ export function getSwipeView({ swiping, swipeOffset, swipeProgress, status }: Sw
   return {
     root: swipeOffset ? { '--vfm-swipe-offset': `${swipeOffset}px`, '--vfm-swipe-progress': swipeProgress } : {},
     content: {
-      class: isOpened && !swiping ? 'vfm-bounce-back' : '',
-      style: {
-        transform: `translate${direction === 'up' || direction === 'down' ? 'Y' : 'X'}(${swipeOffset}px)`,
-        /** One of the app would keep it behind the finger, and slow down its way back. */
-        ...(isOpened && (swiping || swipeOffset) ? { transition: 'none' } : {}),
-      },
+      class: [isOpened && !swiping && 'vfm-bounce-back', isOpened && (swiping || swipeOffset) && 'vfm-swiping'].filter(Boolean).join(' '),
+      style: { transform: `translate${direction === 'up' || direction === 'down' ? 'Y' : 'X'}(${swipeOffset}px)` },
     },
   }
 }

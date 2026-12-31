@@ -167,7 +167,7 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
     }
     const own = boxOf(this.querySelector(':scope > [slot="overlay"]'))
     const box = boxOf(this.querySelector(`:scope > :not([slot], ${UNSEEN})`))
-    this.#renderHost(state, root.style, content.style)
+    this.#renderHost(state, root.style)
     this.#renderOverlay(state.layers.overlay, overlay.class, own)
     this.#renderContent(state, content, box)
     if (!state.visible)
@@ -179,7 +179,7 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
     }
   }
 
-  #renderHost({ visible, leaving }: ModalState, { zIndex, '--vfm-swipe-offset': offset, '--vfm-swipe-progress': progress }: ElementView['style'], { transition }: ElementView['style']) {
+  #renderHost({ visible, leaving }: ModalState, { zIndex, '--vfm-swipe-offset': offset, '--vfm-swipe-progress': progress }: ElementView['style']) {
     const interactive = this.options.background === 'interactive'
     setDefault(this, 'role', visible ? 'dialog' : undefined)
     setDefault(this, 'aria-modal', visible && !interactive ? 'true' : undefined)
@@ -190,7 +190,6 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
           offset && `:host { --vfm-swipe-offset: ${offset} !important; --vfm-swipe-progress: ${progress} !important }`,
           (interactive || leaving) && ':host { pointer-events: none }',
           !leaving && '::slotted(:not([slot="overlay"])), slot > div { pointer-events: auto }',
-          transition && `::slotted(:not([slot])) { transition: ${transition} !important }`,
         ].filter(Boolean).join('\n')
       : ':host { display: none !important }'
     if (rules !== this.#rules)

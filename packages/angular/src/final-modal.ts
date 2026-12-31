@@ -48,7 +48,6 @@ import { Slot } from './slot'
           [style.display]="view().content.style.display"
           [style.visibility]="view().content.style.visibility"
           [style.transform]="view().content.style.transform"
-          [style.transition]="view().content.style.transition"
           [attr.tabindex]="view().content.tabindex"
         >
           <ng-content />

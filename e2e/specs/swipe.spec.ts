@@ -155,6 +155,17 @@ test.describe('swipe to close', () => {
     await expect.poll(offset).toBeLessThan(5)
   })
 
+  test('its other transitions go on meanwhile, and stay as the app set them', async ({ app, page }) => {
+    await open(app, { swipeToClose: 'down', contentStyle: { transitionProperty: 'height', transitionDuration: '20s', transitionTimingFunction: 'linear' } })
+    await app.content('a').evaluate(element => element.style.height = '400px')
+    await drag(page, 0, 50)
+    await expectOffset(app, 0, 50)
+    /** From 200, by 10 pixels a second. */
+    expect((await app.content('a').boundingBox())!.height).toBeLessThan(350)
+    await expectSpringsBack(app)
+    await expect(app.content('a')).toHaveCSS('transition', 'height 20s linear')
+  })
+
   test('its place is at once where it is with less motion', async ({ app, page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await open(app, { swipeToClose: 'down' })
