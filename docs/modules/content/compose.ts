@@ -25,16 +25,17 @@ export function compose(body: string): string {
 
 function leaveOut(text: string): string {
   const left = text
-    .replace(/^<!-- (only|except) ([a-z ]+) -->\n([\s\S]*?)^<!-- \/\1 -->\n?/gm, (_, kind, sites, lines) => isFor(kind, sites) ? leaveOut(lines) : '')
-    .replace(/<!-- (only|except) ([a-z ]+) -->(.*?)<!-- \/\1 -->/g, (_, kind, sites, words) => isFor(kind, sites) ? leaveOut(words) : '')
+    .replace(/^<!-- (only|except) ([a-z ]+) -->\n([\s\S]*?)^<!-- \/\1 -->\n?/gm, (_, kind, sites, lines) => partFor(kind, sites, lines))
+    .replace(/<!-- (only|except) ([a-z ]+) -->(.*?)<!-- \/\1 -->/g, (_, kind, sites, words) => partFor(kind, sites, words))
   const marker = left.match(/<!-- \/?(?:only|except)\b.*?-->/)
   if (marker)
     throw new Error(`${marker[0]} has no counterpart in: ${left.slice(0, 200)}`)
   return left
 }
 
-function isFor(kind: string, sites: string) {
-  return sites.split(' ').includes(site) === (kind === 'only')
+/** What this site shows of the text between two markers. */
+function partFor(kind: string, sites: string, text: string) {
+  return sites.split(' ').includes(site) === (kind === 'only') ? leaveOut(text) : ''
 }
 
 function nameOf(name: string) {
