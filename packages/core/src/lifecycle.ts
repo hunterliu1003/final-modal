@@ -148,7 +148,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
   let asked: boolean | undefined
   /** Until the owner had its chance to answer, the same change asked for again is this one. */
   let waiting = false
-  /** The last change was asked for while the modal was hidden, or right before: the owner may answer without anybody saying so. */
+  /** The last change was asked for while the modal was hidden, or right before by one that waits for its owner: the answer may come without anybody saying so. */
   let unanswered = false
 
   let phase: 'unmounted' | 'mounted' | 'suspended' = 'unmounted'
@@ -408,12 +408,13 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     }
     if (before === 'suspended') {
       const owned = owner()
-      /** What it holds now is its answer. */
-      if (unanswered && owned !== undefined) {
-        if (told === !owned)
+      if (owned !== undefined) {
+        /** What it holds now is its answer. */
+        if (unanswered && told === !owned)
           lastOwned = told
         sync()
-        settle('toggled-again', !owned)
+        if (unanswered)
+          settle('toggled-again', !owned)
       }
       /** What was asked to open meanwhile goes above what was open before. */
       const current = mounts
