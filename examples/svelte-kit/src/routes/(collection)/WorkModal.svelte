@@ -7,7 +7,9 @@
   import Work from './Work.svelte'
   import '#lib/artwork-page/work-modal.css'
 
-  const open = $derived(!!page.data.work)
+  /** It closes at once, however long the list takes. A link that is pressed meanwhile opens it again, and one to the same work brings no new data. */
+  let open = $derived(!!page.data.work)
+  afterNavigate(() => open = !!page.data.work)
 
   /** The work that was open last: at `/` the page has none any more, but the modal still has to leave with one. */
   let work = $state.raw(page.data.work)
@@ -39,7 +41,7 @@
    */
   function onOpenChange() {
     if (history.length === entries)
-      /** `history` also counts the steps of the page around a frame, `navigation` does not. Browsers from before 2026 have no `navigation`. */
+      /** `history` also counts the steps of the page around a frame, `navigation` does not. Some browsers from before 2026 have no `navigation`. */
       (window.navigation ?? history).back()
     else
       goto(resolve(''), { replace: true, reset: false })
@@ -69,7 +71,7 @@
 </script>
 
 <FinalModal
-  {open}
+  bind:open
   class="work-modal"
   overlayClass="work-modal__overlay"
   contentClass="work-modal__content"

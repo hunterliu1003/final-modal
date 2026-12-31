@@ -1,13 +1,26 @@
 <script setup lang="ts">
+import { isNavigationFailure, NavigationFailureType } from 'vue-router'
 import '~/artwork-page/work-modal.css'
 
 const router = useRouter()
 const { currentRoute } = router
 
 /** Nuxt names the page after its file: `pages/index/works/[slug].vue`. */
+const hasWork = () => currentRoute.value.name === 'index-works-slug'
+
+/** It closes at once, however long the way to the list takes. A link that is pressed meanwhile opens it again, also one to the same work. */
+const isOpen = ref(hasWork())
+onUnmounted(router.afterEach((to, from, failure) => {
+  /** Of two, the later one decides. */
+  if (!isNavigationFailure(failure, NavigationFailureType.cancelled))
+    isOpen.value = hasWork()
+}))
 const open = computed({
-  get: () => currentRoute.value.name === 'index-works-slug',
-  set: showList,
+  get: () => isOpen.value,
+  set(open) {
+    isOpen.value = open
+    showList()
+  },
 })
 
 /** The address of the work that was open last: at `/` the router has no page for the modal any more, but it still has to leave with one. */
@@ -32,7 +45,7 @@ watchPostEffect(() => entries = open.value ? history.length : 0)
 function showList() {
   const { back } = router.options.history.state
   if (back && router.resolve(String(back)).path === '/' && history.length === entries)
-    /** The router also counts the steps of the page around a frame, `navigation` does not. Browsers from before 2026 have no `navigation`. */
+    /** The router also counts the steps of the page around a frame, `navigation` does not. Some browsers from before 2026 have no `navigation`. */
     (window.navigation ?? router).back()
   else
     router.replace('/')

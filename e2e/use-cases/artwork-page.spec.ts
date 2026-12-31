@@ -119,8 +119,8 @@ test('previous and next take the place of the work, and the focus returns to the
 })
 
 /** Slower than the modal is to leave. On a fast machine, the browser is back before the focus is. */
-test('goes back once, to the last work, with a browser that takes its time', { tag: '@desktop' }, async ({ page }) => {
-  await page.addInitScript(() => {
+function goBackLate(page: Page) {
+  return page.addInitScript(() => {
     const late = <Result>(go: () => Result) => new Promise<Result>(resolve => setTimeout(() => resolve(go()), 500))
     for (const name of ['back', 'go'] as const) {
       const method = History.prototype[name]
@@ -136,6 +136,10 @@ test('goes back once, to the last work, with a browser that takes its time', { t
       }
     }
   })
+}
+
+test('goes back once, to the last work, with a browser that takes its time', { tag: '@desktop' }, async ({ page }) => {
+  await goBackLate(page)
   /** Where a second step back leads. */
   await page.goto('works/irises')
   await page.goto('')
@@ -154,23 +158,48 @@ test('goes back once, to the last work, with a browser that takes its time', { t
   await arrived(page, 'Hippopotamus (“William”)')
 })
 
-/** Some apps ask the server for the list first. */
-test('opens the work again when the visitor is faster than the network', { tag: '@desktop' }, async ({ page }) => {
-  await page.route('**', async (route) => {
-    if (route.request().resourceType() === 'fetch')
-      await page.waitForTimeout(1000)
-    await route.continue()
-  })
-  await page.goto('works/ejiri')
-  await arrived(page, 'Ejiri in Suruga Province')
+test('still opens works after one that was pressed before such a browser had gone back', { tag: '@desktop' }, async ({ page }) => {
+  await goBackLate(page)
+  await page.goto('')
+  await link(page, 'Under the Wave').press('Enter')
+  await arrived(page, 'Under the Wave off Kanagawa')
   await page.keyboard.press('Escape')
   await expect(work(page)).toHaveCount(0)
-  await page.keyboard.press('Enter')
-  await arrived(page, 'Ejiri in Suruga Province')
+  await link(page, 'Ejiri').press('Enter')
+  await page.waitForTimeout(800)
+  /** Back has led to the list from there, or to the first work. */
   await page.keyboard.press('Escape')
   await left(page)
-  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await link(page, 'Wheat Field').press('Enter')
+  await arrived(page, 'Wheat Field with Cypresses')
 })
+
+for (const reload of [false, true]) {
+  for (const [name, title] of [['Ejiri', 'Ejiri in Suruga Province'], ['Under the Wave', 'Under the Wave off Kanagawa']] as const) {
+    test(`opens ${name === 'Ejiri' ? 'the work again' : 'another work'} when the visitor is faster than the network${reload ? ', after a reload' : ''}`, { tag: '@desktop' }, async ({ page }) => {
+      if (reload) {
+        await page.goto('')
+        await link(page, 'Ejiri').press('Enter')
+        await arrived(page, 'Ejiri in Suruga Province')
+      }
+      /** Some apps ask the server for the list first, others load the script of its page. */
+      await page.route('**', async (route) => {
+        if (/fetch|script/.test(route.request().resourceType()))
+          await page.waitForTimeout(1000)
+        await route.continue()
+      })
+      await (reload ? page.reload() : page.goto('works/ejiri'))
+      await arrived(page, 'Ejiri in Suruga Province')
+      await page.keyboard.press('Escape')
+      await expect(work(page)).toHaveCount(0)
+      await link(page, name).press('Enter')
+      await arrived(page, title)
+      await page.keyboard.press('Escape')
+      await left(page)
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+    })
+  }
+}
 
 test('in a frame, Close shows the list, and the page around it stays as it is', async ({ page }) => {
   const frame = await visitInFrame(page, '')
