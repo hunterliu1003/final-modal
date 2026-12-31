@@ -80,6 +80,7 @@ const NAMES_IN: Record<Platform, Partial<typeof NAMES_IN_MOST>> = {
     useModalPage: '/api/functions/create-modal',
     modals: 'modals',
     modalsPage: '/api/functions/modals',
+    lifecyclePage: '/api/functions/create-modal-lifecycle',
   },
 }
 

@@ -2,4 +2,5 @@
 | `FinalModalOptions`, `FinalDialogOptions` | Their options, which are properties of the elements |
 | `FinalModalEventMap`, `FinalDialogEventMap` | Their events by name |
 | `CreateModalOptions`, `CreateModalReturn` | What [`createModal()`](/api/functions/create-modal) takes and returns |
+| `CreateModalLifecycleReturn` | What [`createModalLifecycle()`](/api/functions/create-modal-lifecycle) returns |
 | `ModalsReturn` | The type of [`modals`](/api/functions/modals) |
