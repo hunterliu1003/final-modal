@@ -77,6 +77,21 @@ test.describe('events and results', () => {
     expect(await app.log()).toEqual(['a:beforeOpen', 'a:opened'])
   })
 
+  test('by value: opened again by the event right after the one that closed it', async ({ app, page }) => {
+    await app.goto()
+    await app.open('a')
+    await app.expectFocus('content of a')
+    await page.evaluate(async () => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      /** What a browser gets done between two events: promises, but no timer and no frame. */
+      for (let i = 0; i < 20; i++)
+        await null
+      fixture.setShow('a', true)
+    })
+    await app.expectEvent('a', 'opened')
+    await app.expectFocus('content of a')
+  })
+
   test('by id: tells the owner, and says what is already so', async ({ app, page }) => {
     await app.goto()
     expect(await page.evaluate(async () => [
