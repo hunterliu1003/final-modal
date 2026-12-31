@@ -237,18 +237,22 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
       answered()
   }
 
-  /** Nothing opens where it is not seen, but a modal that is hidden closes. */
+  /** Nothing opens where it is not seen, but a modal that is hidden while it is open closes. */
   function waitsForMount(next: boolean) {
-    return phase === 'unmounted' || (phase === 'suspended' && next)
+    return phase === 'unmounted' || (phase === 'suspended' && (next || !store.get().open))
   }
 
   function startsOpen() {
     return wanted ??= defaultOpen?.() ?? false
   }
 
-  /** It remembers what was asked for last. */
+  /** What was asked for last while it waits. */
+  function awaited() {
+    return told ?? owner() ?? startsOpen()
+  }
+
   function want(next: boolean) {
-    const before = told ?? owner() ?? startsOpen()
+    const before = awaited()
     wanted = next
     if (next !== before)
       tell(next)
@@ -363,7 +367,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
 
   function toggle(given?: boolean) {
     /** As the listener of a click, it gets the event. */
-    const show = typeof given === 'boolean' ? given : !(phase === 'unmounted' ? startsOpen() : store.get().open)
+    const show = typeof given === 'boolean' ? given : !(waitsForMount(false) ? awaited() : store.get().open)
     /** From inside `beforeOpen` or `beforeClose`: only `stop()` keeps the change they are asked about from happening. */
     if (asking === !show)
       return Promise.resolve(show ? 'already-opened' : 'already-closed')
@@ -545,6 +549,9 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
   /** Closed by `hide()`, and not shown since. */
   let hidden = false
 
+  /** Nobody waits for it: a hook that throws at once must not end what called this. */
+  const call = (hook: keyof ModalLifecycleHooks) => (async () => hooks[hook]())().catch(ignoreAbort)
+
   function after(next: boolean) {
     async function run(done: () => void) {
       open = next
@@ -590,13 +597,13 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
         if (id !== latest || !open || !wanted)
           return
         hidden = false
-        Promise.resolve(hooks.open()).catch(ignoreAbort)
+        call('open')
       })
     },
     /** For a modal that goes together with the part of the page it is in, while its elements are still there: what it opened would cover the page. */
     hide() {
       if (open && !away) {
-        Promise.resolve(hooks.close()).catch(ignoreAbort)
+        call('close')
         hidden = true
       }
       away = true

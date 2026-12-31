@@ -4,7 +4,8 @@ import type { App } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { createVfm, ModalsContainer, useModal, VueFinalModal } from './index'
+import { polyfillDialog } from './components/dialog.fixture'
+import { createModalsProvider, createVfm, ModalsContainer, useModal, VueFinalDialog, VueFinalModal } from './index'
 
 const Page = defineComponent({
   props: { onOpened: Function },
@@ -113,6 +114,25 @@ describe('hydration', () => {
 
     await vi.waitFor(() => expect(rendered).toEqual(['opened', 'opening', 'opened']))
     expect([...warn.mock.calls, ...error.mock.calls]).toEqual([])
+  })
+
+  const { ModalsProvider } = createModalsProvider()
+  const openModal = () => h(VueFinalModal, { modelValue: true, teleportTo: false, focusTrap: false })
+  it.each([
+    { below: 'dialog', render: () => [h(VueFinalDialog, { modelValue: true }), openModal()], zIndexes: ['1002'] },
+    { below: 'modal of another vfm', render: () => [openModal(), h(ModalsProvider, null, openModal)], zIndexes: ['1000', '1002'] },
+  ])('gives a modal the place that it has over an open $below', async ({ render, zIndexes }) => {
+    polyfillDialog()
+    const create = () => createSSRApp({ render }).use(createVfm())
+    document.body.innerHTML = `<div id="app">${await renderToString(create())}</div>`
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const app = create()
+    app.mount('#app')
+    hydrated.push(app)
+
+    expect([...document.querySelectorAll<HTMLElement>('.vfm')].map(modal => modal.style.zIndex)).toEqual(zIndexes)
+    expect(warn.mock.calls).toEqual([])
   })
 
   for (const props of [{ modelValue: false }, { modelValue: true }, { modelValue: false, displayDirective: 'show' }] as const) {

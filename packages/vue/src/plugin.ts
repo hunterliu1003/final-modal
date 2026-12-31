@@ -12,7 +12,6 @@ export interface VfmRequest {
   containers: symbol[]
   openedModals: ComputedRef<ModalExposed>[]
   openedModalOverlays: ComputedRef<ModalExposed>[]
-  stack: ModalStack
 }
 
 export interface VfmInternal extends Vfm {
@@ -32,10 +31,22 @@ export function useVfmRequest(vfm: VfmInternal): VfmRequest | undefined {
     return
   let request = vfm._requests.get(ssrContext)
   if (!request) {
-    request = { containers: [], openedModals: [], openedModalOverlays: [], stack: createStack() }
+    request = { containers: [], openedModals: [], openedModalOverlays: [] }
     vfm._requests.set(ssrContext, request)
   }
   return request
+}
+
+const requestStacks = new WeakMap<object, ModalStack>()
+
+/** One order for all the modals of a request, whichever vfm they belong to, as the page has it. Undefined in the browser. */
+export function useRequestStack(): ModalStack | undefined {
+  const ssrContext = inject(ssrContextKey, null)
+  if (!ssrContext)
+    return
+  const stack = requestStacks.get(ssrContext) ?? createStack()
+  requestStacks.set(ssrContext, stack)
+  return stack
 }
 
 /** The vfm created last, for code that runs outside a component. On `globalThis` for the same reason as the symbol. */

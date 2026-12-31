@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import type { ModalLifecycle } from '../index'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createApp, defineComponent, h, nextTick, ref, watch } from 'vue'
+import { createApp, defineComponent, h, KeepAlive, nextTick, ref, watch } from 'vue'
 import { createVfm, modalComponentEmits, modalComponentProps, ModalsContainer, useModal, useModalLifecycle } from '../index'
 
 const apps: { unmount: () => void }[] = []
@@ -100,6 +101,33 @@ describe('useModalLifecycle()', () => {
     const modal = useModal({ component: OwnModal })
     await expect(settled(modal.open())).resolves.toBe('opened')
     await expect(settled(modal.close())).resolves.toBe('closed')
+  })
+
+  it.each<[string, (modal: ModalLifecycle) => void]>([
+    ['toggled twice', ({ toggle }) => [toggle(), toggle()]],
+    ['opened and closed', ({ isOpen }) => [true, false].forEach(open => isOpen.value = open)],
+  ])('stays closed when it was %s while its part of the page was hidden', async (_, ask) => {
+    const shown = ref(true)
+    let modal!: ModalLifecycle
+    const OwnModal = defineComponent({
+      props: modalComponentProps,
+      emits: modalComponentEmits,
+      setup(props, { emit }) {
+        modal = useModalLifecycle(props, emit, { open: () => {}, close: () => {} })
+        return () => h('div')
+      },
+    })
+    const app = createApp({ render: () => h(KeepAlive, () => shown.value ? h(OwnModal) : null) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    apps.push(app)
+
+    shown.value = false
+    await nextTick()
+    ask(modal)
+    shown.value = true
+    await nextTick()
+    await settled(undefined)
+    expect(modal.status.value).toBe('closed')
   })
 
   it('skips opened when the component is closed before it finished opening', async () => {

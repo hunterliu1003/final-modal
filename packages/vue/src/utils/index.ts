@@ -1,6 +1,5 @@
 import type { Component } from 'vue'
-import type { TemplateAttrs } from 'vue-use-template'
-import type { ModalTemplate } from '~/types'
+import type { ModalAttrs, ModalTemplate } from '~/types'
 
 export function arrayMoveItemToLast<T>(arr: T[], item: T) {
   arrayRemoveItem(arr, item)
@@ -16,6 +15,6 @@ export function arrayRemoveItem<T>(arr: T[], item: T) {
 /**
  * A type helper to define a modal template
  */
-export function defineModal<T extends Component, K extends keyof TemplateAttrs<T> = never>(template: ModalTemplate<T, K>) {
+export function defineModal<T extends Component, K extends keyof ModalAttrs<T> = never>(template: ModalTemplate<T, K>) {
   return template
 }
