@@ -148,6 +148,8 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
   let asked: boolean | undefined
   /** Until the owner had its chance to answer, the same change asked for again is this one. */
   let waiting = false
+  /** The last change was asked for while the modal was hidden, or right before: the owner may answer without anybody saying so. */
+  let unanswered = false
 
   let phase: 'unmounted' | 'mounted' | 'suspended' = 'unmounted'
   /** Not from `suspend()` on, although that only counts a moment later. */
@@ -357,6 +359,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
 
   /** Ends the opposite of which nothing has come yet, because its owner has not answered or it waits for the mount. */
   function overtake(next: boolean) {
+    unanswered = !present
     if (asked === !next) {
       asked = undefined
       tell(next)
@@ -405,8 +408,8 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     }
     if (before === 'suspended') {
       const owned = owner()
-      /** What its owner rendered meanwhile, maybe without anybody saying so, is its answer to all that was asked. */
-      if (owned !== undefined) {
+      /** What it holds now is its answer. */
+      if (unanswered && owned !== undefined) {
         if (told === !owned)
           lastOwned = told
         sync()
@@ -425,6 +428,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
       phase = 'mounted'
       start()
     }
+    unanswered = false
     waitingForThis.splice(0).forEach(callback => callback())
   }
 
@@ -496,6 +500,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     suspend() {
       mounts++
       present = false
+      unanswered ||= waiting
       queueMicrotask(() => {
         /** It was only moved, or had its effects run twice. */
         if (present || phase !== 'mounted')

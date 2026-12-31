@@ -44,6 +44,8 @@ async function play(owner: Owner, steps: Step[]) {
     away = hidden
     if (away) {
       hooks.hide()
+      if (shown)
+        problems.add('still shows in a hidden part')
       lifecycle.suspend()
     }
     else {
