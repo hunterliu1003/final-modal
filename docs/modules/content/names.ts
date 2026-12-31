@@ -1,4 +1,4 @@
-import type { Platform } from '../../sites'
+import type { Platform, Site } from '../../sites'
 import { SITES } from '../../sites'
 
 /** Empty once the first stable versions are out. */
@@ -26,6 +26,7 @@ const NAMES_IN_MOST = {
   useModalPage: '/api/functions/use-modal',
   modals: 'useModals()',
   modalsPage: '/api/functions/use-modals',
+  lifecyclePage: '/api/functions/use-modal-lifecycle',
 }
 
 const EVENTS = { beforeOpen: 'beforeOpen', beforeClose: 'beforeClose', opened: 'opened', closed: 'closed' }
@@ -43,6 +44,7 @@ const NAMES_IN: Record<Platform, Partial<typeof NAMES_IN_MOST>> = {
     useModalPage: '/api/composables/use-modal',
     modals: 'useVfm()',
     modalsPage: '/api/composables/use-vfm',
+    lifecyclePage: '/api/composables/use-modal-lifecycle',
   },
   react: {
     class: 'className',
@@ -50,6 +52,7 @@ const NAMES_IN: Record<Platform, Partial<typeof NAMES_IN_MOST>> = {
     overlayClass: 'overlayClassName',
     useModalPage: '/api/hooks/use-modal',
     modalsPage: '/api/hooks/use-modals',
+    lifecyclePage: '/api/hooks/use-modal-lifecycle',
   },
   svelte: {},
   solid: {},
@@ -61,6 +64,7 @@ const NAMES_IN: Record<Platform, Partial<typeof NAMES_IN_MOST>> = {
     useModalPage: '/api/functions/inject-modal',
     modals: 'FinalModals',
     modalsPage: '/api/functions/final-modals',
+    lifecyclePage: '/api/functions/inject-modal-lifecycle',
   },
   web: {
     ...EVENTS,
@@ -77,6 +81,14 @@ const NAMES_IN: Record<Platform, Partial<typeof NAMES_IN_MOST>> = {
     modals: 'modals',
     modalsPage: '/api/functions/modals',
   },
+}
+
+const PAGES = ['modalPage', 'dialogPage', 'useModalPage', 'modalsPage', 'lifecyclePage'] as const
+
+/** The path that a page has on the site of another framework, if it is there. */
+export function pathIn(platform: Platform, path: string, current: Site) {
+  const key = current !== 'hub' && PAGES.find(key => namesOf(current)[key] === path)
+  return key ? namesOf(platform)[key]! : path
 }
 
 /** What the shared pages write as `$[modal]`, in the words of each framework. */
