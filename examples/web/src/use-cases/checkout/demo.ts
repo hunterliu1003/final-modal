@@ -4,7 +4,7 @@ import { bag, countOf } from './bag'
 import { makeBagPanel } from './bag-panel'
 import bagHtml from './bag-panel.html?raw'
 import { items, money } from './checkout'
-import { cards, charge, products, shipping } from './data'
+import { address, cards, charge, products, shipping } from './data'
 import html from './demo.html?raw'
 import { makePaymentPanel } from './payment-panel'
 import paymentHtml from './payment-panel.html?raw'
@@ -42,7 +42,7 @@ bag.subscribe(showCount)
 
 const { show } = makeSuccessPanel(document.querySelector<FinalModalElement>('#success')!)
 makeBagPanel(document.querySelector<FinalModalElement>('#bag')!, { shipping: shipping[0].price })
-makePaymentPanel(document.querySelector<FinalModalElement>('#payment')!, { shipping, cards, charge, onPaid: show })
+makePaymentPanel(document.querySelector<FinalModalElement>('#payment')!, { address, shipping, cards, charge, onPaid: show })
 
 function setAdded(added?: Product) {
   addButtons.forEach((button, i) => {
