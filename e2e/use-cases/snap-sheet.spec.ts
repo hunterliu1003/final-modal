@@ -317,7 +317,7 @@ test('leaves the plan in use beside it, and follows a mouse and its wheel', { ta
 })
 
 test('scrolls only its own list, not the page around a frame', async ({ page }) => {
-  await page.setContent(`<iframe src="${page.url()}&framed" title="Example" style="width: 100%; height: 720px; margin-block: 100px 2000px; border: 0"></iframe>`)
+  await page.setContent(`<!doctype html><iframe src="${page.url()}&framed" title="Example" style="width: 100%; height: 720px; margin-block: 100px 2000px; border: 0"></iframe>`)
   const app = page.frameLocator('iframe')
   await expect(sheet(app)).toBeVisible()
   await page.evaluate(() => scrollTo(0, 60))
