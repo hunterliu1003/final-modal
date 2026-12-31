@@ -33,23 +33,16 @@
   })
   snapshot({ capture: () => entries, restore: length => entries = length })
 
-  const showList = () => goto(resolve(''), { replace: true, reset: false })
-
   /**
    * Goes back when the modal was opened from the list, so that Forward opens it again. Otherwise the list takes the place of the work,
    * also when more has happened since: a frame shares its history with the page around it, and Back would undo what was done there.
    */
   function onOpenChange() {
     if (history.length === entries)
-      history.back()
+      /** `history` also counts the steps of the page around a frame, `navigation` does not. Browsers from before 2026 have no `navigation`. */
+      (window.navigation ?? history).back()
     else
-      showList()
-  }
-
-  /** Should Back have led elsewhere after all: while the route stays open, no other work could open the modal again. */
-  function onClosed() {
-    if (open)
-      showList()
+      goto(resolve(''), { replace: true, reset: false })
   }
 
   /** The page works before its script does: the focus of a visitor who is in it already stays where it is. */
@@ -85,7 +78,6 @@
   focusTrap={{ initialFocus, preventScroll: true, setReturnFocus }}
   aria-labelledby="work-title"
   {onOpenChange}
-  {onClosed}
   {onkeydown}
 >
   {#snippet children({ close })}

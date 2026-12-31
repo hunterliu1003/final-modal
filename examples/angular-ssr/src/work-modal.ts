@@ -18,7 +18,7 @@ import { Work } from './work'
       [(open)]="open"
       (openChange)="showList()"
       (opened)="swiped.set(false)"
-      (closed)="onClosed()"
+      (closed)="swiped.set(false)"
       class="work-modal"
       overlayClass="work-modal__overlay"
       contentClass="work-modal__content"
@@ -103,15 +103,9 @@ export class WorkModal {
   protected showList() {
     const state = this.location.getState() as { fromList?: boolean } | null
     if (state?.fromList && history.length === this.entries)
-      this.location.back()
+      /** `Location` also counts the steps of the page around a frame, `navigation` does not. Browsers from before 2026 have no `navigation`. */
+      (window.navigation ?? this.location).back()
     else
-      void this.router.navigateByUrl('/', { replaceUrl: true })
-  }
-
-  /** Should Back have led elsewhere after all: while the address names the work, it could not be opened again. */
-  protected onClosed() {
-    this.swiped.set(false)
-    if (this.work())
       void this.router.navigateByUrl('/', { replaceUrl: true })
   }
 

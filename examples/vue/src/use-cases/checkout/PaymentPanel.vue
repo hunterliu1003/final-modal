@@ -37,7 +37,7 @@ const problem = ref('')
 async function pay() {
   if (paying.value)
     return
-  /** What gets disabled loses the focus, and the panel would not hear Esc any more. */
+  /** What gets disabled loses the focus, and a screen reader its place. */
   payButton.value!.focus()
   paying.value = true
   problem.value = ''

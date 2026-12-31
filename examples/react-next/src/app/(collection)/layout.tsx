@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import type { Artwork } from '@/art'
 import Link from 'next/link'
 import { artwork } from '@/art'
-import { walk } from '@/artwork-page/demo'
+import { order, walk } from '@/artwork-page/demo'
 import { WorkModal } from '@/components/WorkModal'
 import { pictureUrl } from '@/pictureUrl'
 import '@/artwork-page/demo.css'
@@ -46,7 +46,7 @@ export default function CollectionLayout({ children }: LayoutProps<'/'>) {
                       width={work.width}
                       height={work.height}
                       style={{ background: work.color }}
-                      loading="lazy"
+                      loading={work.slug === order[0] ? 'eager' : 'lazy'}
                       alt=""
                     />
                     <span className="work-title">{work.title}</span>

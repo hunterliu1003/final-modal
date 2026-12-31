@@ -32,14 +32,9 @@ watchPostEffect(() => entries = open.value ? history.length : 0)
 function showList() {
   const { back } = router.options.history.state
   if (back && router.resolve(String(back)).path === '/' && history.length === entries)
-    router.back()
+    /** The router also counts the steps of the page around a frame, `navigation` does not. Browsers from before 2026 have no `navigation`. */
+    (window.navigation ?? router).back()
   else
-    router.replace('/')
-}
-
-/** Should Back have led elsewhere after all: while the route stays open, no other work could open the modal again. */
-function onClosed() {
-  if (open.value)
     router.replace('/')
 }
 
@@ -75,7 +70,6 @@ function follow(rel: 'prev' | 'next') {
     :overlay-transition="transition"
     :focus-trap="{ initialFocus, preventScroll: true, setReturnFocus }"
     aria-labelledby="work-title"
-    @closed="onClosed"
     @keydown.left.exact="follow('prev')"
     @keydown.right.exact="follow('next')"
   >

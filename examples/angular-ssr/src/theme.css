@@ -55,7 +55,7 @@ a { color: inherit; }
 
 /** The high contrast mode of a system shows no backgrounds and no shadows. */
 @media (forced-colors: active) {
-  .button, .vfm__content, :where(final-modal) > :not([slot]), dialog { border: 1px solid; }
+  .button, .vfm__content, :where(final-modal) > :not([slot], .vfm), dialog { border: 1px solid; }
 }
 
 /** How a museum label prints the title of a work. */

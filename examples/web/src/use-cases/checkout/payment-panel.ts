@@ -58,7 +58,7 @@ export function makePaymentPanel(panel: FinalModalElement, { shipping, cards, ch
       return
     /** Before the fields are disabled: a form leaves those out. */
     const payment = getPayment()
-    /** What gets disabled loses the focus, and the panel would not hear Esc any more. */
+    /** What gets disabled loses the focus, and a screen reader its place. */
     payButton.focus()
     alert.textContent = ''
     setPaying(true)

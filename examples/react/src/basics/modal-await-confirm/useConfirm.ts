@@ -8,7 +8,11 @@ export function useConfirm() {
   const settle = useRef(() => {})
 
   /** A question that the next one replaces, or that goes with its component, never closes: it gets its answer here. */
-  useEffect(() => () => settle.current(), [])
+  useEffect(() => () => {
+    settle.current()
+    /** An `<Activity>` that hides the page would bring it back, and nobody waits for its answer any more. */
+    void close()
+  }, [close])
 
   return (question: Question) => new Promise<boolean>((resolve) => {
     settle.current()
