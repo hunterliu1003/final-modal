@@ -2,6 +2,11 @@ Both also take the [props and events of `<Transition>`](https://vuejs.org/api/bu
 
 ```vue
 <script setup lang="ts">
+import { VueFinalModal } from '@final-modal/vue'
+import { ref } from 'vue'
+
+const show = ref(false)
+
 const spring = {
   css: false,
   onEnter(el: Element, done: () => void) {

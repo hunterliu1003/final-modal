@@ -10,7 +10,7 @@ const address = () => new URL(markdown.value, location.origin).href
 const question = () => encodeURIComponent(`Read ${address()} so I can ask questions about it.`)
 
 const items = [
-  { label: 'Copy Markdown page', icon: 'i-lucide-link', onSelect: () => copy(address()) },
+  { label: 'Copy link to the Markdown', icon: 'i-lucide-link', onSelect: () => copy(address()) },
   { label: 'View as Markdown', icon: 'i-simple-icons-markdown', onSelect: () => open(address()) },
   { label: 'Open in ChatGPT', icon: 'i-simple-icons-openai', onSelect: () => open(`https://chatgpt.com/?hints=search&q=${question()}`) },
   { label: 'Open in Claude', icon: 'i-simple-icons-anthropic', onSelect: () => open(`https://claude.ai/new?q=${question()}`) },

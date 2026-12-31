@@ -57,7 +57,7 @@ With `interactive`, clicks go through to the page behind the modal. For its keyb
 
 ### focusTrap
 
-The [options of focus-trap](https://github.com/focus-trap/focus-trap#createoptions), or `false` to leave the focus alone. Yours go over `{ allowOutsideClick: true, escapeDeactivates: false }`, which leave a click outside to `clickToClose`, and `Esc` to `escToClose`.
+The [options of focus-trap](https://github.com/focus-trap/focus-trap#trap-configuration-options), or `false` to leave the focus alone. Yours go over `{ allowOutsideClick: true, escapeDeactivates: false }`, which leave a click outside to `clickToClose`, and `Esc` to `escToClose`.
 
 - Type: `false | FocusTrapOptions`
 - Default: `{}`

@@ -6,4 +6,4 @@
 </VueFinalModal>
 ```
 
-`useId()` of Vue gives an id for a component that is on the page more than once.
+`useId()` of Vue 3.5 gives an id for a component that is on the page more than once.
