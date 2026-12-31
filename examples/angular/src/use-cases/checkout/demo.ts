@@ -107,6 +107,6 @@ export class Demo {
     bag.add(product)
     this.added.set(product)
     clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.added.set(undefined), 1600)
+    this.timer = window.setTimeout(() => this.added.set(undefined), 1600)
   }
 }

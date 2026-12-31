@@ -62,5 +62,5 @@ export function commandsFor(selected: string | undefined): CommandGroup[] {
 }
 
 export function sortWorks(works: Artwork[], sorting: Sorting) {
-  return works.toSorted((a, b) => sorting === 'date' ? a.year - b.year : a[sorting].localeCompare(b[sorting]))
+  return [...works].sort((a, b) => sorting === 'date' ? a.year - b.year : a[sorting].localeCompare(b[sorting]))
 }

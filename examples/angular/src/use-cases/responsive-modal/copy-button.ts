@@ -23,6 +23,6 @@ export class CopyButton {
   protected async copy() {
     this.copied.set(await copyText(this.text()))
     clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.copied.set(false), 2000)
+    this.timer = window.setTimeout(() => this.copied.set(false), 2000)
   }
 }

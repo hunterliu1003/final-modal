@@ -48,7 +48,8 @@ export class WorkModal {
   private readonly work = computed<Artwork | undefined>(() => {
     /** The snapshot is no signal, but there is a new one after each navigation. */
     this.router.lastSuccessfulNavigation()
-    return this.route.snapshot.firstChild?.data.work
+    const { work } = this.route.snapshot.firstChild?.data ?? {}
+    return work
   })
 
   /** Told to close, the modal leaves at once and does not wait for the browser to go back: a second Esc until then would go back twice. */

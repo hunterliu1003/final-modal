@@ -196,7 +196,7 @@ export function createSheet({ panel, header, list, stops, move, settle, close }:
   }
 
   const stopDrag = onDrag(panel, {
-    start({ x, y, event }) {
+    start({ x, y, event }): boolean | void {
       /** The mouse selects text in the list, and has a wheel to scroll it. A finger that goes sideways moves something in there. */
       if (leaving || (event.pointerType === 'mouse' ? scrolls : Math.abs(x) > Math.abs(y)))
         return false

@@ -14,8 +14,10 @@ app.use((request, response, next) => {
     .catch(next)
 })
 
-if (isMainModule(import.meta.url))
-  app.listen(process.env.PORT ?? 4000)
+if (isMainModule(import.meta.url)) {
+  const { PORT = 4000 } = process.env
+  app.listen(PORT)
+}
 
 /** For `ng serve` and `ng build`. */
 export const reqHandler = createNodeRequestHandler(app)

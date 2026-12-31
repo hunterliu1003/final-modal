@@ -91,7 +91,7 @@ export class Demo {
       this.say(`Sorted by ${label.toLowerCase()}`)
     }
     else if (action === 'theme') {
-      document.documentElement.dataset.theme = value
+      document.documentElement.setAttribute('data-theme', value)
       this.say(`Theme: ${label.toLowerCase()}`)
     }
     else if (action === 'move') {
@@ -110,6 +110,6 @@ export class Demo {
   private say(text: string) {
     this.messages.set([{ text }])
     clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.messages.set([]), 4000)
+    this.timer = window.setTimeout(() => this.messages.set([]), 4000)
   }
 }

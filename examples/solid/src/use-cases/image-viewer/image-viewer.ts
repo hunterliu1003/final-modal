@@ -80,7 +80,7 @@ export function onSlide(strip: HTMLElement, { index, count, end }: SlideOptions)
   const stop = onDrag(strip, {
     /** Where the modal decides which way a swipe goes, or a drag could be both. */
     slop: 9,
-    start({ x, y, event }) {
+    start({ x, y, event }): boolean | void {
       /** The mouse selects text in a caption. */
       const selecting = event.pointerType === 'mouse' && (event.target as Element).closest('figcaption')
       if (selecting || content.hasAttribute('data-zoomed') || Math.abs(x) <= Math.abs(y))
