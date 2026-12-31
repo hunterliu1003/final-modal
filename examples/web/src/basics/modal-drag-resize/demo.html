@@ -1,0 +1,29 @@
+<main class="stage">
+  <img class="work" src="art/irises-at-yatsuhashi-1400.webp" alt="">
+  <h1 class="work-title">Irises at Yatsuhashi</h1>
+  <div class="work__buttons">
+    <button type="button" class="button" aria-pressed="false" command="--toggle" commandfor="notes">
+      <i class="icon icon--sticky-note"></i>Notes
+    </button>
+    <button type="button" class="button">Next work</button>
+  </div>
+</main>
+
+<final-modal
+  id="notes"
+  background="interactive"
+  no-focus-trap
+  no-lock-scroll
+  hide-overlay
+  content-transition="notes"
+  aria-label="Notes"
+>
+  <div class="notes__content" style="--x: 24px; --y: 24px">
+    <!-- Without a tabindex, Safari gives a button that is pressed no focus. The arrow keys need it. -->
+    <button type="button" tabindex="0" class="notes__bar" aria-label="Notes, move with the arrow keys">Notes</button>
+    <button type="button" class="icon-button" aria-label="Close" command="--close" commandfor="notes">
+      <i class="icon icon--x"></i>
+    </button>
+    <textarea aria-label="Your notes" placeholder="What do you see?" autofocus></textarea>
+  </div>
+</final-modal>

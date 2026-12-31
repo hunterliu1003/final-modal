@@ -1,0 +1,151 @@
+.steps {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  justify-items: center;
+  /** Its top stays where it is while the height follows the steps. Only the tallest is in the middle. */
+  align-items: start;
+  padding: max(1rem, (100dvh - 37rem) / 2) 1rem 1rem;
+}
+
+/** It fades with the finger that swipes the sheet away. */
+.steps__overlay { background: var(--scrim); opacity: calc(1 - var(--vfm-swipe-progress, 0)); }
+
+.steps__content {
+  width: min(30rem, 100%);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: none;
+  /** What gets the focus must not end up under the bar or the foot. */
+  scroll-padding: 4rem 0 5.5rem;
+  /** Without it, axe takes the overlay for the background of the text, and finds too little contrast. */
+  isolation: isolate;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.steps__bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
+  align-items: center;
+  height: 3.5rem;
+  padding-inline: .5rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: .9375rem;
+  text-align: center;
+  /** A mouse can take the sheet here: elsewhere it selects text. */
+  -webkit-user-select: none;
+  user-select: none;
+
+  & .icon-button { color: var(--ink); }
+}
+
+.steps__count {
+  grid-column: 2;
+
+  /** How far that is, on the line below the bar. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: var(--accent);
+    forced-color-adjust: none;
+    scale: var(--progress) 1;
+    transform-origin: 0;
+    transition: scale .35s var(--ease);
+  }
+}
+
+.steps__back {
+  grid-row: 1;
+  grid-column: 1;
+  animation: steps-back .2s;
+}
+
+@keyframes steps-back { from { opacity: 0; } }
+
+.steps__close { grid-row: 1; grid-column: 3; }
+
+/** Clipped rather than hidden: a hidden overflow would scroll to a heading that comes in from the side. */
+.steps__box {
+  overflow: clip;
+  transition: height .32s var(--ease);
+}
+
+.steps__panels { position: relative; }
+
+.steps__panel {
+  padding: 1.375rem 1.5rem 1.5rem;
+  overflow-wrap: break-word;
+  transition: translate .32s var(--ease), opacity .22s .06s;
+
+  /** Next to the way that goes on: all steps are here, so an interrupted one turns around where it is. */
+  &:not([data-place='here']) {
+    position: absolute;
+    inset: 0 0 auto;
+    translate: 2.5rem;
+    opacity: 0;
+    visibility: hidden;
+    transition: translate .32s var(--ease), opacity .1s, visibility 0s .32s;
+  }
+
+  &[data-place='before'] { translate: -2.5rem; }
+
+  & h2 {
+    font-size: 1.375rem;
+    outline: 0;
+  }
+}
+
+.steps__foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  padding: .875rem 1.5rem;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+
+  & .button { margin-left: auto; }
+}
+
+/** Where the page is zoomed in a lot, the bar and the foot would leave no room for what is between them. */
+@media (max-height: 20rem) {
+  .steps__content { scroll-padding: 0; }
+  .steps__bar, .steps__foot { position: relative; }
+}
+
+.steps-overlay-enter-active, .steps-overlay-leave-active { transition: opacity .22s; }
+.steps-overlay-enter-from, .steps-overlay-leave-to { opacity: 0; }
+
+.steps-enter-active { transition: opacity .2s, scale .3s var(--ease), translate .3s var(--ease); }
+.steps-leave-active { transition: opacity .16s, scale .16s, translate .16s; }
+.steps-enter-from { opacity: 0; scale: .96; translate: 0 1rem; }
+.steps-leave-to { opacity: 0; scale: .98; }
+
+@media (max-width: 40rem) {
+  .steps {
+    align-items: end;
+    padding: 1rem 0 var(--keyboard, 0);
+  }
+
+  .steps__content {
+    width: 100%;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+
+  .steps__panel { padding-inline: 1.25rem; }
+  .steps__foot { padding: .75rem 1.25rem max(.75rem, env(safe-area-inset-bottom)); }
+
+  .steps-enter-active { transition: translate .35s var(--ease); }
+  .steps-leave-active { transition: translate .25s var(--ease-leave); }
+  .steps-enter-from, .steps-leave-to { opacity: 1; scale: 1; translate: 0 100%; }
+}

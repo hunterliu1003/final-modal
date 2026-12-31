@@ -1,0 +1,21 @@
+<main class="stage">
+  <h1 class="work-title">The Dance Class</h1>
+  <p>Edgar Degas, 1874</p>
+  <button type="button" class="button" command="--open" commandfor="wall-text">Read the wall text</button>
+</main>
+
+<final-modal id="wall-text" content-transition="wall-text" hide-overlay aria-labelledby="wall-text-title">
+  <div class="wall-text">
+    <img src="art/dance-class-1400.webp" alt="A crowded ballet studio with green walls. One dancer holds a pose before an old man who leans on a tall stick, while the others wait and look on in their white skirts.">
+    <div class="wall-text__text">
+      <h2 id="wall-text-title" class="work-title">The Dance Class</h2>
+      <p class="muted">Edgar Degas, 1874</p>
+      <p>One dancer holds her pose for the ballet master. Some two dozen others, dancers and their mothers, wait, stretch or look away.</p>
+      <p>The man with the stick is Jules Perrot, a famous dancer in his time. Degas put him into a room that was gone by then: the old Paris Opera had burned down the year before.</p>
+      <p>The singer Jean-Baptiste Faure ordered the picture. The poster next to the mirror is a greeting to him. It is for an opera by Rossini.</p>
+    </div>
+    <button type="button" class="icon-button" aria-label="Close" command="--close" commandfor="wall-text">
+      <i class="icon icon--x"></i>
+    </button>
+  </div>
+</final-modal>

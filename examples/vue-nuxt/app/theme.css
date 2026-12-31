@@ -49,12 +49,13 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 button { padding: 0; border: 0; background: none; cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 a { color: inherit; }
+[hidden] { display: none !important; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /** The high contrast mode of a system shows no backgrounds and no shadows. */
 @media (forced-colors: active) {
-  .button, .vfm__content, dialog { border: 1px solid; }
+  .button, .vfm__content, :where(final-modal) > :not([slot], .vfm), dialog { border: 1px solid; }
 }
 
 /** How a museum label prints the title of a work. */
@@ -185,7 +186,7 @@ a { color: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
+  *, ::before, ::after, ::part(overlay) {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;

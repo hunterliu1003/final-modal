@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Artwork } from '~/art'
 import { artImage, artwork } from '~/art'
-import { walk } from '~/artwork-page/demo'
+import { order, walk } from '~/artwork-page/demo'
 import '~/artwork-page/demo.css'
 
 definePageMeta({
@@ -51,7 +51,7 @@ function sources({ slug, width, height }: Artwork) {
                 :width="work.width"
                 :height="work.height"
                 :style="{ background: work.color }"
-                loading="lazy"
+                :loading="work.slug === order[0] ? 'eager' : 'lazy'"
                 alt=""
               >
               <span class="work-title">{{ work.title }}</span>

@@ -1,0 +1,78 @@
+.filter {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  padding-top: 1rem;
+}
+
+/** It fades with the finger that swipes the sheet away. */
+.filter__overlay { background: var(--scrim); opacity: calc(1 - var(--vfm-swipe-progress, 0)); }
+
+.filter__content {
+  display: flex;
+  flex-direction: column;
+  width: 34rem;
+  min-width: 0;
+  max-height: 100%;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--surface);
+  /** Swiped from here, only the sheet moves. What scrolls inside it still does. */
+  touch-action: pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+
+  & h2 { padding: 0 1.5rem; font-size: 1.25rem; }
+  & > .button { margin: .5rem 1.5rem max(1.5rem, env(safe-area-inset-bottom)); }
+}
+
+.filter__handle {
+  width: 2.25rem;
+  height: .25rem;
+  margin: .625rem auto 1rem;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.filter__options {
+  padding: 1rem 1.5rem;
+  overflow: auto;
+  overscroll-behavior: none;
+
+  & legend { margin-bottom: .5rem; padding: 0; color: var(--muted); }
+  & fieldset + fieldset { margin-top: 1rem; }
+
+  & fieldset > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .5rem;
+
+    @media (width >= 34rem) { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  & label {
+    position: relative;
+    display: grid;
+    place-content: center;
+    min-height: 2.75rem;
+    border-radius: 999px;
+    background: var(--hover);
+    text-align: center;
+    cursor: pointer;
+
+    /** Also where the system picks the colors: otherwise nothing would look chosen. */
+    &:has(:checked) { background: var(--ink); color: var(--page); forced-color-adjust: none; }
+    &:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  }
+
+  & input {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: inherit;
+  }
+}
+
+.filter-enter-active, .filter-leave-active { transition: opacity .3s, translate .35s var(--ease); }
+.filter__overlay:is(.filter-enter-from, .filter-leave-to) { opacity: 0; }
+.filter__content:is(.filter-enter-from, .filter-leave-to) { translate: 0 100%; }

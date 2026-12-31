@@ -1,0 +1,65 @@
+<final-modal
+  id="works"
+  open
+  background="interactive"
+  hide-overlay
+  no-click-to-close
+  no-esc-to-close
+  no-focus-trap
+  no-lock-scroll
+  aria-label="Works"
+>
+  <div class="sheet__panel">
+    <div class="sheet__header">
+      <button type="button" class="sheet__handle" role="slider" aria-label="Height" aria-orientation="vertical" aria-valuemin="0"></button>
+      <div class="works__header">
+        <div aria-live="polite">
+          <h2 tabindex="-1"></h2>
+          <p class="muted"></p>
+        </div>
+        <button type="button" class="icon-button"><i class="icon icon--x"></i></button>
+      </div>
+    </div>
+    <div class="sheet__list" tabindex="0">
+      <!-- The works of a room. -->
+      <template>
+        <section class="works">
+          <h3 class="works__room"></h3>
+          <ul></ul>
+        </section>
+      </template>
+      <template>
+        <li>
+          <button type="button" class="works__work">
+            <img alt="">
+            <span>
+              <span class="work-title"></span>
+              <span class="muted"></span>
+            </span>
+          </button>
+        </li>
+      </template>
+      <!-- What there is to say about one of them. -->
+      <template>
+        <article class="details">
+          <img>
+          <p></p>
+          <dl>
+            <div>
+              <dt>Medium</dt>
+              <dd></dd>
+            </div>
+            <div>
+              <dt>Size</dt>
+              <dd></dd>
+            </div>
+            <div>
+              <dt>Route</dt>
+              <dd></dd>
+            </div>
+          </dl>
+        </article>
+      </template>
+    </div>
+  </div>
+</final-modal>

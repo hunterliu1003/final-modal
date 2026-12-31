@@ -5,6 +5,8 @@ const work = (page: Page) => page.getByRole('dialog')
 const link = (page: Page, name: string) => page.getByRole('link', { name })
 const entries = (page: Page) => page.evaluate(() => history.length)
 const place = (page: Page) => page.evaluate(() => scrollY)
+/** A link that is pressed before the app has taken over loads a whole page, which knows nothing of the list. */
+const visitList = (page: Page) => page.goto('', { waitUntil: 'networkidle' })
 
 /** Only once it has the focus do keys reach the modal, and closing gives the focus back. */
 async function arrived(page: Page, name: string) {
@@ -12,9 +14,11 @@ async function arrived(page: Page, name: string) {
   await expect(work(page).locator(':focus')).toHaveCount(1)
 }
 
+/** The title is the last to change: the router has arrived by then. */
 async function left(page: Page) {
   await expect(work(page)).toHaveCount(0)
   await expect(page).toHaveURL('')
+  await expect(page).toHaveTitle('The collection · Atrium')
 }
 
 /** Notes on the page when something starts to move in the modal. */
@@ -35,7 +39,7 @@ test('hangs the works of a row on one line, below the name of the wing', { tag: 
 })
 
 test('opens over the list, and Back and Forward close and open it', async ({ page }) => {
-  await page.goto('')
+  await visitList(page)
   const wheatField = link(page, 'Wheat Field')
   /** Only its caption is to be seen, at the top of the window: the list must not even move to show all of it. */
   await wheatField.evaluate(element => scrollTo(0, scrollY + element.getBoundingClientRect().bottom - 90))
@@ -53,7 +57,6 @@ test('opens over the list, and Back and Forward close and open it', async ({ pag
   await page.goBack()
   await left(page)
   await expect(page.locator('html')).not.toHaveAttribute('data-emptied')
-  await expect(page).toHaveTitle('The collection · Atrium')
   await expect(wheatField).toBeFocused()
   expect(await place(page)).toBe(before)
 
@@ -69,7 +72,7 @@ for (const [way, close] of Object.entries({
   'a click outside': (page: Page) => page.mouse.click(8, 8),
 })) {
   test(`${way} goes back to the list, and takes the place of a work that the visit started with`, async ({ page }) => {
-    await page.goto('')
+    await visitList(page)
     await link(page, 'Ejiri').click()
     await arrived(page, 'Ejiri in Suruga Province')
     const opened = await entries(page)
@@ -91,7 +94,7 @@ for (const [way, close] of Object.entries({
 }
 
 test('previous and next take the place of the work, and the focus returns to the last one', { tag: '@desktop' }, async ({ page }) => {
-  await page.goto('')
+  await visitList(page)
   await link(page, 'Under the Wave').press('Enter')
   await arrived(page, 'Under the Wave off Kanagawa')
   const opened = await entries(page)
@@ -117,13 +120,100 @@ test('previous and next take the place of the work, and the focus returns to the
   await expect(link(page, 'Hippopotamus')).toBeInViewport()
 })
 
+/** Slower than the modal is to leave. On a fast machine, the browser is back before the focus is. */
+function goBackLate(page: Page) {
+  return page.addInitScript(() => {
+    const late = <Result>(go: () => Result) => new Promise<Result>(resolve => setTimeout(() => resolve(go()), 500))
+    for (const name of ['back', 'go'] as const) {
+      const method = History.prototype[name]
+      History.prototype[name] = function (by?: number) {
+        late(() => method.call(this, by))
+      }
+    }
+    if (window.navigation) {
+      const back = navigation.back.bind(navigation)
+      navigation.back = () => {
+        const result = late(back)
+        return { committed: result.then(({ committed }) => committed!), finished: result.then(({ finished }) => finished!) }
+      }
+    }
+  })
+}
+
+test('goes back once, to the last work, with a browser that takes its time', { tag: '@desktop' }, async ({ page }) => {
+  await goBackLate(page)
+  /** Where a second step back leads. */
+  await page.goto('works/irises')
+  await visitList(page)
+  await link(page, 'Under the Wave').press('Enter')
+  await arrived(page, 'Under the Wave off Kanagawa')
+  await link(page, 'Previous: Hippopotamus').press('Enter')
+  await arrived(page, 'Hippopotamus (“William”)')
+
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(800)
+  await left(page)
+  await expect(link(page, 'Hippopotamus')).toBeFocused()
+  await expect(link(page, 'Hippopotamus')).toBeInViewport()
+  await page.goForward()
+  await arrived(page, 'Hippopotamus (“William”)')
+})
+
+test('still opens works after one that was pressed before such a browser had gone back', { tag: '@desktop' }, async ({ page }) => {
+  await goBackLate(page)
+  await visitList(page)
+  await link(page, 'Under the Wave').press('Enter')
+  await arrived(page, 'Under the Wave off Kanagawa')
+  await page.keyboard.press('Escape')
+  await expect(work(page)).toHaveCount(0)
+  await link(page, 'Ejiri').press('Enter')
+  await page.waitForTimeout(800)
+  /** Back has led to the list from there, or to the first work. */
+  await page.keyboard.press('Escape')
+  await left(page)
+  await link(page, 'Wheat Field').press('Enter')
+  await arrived(page, 'Wheat Field with Cypresses')
+})
+
+for (const reload of [false, true]) {
+  for (const [name, title] of [['Ejiri', 'Ejiri in Suruga Province'], ['Under the Wave', 'Under the Wave off Kanagawa']] as const) {
+    test(`opens ${name === 'Ejiri' ? 'the work again' : 'another work'} when the visitor is faster than the network${reload ? ', after a reload' : ''}`, { tag: '@desktop' }, async ({ page }) => {
+      if (reload) {
+        await visitList(page)
+        await link(page, 'Ejiri').press('Enter')
+        await arrived(page, 'Ejiri in Suruga Province')
+      }
+      /** Some apps ask the server for the list first, others load the script of its page. */
+      await page.route('**', async (route) => {
+        if (/fetch|script/.test(route.request().resourceType()))
+          await page.waitForTimeout(1000)
+        await route.continue()
+      })
+      await (reload ? page.reload() : page.goto('works/ejiri'))
+      await arrived(page, 'Ejiri in Suruga Province')
+      await page.keyboard.press('Escape')
+      await expect(work(page)).toHaveCount(0)
+      await link(page, name).press('Enter')
+      await arrived(page, title)
+      await page.keyboard.press('Escape')
+      await left(page)
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+    })
+  }
+}
+
 test('in a frame, Close shows the list, and the page around it stays as it is', async ({ page }) => {
   const frame = await visitInFrame(page, '')
   const hippo = frame.getByRole('link', { name: 'Hippopotamus' })
   await frame.getByRole('link', { name: 'Under the Wave' }).click()
   await frame.getByRole('link', { name: 'Previous: Hippopotamus' }).click()
-  /** As a link to a heading does. The two pages share one history. */
-  await page.evaluate(() => location.hash = 'heading')
+  await page.evaluate(() => {
+    /** As a link to a heading does. The two pages share one history. */
+    location.hash = 'heading'
+    /** Playwright may have scrolled to reach a link in the frame. */
+    scrollTo(0, 0)
+  })
   await frame.getByRole('link', { name: 'Close' }).click()
   await expect(frame.getByRole('dialog')).toHaveCount(0)
   await expect(hippo).toBeFocused()
@@ -143,7 +233,7 @@ test('turns the page at once for people who prefer less motion', { tag: '@deskto
 })
 
 test('follows the browser in the middle of a transition', async ({ page }) => {
-  await page.goto('')
+  await visitList(page)
   await link(page, 'Under the Wave').click()
   await page.waitForURL('works/great-wave')
   await page.goBack()
@@ -176,7 +266,7 @@ test('copies the link', async ({ page }) => {
 
 test('works by touch', { tag: '@phone' }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 })
-  await page.goto('')
+  await visitList(page)
   await link(page, 'Under the Wave').tap()
   await arrived(page, 'Under the Wave off Kanagawa')
   const picture = work(page).getByRole('img')
@@ -191,10 +281,14 @@ test('works by touch', { tag: '@phone' }, async ({ page }) => {
 })
 
 test('does not leave a second time after a swipe back', { tag: '@phone' }, async ({ page }) => {
-  /** No test can swipe like that. The browser says so with the event. */
-  await page.addInitScript(() => addEventListener('popstate', event => Object.defineProperty(event, 'hasUAVisualTransition', { value: true }), true))
+  /** No test can swipe like that. The browser says so with both events. */
+  await page.addInitScript(() => {
+    const swipe = (event: Event) => Object.defineProperty(event, 'hasUAVisualTransition', { value: true })
+    window.navigation?.addEventListener('navigate', event => event.navigationType === 'traverse' && swipe(event))
+    addEventListener('popstate', swipe)
+  })
   await noteMotion(page)
-  await page.goto('')
+  await visitList(page)
   const html = page.locator('html')
   for (const work of ['Ejiri', 'Under the Wave']) {
     await link(page, work).tap()
@@ -208,10 +302,10 @@ test('does not leave a second time after a swipe back', { tag: '@phone' }, async
 
 test('comes open from the server, and stays as it is', async ({ page, request }) => {
   const html = await (await request.get('works/great-wave?from=a-letter')).text()
-  expect(html).toContain('<title>Under the Wave off Kanagawa, Katsushika Hokusai · Atrium</title>')
+  expect(html).toMatch(/<title[^>]*>Under the Wave off Kanagawa, Katsushika Hokusai · Atrium<\/title>/)
   expect(html).toMatch(/<meta name="description" content="Three fishing boats/)
-  expect(html).toMatch(/<link rel="canonical" href="https:\/\/[^"?]+\/works\/great-wave">/)
-  expect(html).toMatch(/<meta property="og:image" content="https:\/\/[^"]+\/art\/great-wave-1400\.webp">/)
+  expect(html).toMatch(/<link rel="canonical" href="https:\/\/[^"?]+\/works\/great-wave"/)
+  expect(html).toMatch(/<meta property="og:image" content="https:\/\/[^"]+\/art\/great-wave-1400\.webp"/)
   expect(html).toMatch(/role="dialog"[\s\S]+Three fishing boats/)
   expect(html).toMatch(/<h1[\s\S]+href="[^"]*\/works\/hippo"/)
 

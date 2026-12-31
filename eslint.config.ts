@@ -26,6 +26,27 @@ export default antfu(
     },
   },
   {
+    files: ['examples/react-next/src/**'],
+    rules: {
+      /** Next puts the value in the place of `process.env.NAME`, and a browser has no `node:process`. */
+      'node/prefer-global/process': 'off',
+    },
+  },
+  {
+    files: ['examples/solid-ssr/src/App.tsx'],
+    rules: {
+      /** The order of the imports is the order of their styles. */
+      'perfectionist/sort-imports': 'off',
+    },
+  },
+  {
+    files: ['examples/angular-ssr/src/server.ts'],
+    rules: {
+      /** It says where it listens. */
+      'no-console': 'off',
+    },
+  },
+  {
     files: ['scripts/**', 'e2e/**/*.mjs'],
     rules: {
       'antfu/no-top-level-await': 'off',

@@ -1,0 +1,27 @@
+{
+  "name": "final-modal-solid-ssr",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && tsc",
+    "build:static": "vite build --mode static",
+    "start": "node dist/server/node.js"
+  },
+  "dependencies": {
+    "@final-modal/solid": "^1.0.0-beta.1",
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource-variable/newsreader": "^6.0.2",
+    "@solidjs/meta": "^2.0.0",
+    "@solidjs/router": "^2.0.1",
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "filesystem-routing": "^0.5.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.6"
+  }
+}

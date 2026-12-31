@@ -1,0 +1,42 @@
+<final-modal
+  id="success"
+  class="panel"
+  overlay-transition="panel-overlay"
+  content-transition="panel"
+  overlay-behavior="persist"
+  swipe-to-close="right"
+  aria-labelledby="success-title"
+>
+  <div slot="overlay" class="panel__overlay"></div>
+  <div class="panel__content">
+    <div class="panel__header">
+      <h2 id="success-title">Order confirmed</h2>
+      <button type="button" class="icon-button" aria-label="Close" command="--close" commandfor="success"><i class="icon icon--x"></i></button>
+    </div>
+    <div class="panel__body">
+      <div class="success" tabindex="0">
+        <svg class="success__check" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="30" pathLength="1" transform="rotate(-90 32 32)" />
+          <path d="m20 33 8.5 8.5L45 24" pathLength="1" />
+        </svg>
+        <h3>Thank you, <span data-text="firstName"></span></h3>
+        <p>Order <strong data-text="number"></strong> arrives on <span data-text="day"></span> at <span data-text="street"></span>.</p>
+        <div class="success__wall"></div>
+        <dl class="totals">
+          <template>
+            <dt><span data-text="quantity"></span><span class="work-title" data-text="name"></span></dt>
+            <dd data-text="price"></dd>
+          </template>
+          <dt><span data-text="shipping"></span> shipping</dt>
+          <dd data-text="shippingPrice"></dd>
+          <dt class="totals__sum">Total</dt>
+          <dd class="totals__sum" data-text="total"></dd>
+        </dl>
+      </div>
+    </div>
+    <div class="panel__footer">
+      <button type="button" class="button button--primary" command="--close" commandfor="success">Back to the shop</button>
+    </div>
+    <p class="visually-hidden" role="status"></p>
+  </div>
+</final-modal>

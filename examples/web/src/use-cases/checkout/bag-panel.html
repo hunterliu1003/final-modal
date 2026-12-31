@@ -1,0 +1,51 @@
+<final-modal
+  id="bag"
+  class="panel"
+  overlay-transition="panel-overlay"
+  content-transition="panel"
+  overlay-behavior="persist"
+  swipe-to-close="right"
+  aria-labelledby="bag-title"
+>
+  <div slot="overlay" class="panel__overlay"></div>
+  <div class="panel__content">
+    <div class="panel__header">
+      <h2 id="bag-title">Your bag</h2>
+      <button type="button" class="icon-button" aria-label="Close" command="--close" commandfor="bag"><i class="icon icon--x"></i></button>
+    </div>
+    <div class="panel__body">
+      <ul class="bag__lines"></ul>
+      <template>
+        <li class="bag__line">
+          <h3 class="work-title" data-text="name"></h3>
+          <span data-text="price"></span>
+          <p data-text="note"></p>
+          <div class="stepper" role="group">
+            <button type="button" aria-label="One less"><i class="icon icon--minus"></i></button>
+            <span data-text="quantity"></span>
+            <button type="button" aria-label="One more"><i class="icon icon--plus"></i></button>
+          </div>
+          <button type="button" class="bag__remove">Remove</button>
+        </li>
+      </template>
+      <div class="bag__empty">
+        <span class="picture picture--print picture--oak"><span style="--ratio: 1.4"></span></span>
+        <h3 class="work-title">Still Life with Nothing</h3>
+        <p class="muted">Your bag is empty.</p>
+        <button type="button" class="button" command="--close" commandfor="bag">Look around</button>
+      </div>
+    </div>
+    <div class="panel__footer">
+      <dl class="totals">
+        <dt>Subtotal</dt>
+        <dd data-text="subtotal"></dd>
+        <dt>Shipping</dt>
+        <dd data-text="shipping"></dd>
+        <dt class="totals__sum">Total</dt>
+        <dd class="totals__sum" data-text="total"></dd>
+      </dl>
+      <button type="button" class="button button--primary" command="--open" commandfor="payment">Check out</button>
+    </div>
+    <p class="visually-hidden" role="status"><span data-text="status"></span></p>
+  </div>
+</final-modal>

@@ -88,7 +88,7 @@ export function formatTotal(tickets: Tickets, rates: Rate[]) {
 
 export function formatPrice(price: number) {
   return price
-    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR', trailingZeroDisplay: 'stripIfInteger' }).format(price)
+    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR', maximumFractionDigits: Number.isInteger(price) ? 0 : 2 }).format(price)
     : 'Free'
 }
 

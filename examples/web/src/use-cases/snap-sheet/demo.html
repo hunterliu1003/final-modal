@@ -1,0 +1,22 @@
+<div class="museum">
+  <main class="museum__page">
+    <header class="museum__bar">
+      <span class="museum__name">Atrium</span>
+      <h1>Ground floor</h1>
+    </header>
+    <div class="plan" role="group" aria-label="Floor plan">
+      <svg class="plan__drawing" aria-hidden="true"></svg>
+      <!-- The way from the entrance to a work. -->
+      <template>
+        <svg class="plan__drawing plan__way" aria-hidden="true">
+          <path pathLength="1" />
+          <path pathLength="1" />
+        </svg>
+      </template>
+      <template><span class="plan__place"></span></template>
+      <template><button type="button" class="plan__room"></button></template>
+      <template><button type="button" class="plan__spot"><img alt=""></button></template>
+    </div>
+    <button type="button" class="button button--primary museum__open" hidden><i class="icon icon--list"></i>Show the works</button>
+  </main>
+</div>

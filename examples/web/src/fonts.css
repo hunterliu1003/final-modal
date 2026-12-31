@@ -1,0 +1,12 @@
+@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/newsreader/standard-italic.css';
+
+/** The Ō of a title. Chromium would not take it from this file, but put it together in another one, with the line over the next letter. */
+@font-face {
+  font-family: 'Newsreader Variable';
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('@fontsource-variable/newsreader/files/newsreader-latin-ext-standard-italic.woff2');
+  unicode-range: U+14C;
+}

@@ -1,0 +1,42 @@
+<main class="stage">
+  <h1>Friday, May 14</h1>
+  <p>You come at 12:00.</p>
+  <button type="button" class="button" command="--open" commandfor="time">Change the time</button>
+</main>
+
+<final-modal id="time" class="time" overlay-transition="time" content-transition="time" aria-labelledby="time-title">
+  <div slot="overlay" class="time__overlay"></div>
+  <div class="time__content">
+    <h2 id="time-title">When do you come?</h2>
+    <p>The rooms are quiet until noon, and fill up after lunch.</p>
+    <fieldset class="time__options" aria-labelledby="time-title">
+      <label><input type="radio" name="time" value="10:00">10:00</label>
+      <label><input type="radio" name="time" value="12:00" checked>12:00</label>
+      <label><input type="radio" name="time" value="14:00">14:00</label>
+      <label><input type="radio" name="time" value="16:00">16:00</label>
+    </fieldset>
+    <div class="time__buttons">
+      <button type="button" class="button">Coming as a group?</button>
+      <button type="button" class="button button--primary" command="--close" commandfor="time">Done</button>
+    </div>
+  </div>
+</final-modal>
+
+<final-modal
+  id="group-rate"
+  class="confirm"
+  overlay-transition="confirm"
+  content-transition="confirm"
+  aria-labelledby="group-rate-title"
+  aria-describedby="group-rate-text"
+>
+  <div slot="overlay" class="confirm__overlay"></div>
+  <div class="confirm__content">
+    <h2 id="group-rate-title">Group rate</h2>
+    <p id="group-rate-text">From ten people on, a ticket is €14 instead of €18, and a guide shows you around.</p>
+    <div class="confirm__buttons">
+      <button type="button" class="button" command="--close" commandfor="group-rate" autofocus>Back</button>
+      <button type="button" class="button button--primary">Take the group rate</button>
+    </div>
+  </div>
+</final-modal>

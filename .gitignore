@@ -8,6 +8,13 @@ node_modules
 .idea/
 *.log
 .nuxt
+.astro
 .output
 .angular
 .svelte-kit
+.next
+next-env.d.ts
+file-routes.d.ts
+*.tsbuildinfo
+# next dev writes it
+/examples/react-next/AGENTS.md

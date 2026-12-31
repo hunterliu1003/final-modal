@@ -1,0 +1,55 @@
+---
+import type { Artwork } from '../art'
+import { artImage, artwork } from '../art'
+import { order, walk } from '../artwork-page/demo'
+import '../artwork-page/demo.css'
+
+const { BASE_URL } = import.meta.env
+
+/** The files have 640 and 1400 pixels at their longer side. */
+function sources({ slug, width, height }: Artwork) {
+  const small = Math.round(640 * width / Math.max(width, height))
+  return `${BASE_URL}${artImage(slug)} ${small}w, ${BASE_URL}${artImage(slug, 1400)} ${width}w`
+}
+---
+
+<div class="collection">
+  <header class="collection__name">Atrium</header>
+  <main>
+    <div class="collection__title">
+      <h1>The collection</h1>
+      <p>Paintings, prints, a tapestry and one small blue hippopotamus. Open a work to stand in front of it, or send its link to someone who should.</p>
+    </div>
+    {walk.map(({ wing, text, works }) => (
+      <section class="wing">
+        <header>
+          <h2>{wing}</h2>
+          <p class="muted">{text}</p>
+        </header>
+        <ul class="wing__works">
+          {works.map(artwork).map(work => (
+            <li id={work.slug}>
+              <a href={`${BASE_URL}works/${work.slug}`} class="hanging">
+                <img
+                  srcset={sources(work)}
+                  sizes="auto, (min-width: 48rem) 60vw, 90vw"
+                  src={BASE_URL + artImage(work.slug)}
+                  width={work.width}
+                  height={work.height}
+                  style={{ background: work.color }}
+                  loading={work.slug === order[0] ? 'eager' : 'lazy'}
+                  alt=""
+                />
+                <span class="work-title">{work.title}</span>
+                <span class="muted">{work.artist}, {work.date}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </main>
+  <footer class="collection__credit muted">
+    Atrium is made up, its works are not. They belong to The Metropolitan Museum of Art, which shares these pictures under CC0.
+  </footer>
+</div>

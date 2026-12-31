@@ -1,7 +1,9 @@
 /** The part of the screen that windows stay in. */
 .window {
-  inset: var(--window-inset, .5rem);
-  margin: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  top: calc(.5rem + env(safe-area-inset-top));
+  right: calc(.5rem + env(safe-area-inset-right));
+  bottom: calc(var(--window-bottom, .5rem) + env(safe-area-inset-bottom));
+  left: calc(.5rem + env(safe-area-inset-left));
   container-type: size;
 }
 

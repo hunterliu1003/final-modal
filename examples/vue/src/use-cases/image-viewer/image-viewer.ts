@@ -80,7 +80,7 @@ export function onSlide(strip: HTMLElement, { index, count, end }: SlideOptions)
   const stop = onDrag(strip, {
     /** Where the modal decides which way a swipe goes, or a drag could be both. */
     slop: 9,
-    start({ x, y, event }) {
+    start({ x, y, event }): boolean | void {
       /** The mouse selects text in a caption. */
       const selecting = event.pointerType === 'mouse' && (event.target as Element).closest('figcaption')
       if (selecting || content.hasAttribute('data-zoomed') || Math.abs(x) <= Math.abs(y))
@@ -112,7 +112,7 @@ export function onSlide(strip: HTMLElement, { index, count, end }: SlideOptions)
 }
 
 /** A picture shrinks around the finger that pulls it down. Caught on its way back, it keeps the point from before, or it would jump. */
-export function setGrip({ currentTarget, clientX, clientY }: PointerEvent) {
+export function setGrip({ currentTarget, clientX, clientY }: Pick<PointerEvent, 'currentTarget' | 'clientX' | 'clientY'>) {
   const strip = currentTarget as HTMLElement
   if (!getComputedStyle(strip).getPropertyValue('--vfm-swipe-progress'))
     strip.style.setProperty('--grip', `${clientX}px ${clientY}px`)
