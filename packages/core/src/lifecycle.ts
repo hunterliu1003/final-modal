@@ -361,7 +361,9 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
       settle('toggled-again')
   }
 
-  function toggle(show = !(phase === 'unmounted' ? startsOpen() : store.get().open)) {
+  function toggle(given?: boolean) {
+    /** As the listener of a click, it gets the event. */
+    const show = typeof given === 'boolean' ? given : !(phase === 'unmounted' ? startsOpen() : store.get().open)
     /** From inside `beforeOpen` or `beforeClose`: only `stop()` keeps the change they are asked about from happening. */
     if (asking === !show)
       return Promise.resolve(show ? 'already-opened' : 'already-closed')
