@@ -1,6 +1,6 @@
 import type { ElementRef } from '@angular/core'
 import type { BagLine } from './bag'
-import { ApplicationRef, Component, computed, inject, input, model, output, viewChild, ViewEncapsulation } from '@angular/core'
+import { ApplicationRef, Component, computed, DestroyRef, inject, input, model, output, viewChild, ViewEncapsulation } from '@angular/core'
 import { countOf, subtotalOf } from './bag'
 import { items, money } from './checkout'
 import { collapse } from './motion'
@@ -73,6 +73,7 @@ export class BagPanel {
   readonly checkOut = output()
 
   private readonly app = inject(ApplicationRef)
+  private readonly destroyRef = inject(DestroyRef)
   private readonly leave = viewChild<ElementRef<HTMLElement>>('leave')
   protected readonly money = money
   protected readonly subtotal = computed(() => subtotalOf(this.lines()))
@@ -98,6 +99,9 @@ export class BagPanel {
     neighbor?.querySelector<HTMLElement>('.bag__remove')!.focus()
     await collapse(line)
     this.removing = false
+    /** Somebody may have left the page meanwhile. */
+    if (this.destroyRef.destroyed)
+      return
     this.lineChanged.emit({ product, quantity: 0 })
     this.app.tick()
     this.leave()?.nativeElement.focus()
