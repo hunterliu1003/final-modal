@@ -1,10 +1,10 @@
 ---
 title: "Final Modal for $[framework]"
-description: "Modals and dialogs for $[framework]: focus trap, scroll lock, stacking, transitions, swipe to close, and modals you open from code. The look is up to you."
+description: "Modals and dialogs for $[framework] that you style yourself. Focus trap, scroll lock, stacking, transitions, swipe to close, and modals you open from code."
 navigation: false
 seo:
   title: "Modals made easy for $[developers]"
-  description: "Modals and dialogs for $[framework]: focus trap, scroll lock, stacking, transitions, swipe to close, and modals you open from code. The look is up to you."
+  description: "Modals and dialogs for $[framework] that you style yourself. Focus trap, scroll lock, stacking, transitions, swipe to close, and modals you open from code."
 ---
 
 ::u-page-hero
@@ -108,7 +108,7 @@ ui:
 In your <!-- except web -->template<!-- /except --><!-- only web -->HTML<!-- /only -->, or from your code
 
 #description
-Both give you the same modal.
+Both give you the same modal. What `center` and `card` look like [is up to you](/get-started/guide/styling#place-it).
 
 #body
   :::div{class="grid gap-6 lg:grid-cols-2 *:my-0 *:min-w-0"}
