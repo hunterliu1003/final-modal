@@ -120,7 +120,12 @@ export class BookingDialog {
 
   protected readonly step = signal(0)
   protected readonly ended = computed(() => this.step() > REVIEW)
-  protected readonly booking = linkedSignal(() => newBooking(this.rates()))
+  /** New rates change what it costs, not what was entered. */
+  protected readonly booking = linkedSignal<Rate[], Booking>({
+    source: this.rates,
+    computation: (rates, last) => last?.value ?? newBooking(rates),
+  })
+
   protected readonly day = computed(() => formatDay(this.booking().day))
   protected readonly tickets = computed(() => formatTickets(countTickets(this.booking().tickets)))
   protected readonly people = computed(() => formatPeople(this.booking().tickets, this.rates()))

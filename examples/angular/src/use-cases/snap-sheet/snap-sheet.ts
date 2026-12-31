@@ -88,7 +88,7 @@ export class SnapSheet {
         panel: header.parentElement!,
         header,
         list,
-        stops: this.stops(),
+        stops: untracked(this.stops),
         move: (position) => {
           this.covers.set(position.cover >= 1)
           this.move.emit(position)
