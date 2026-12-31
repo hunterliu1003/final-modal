@@ -2,6 +2,7 @@ import type { Type, ViewRef } from '@angular/core'
 import type { Name } from '../../../shared/fixture'
 import { afterNextRender, ApplicationRef, Component, createComponent, DestroyRef, Directive, effect, EnvironmentInjector, inject, Injectable, Injector, input, signal, TemplateRef, untracked, ViewContainerRef } from '@angular/core'
 import { FinalModals, injectModal } from '@final-modal/angular'
+import { hookCalls } from '../../../shared/fixture'
 import { NodeList } from './content'
 import { FIXTURE, HOST, STATE } from './fixture'
 import { BoundModal, NamedDialog, NamedModal } from './named'
@@ -90,6 +91,7 @@ class PageModals {
       })
     }
     afterNextRender(() => this.fixture.connect({ open, close, toggle, closeAll, opened, handles: this.handles, rendered: () => app.whenStable() }))
+    inject(DestroyRef).onDestroy(() => hookCalls.push('page goes'))
   }
 
   createHandle(name: 'h' | 'k') {
@@ -111,6 +113,10 @@ class PageModals {
     return { open: (as?: Name) => open(as && { name: as }), close, destroy, status }
   }
 }
+
+/** Like the page of a route: what opens modals from code is a part of it. */
+@Component({ selector: 'whole-page', imports: [PageModals], template: `<page-modals />` })
+class WholePage {}
 
 /** Takes a part of the page out and puts it back with its state, as a `RouteReuseStrategy` does. */
 @Directive({ selector: '[keep]' })
@@ -138,7 +144,7 @@ class Keep {
 
 @Component({
   selector: '#app',
-  imports: [Keep, NamedModal, PageModals],
+  imports: [Keep, NamedModal, PageModals, WholePage],
   template: `
     <main>
       <button id="page-button" [attr.data-clicks]="clicks()" (click)="clicks.set(clicks() + 1)">Page</button>
@@ -161,7 +167,7 @@ class Keep {
         <page-modals *keep="!state().hidden" />
       }
       @else if (state().mounted.page) {
-        <page-modals />
+        <whole-page />
       }
       <div class="tall"></div>
     </main>
