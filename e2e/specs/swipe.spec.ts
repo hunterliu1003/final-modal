@@ -142,6 +142,19 @@ test.describe('swipe to close', () => {
     expect(moved).toBeCloseTo(caught + 10, 1)
   })
 
+  test('no transition of the app keeps it behind the pointer, or slows down its way back', async ({ app, page }) => {
+    await open(app, { swipeToClose: 'down' })
+    await page.addStyleTag({ content: '.vfm__content, .vfm-bounce-back { transition: transform 20s }' })
+    const offset = () => app.content('a').evaluate(element => Math.round(new DOMMatrix(getComputedStyle(element).transform).f))
+    await drag(page, 0, 100)
+    await expect.poll(offset).toBe(100)
+    await page.mouse.move(500, 390)
+    await expect.poll(offset).toBe(40)
+    await page.mouse.up()
+    /** The transition may take over the last step, which is long only where frames are dropped. */
+    await expect.poll(offset).toBeLessThan(5)
+  })
+
   test('its place is at once where it is with less motion', async ({ app, page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await open(app, { swipeToClose: 'down' })
