@@ -135,6 +135,8 @@ const { BASE_URL } = import.meta.env
       content.replaceChildren(closeLink, work)
       entries = history.length
       modal.open = true
+      /** The box stays in the page, and would be where somebody has scrolled it the last time. */
+      requestAnimationFrame(() => content.scrollTo(0, 0))
     }
     closeLink.href = page.querySelector<HTMLAnchorElement>('.work-modal__close')!.href
     setPage(page.title)
@@ -164,6 +166,13 @@ const { BASE_URL } = import.meta.env
   closeLink.addEventListener('click', (event) => {
     event.preventDefault()
     modal.close()
+  })
+
+  /** Another press on the link of a work that is on its way would only start all over. */
+  addEventListener('click', (event) => {
+    const link = (event.target as Element).closest('a')
+    if (window.navigation?.transition && link?.href === location.href)
+      event.preventDefault()
   })
 
   modal.addEventListener('keydown', ({ key, altKey, ctrlKey, metaKey, shiftKey }) => {
