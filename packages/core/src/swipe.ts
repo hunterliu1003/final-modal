@@ -166,7 +166,7 @@ export function createSwipe({ element, content, options, update, close }: {
       if (!isClick) {
         getPage().press.element = null
         if (e.type === 'mouseup')
-          swallowClick()
+          swallowClick(view)
       }
       if (closes)
         close()
@@ -174,17 +174,20 @@ export function createSwipe({ element, content, options, update, close }: {
         goBack()
     }
 
+    /** The ones of an iframe when the modal is in there. */
+    const { ownerDocument } = swiped
+    const view = ownerDocument.defaultView!
     const passive = { passive: true }
     /** On window: a mouse that leaves the element keeps moving and is released somewhere else. */
     const stops = [
-      on(window, 'mousemove', onMove, passive),
-      on(window, 'mouseup', onRelease, passive),
-      on(window, 'touchend', onRelease, passive),
-      on(window, 'touchcancel', giveUp, passive),
+      on(view, 'mousemove', onMove, passive),
+      on(view, 'mouseup', onRelease, passive),
+      on(view, 'touchend', onRelease, passive),
+      on(view, 'touchcancel', giveUp, passive),
       /** Another finger, anywhere: this is no swipe any more. Captured, or it would hear of this one. */
-      on(window, 'touchstart', giveUp, { passive: true, capture: true }),
-      on(window, 'dragstart', () => dragged = true, passive),
-      on(document, 'selectionchange', () => {
+      on(view, 'touchstart', giveUp, { passive: true, capture: true }),
+      on(view, 'dragstart', () => dragged = true, passive),
+      on(ownerDocument, 'selectionchange', () => {
         selecting = hasSelectionIn(content())
         if (selecting)
           place(0)
@@ -192,7 +195,7 @@ export function createSwipe({ element, content, options, update, close }: {
     ]
     /** Pressed beside the text, the mouse would select it, and what it passes in the page behind. */
     if (!('touches' in e) && !isOnText(e))
-      stops.push(on(window, 'selectstart', e => e.preventDefault()))
+      stops.push(on(view, 'selectstart', e => e.preventDefault()))
     onTouchmove = onMove
     stop = () => {
       stops.splice(0).forEach(stop => stop())
@@ -245,8 +248,8 @@ function isInAnother(e: Event, swiped: Element) {
 }
 
 /** The click that ends a swipe with the mouse is not meant for what is under it. */
-function swallowClick() {
-  setTimeout(on(window, 'click', (e) => {
+function swallowClick(view: Window) {
+  setTimeout(on(view, 'click', (e) => {
     e.preventDefault()
     e.stopPropagation()
   }, { capture: true }))
@@ -259,7 +262,7 @@ function position(e: TouchEvent | MouseEvent) {
 
 /** Selecting text inside the modal holds the swipe so that text can be selected; a selection elsewhere on the page must not. */
 function hasSelectionIn(el: HTMLElement | undefined) {
-  const selection = window.getSelection()
+  const selection = el?.ownerDocument.getSelection()
   if (!el || !selection || selection.isCollapsed)
     return false
   for (let i = 0; i < selection.rangeCount; i++) {
@@ -290,12 +293,17 @@ function isOnText(e: MouseEvent) {
 /** Swiping may only start where nothing can scroll further in the closing direction, up to the swipe element. */
 function canSwipe(path: EventTarget[], swipeEl: HTMLElement | undefined, direction: SwipeDirection): boolean {
   for (const el of path) {
-    if (el instanceof Element && (isDragged(el) || !scrolledToEdge(el, direction)))
+    if (isElement(el) && (isDragged(el) || !scrolledToEdge(el, direction)))
       return false
     if (el === swipeEl)
       return true
   }
   return false
+}
+
+/** One of an iframe is no `Element` of this window. */
+function isElement(node: EventTarget): node is Element {
+  return 'matches' in node
 }
 
 /** A field whose text a drag selects, or a slider. */
