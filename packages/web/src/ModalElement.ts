@@ -162,16 +162,21 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
 
   /** Resolves once it has opened, or with why it did not. */
   show(): Promise<ModalOpenResult> {
-    return this.core.toggle(true)
+    return this.toggle(true)
   }
 
   /** Resolves once it has closed, or with why it did not. */
   close(): Promise<ModalCloseResult> {
-    return this.core.toggle(false)
+    return this.toggle(false)
   }
 
   /** Opens or closes it. Without `show`, it does the opposite of where it is heading. */
-  toggle(show?: boolean): Promise<ModalOpenResult | ModalCloseResult> {
+  toggle(show: true): Promise<ModalOpenResult>
+  toggle(show: false): Promise<ModalCloseResult>
+  toggle(show?: boolean): Promise<ModalOpenResult | ModalCloseResult>
+  toggle(show?: boolean) {
+    /** The property `open` that was set right before counts already. */
+    this.core.sync()
     return this.core.toggle(show)
   }
 
