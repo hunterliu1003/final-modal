@@ -24,7 +24,7 @@ const steps: Record<string, number> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1
       [lockScroll]="false"
       hideOverlay
       [aria-label]="label()"
-      (clickOutside)="stop.set(stop() - 1)"
+      (clickOutside)="go(stop() - 1)"
     >
       <ng-container *finalModalContent>
         <div #header class="sheet__header">
@@ -110,18 +110,22 @@ export class SnapSheet {
     })
   }
 
+  protected go(stop: number) {
+    this.stop.set(Math.min(Math.max(stop, 0), this.stops().length - 1))
+  }
+
   protected onKeydown(event: KeyboardEvent) {
     const step = steps[event.key]
     if (!step || event.altKey || event.ctrlKey || event.metaKey)
       return
     event.preventDefault()
-    this.stop.set(Math.min(Math.max(this.stop() + step, 0), this.stops().length - 1))
+    this.go(this.stop() + step)
   }
 
   /** What the keyboard has reached has to show. */
   protected onFocusin({ target }: FocusEvent) {
     if ((target as Element).matches(':focus-visible'))
-      this.stop.set(Math.max(this.stop(), 1))
+      this.go(Math.max(this.stop(), 1))
   }
 
   protected onEsc({ target }: Event) {

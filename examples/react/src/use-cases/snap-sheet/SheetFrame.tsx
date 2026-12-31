@@ -7,6 +7,7 @@ import { createSheet } from './sheet'
 interface SheetFrameProps {
   stops: SheetStop[]
   stop: number
+  /** Takes any number, and ends at the first or the last stop. */
   onStopChange: (stop: number) => void
   onMove: (position: SheetPosition) => void
   /** It is at its stop, or off the screen. */
@@ -53,7 +54,7 @@ export function SheetFrame({ stops, stop, onStopChange, onMove, onArrive, header
     if (!step || event.altKey || event.ctrlKey || event.metaKey)
       return
     event.preventDefault()
-    onStopChange(Math.min(Math.max(stop + step, 0), stops.length - 1))
+    onStopChange(stop + step)
   }
 
   /** What the keyboard has reached has to show. */

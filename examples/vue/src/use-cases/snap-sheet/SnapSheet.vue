@@ -61,6 +61,10 @@ watch(stop, next => sheet?.moveTo(next))
 onMounted(() => header.value && !sheet && show())
 onBeforeUnmount(destroy)
 
+function go(next: number) {
+  stop.value = Math.min(Math.max(next, 0), stops.length - 1)
+}
+
 const steps: Record<string, number> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, Home: -Infinity, End: Infinity }
 
 function onKeydown(event: KeyboardEvent) {
@@ -68,13 +72,13 @@ function onKeydown(event: KeyboardEvent) {
   if (!step || event.altKey || event.ctrlKey || event.metaKey)
     return
   event.preventDefault()
-  stop.value = Math.min(Math.max(stop.value + step, 0), stops.length - 1)
+  go(stop.value + step)
 }
 
 /** What the keyboard has reached has to show. */
 function onFocusin({ target }: FocusEvent) {
   if ((target as Element).matches(':focus-visible'))
-    stop.value = Math.max(stop.value, 1)
+    go(Math.max(stop.value, 1))
 }
 </script>
 
@@ -88,7 +92,7 @@ function onFocusin({ target }: FocusEvent) {
     :focus-trap="covers && trap"
     :lock-scroll="false"
     hide-overlay
-    @click-outside="stop--"
+    @click-outside="go(stop - 1)"
   >
     <div ref="header" class="sheet__header">
       <button

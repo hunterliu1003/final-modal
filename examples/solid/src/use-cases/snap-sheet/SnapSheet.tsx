@@ -58,18 +58,22 @@ export function SnapSheet(props: SnapSheetProps) {
     }
   }
 
+  function go(stop: number) {
+    props.onStopChange(Math.min(Math.max(stop, 0), props.stops.length - 1))
+  }
+
   function onKeyDown(event: KeyboardEvent) {
     const step = steps[event.key]
     if (!step || event.altKey || event.ctrlKey || event.metaKey)
       return
     event.preventDefault()
-    props.onStopChange(Math.min(Math.max(props.stop + step, 0), props.stops.length - 1))
+    go(props.stop + step)
   }
 
   /** What the keyboard has reached has to show. */
   function onFocusIn({ target }: { target: Element }) {
     if (target.matches(':focus-visible'))
-      props.onStopChange(Math.max(props.stop, 1))
+      go(Math.max(props.stop, 1))
   }
 
   return (
@@ -85,7 +89,7 @@ export function SnapSheet(props: SnapSheetProps) {
       focusTrap={covers() && trap}
       lockScroll={false}
       hideOverlay
-      onClickOutside={() => props.onStopChange(props.stop - 1)}
+      onClickOutside={() => go(props.stop - 1)}
     >
       {({ close }) => (
         <>
