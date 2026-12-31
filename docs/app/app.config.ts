@@ -17,6 +17,13 @@ export default defineAppConfig({
         itemLabel: 'max-sm:whitespace-normal',
       },
     },
+    header: {
+      slots: {
+        left: 'min-w-0',
+        /** A phone has no room for GitHub next to the name of the framework. The footer has it as well. */
+        right: 'max-sm:[&>a[aria-label=GitHub]]:hidden',
+      },
+    },
     prose: {
       callout: {
         variants: {

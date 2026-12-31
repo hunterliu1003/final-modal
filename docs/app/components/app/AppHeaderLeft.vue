@@ -27,6 +27,7 @@ const items = computed(() => [
   </NuxtLink>
   <UDropdownMenu :items="items" :content="{ align: 'start' }">
     <UButton
+      class="min-w-0"
       color="neutral"
       variant="soft"
       size="sm"
