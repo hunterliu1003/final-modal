@@ -1,5 +1,5 @@
 import type { ModalOptions, SwipeDirection } from './types'
-import { contains, targetOf } from './dom'
+import { contains, on, targetOf } from './dom'
 import { getPage } from './page'
 import { findContaining } from './stack'
 import { clamp, noop } from './utils'
@@ -182,17 +182,17 @@ export function createSwipe({ element, content, options, update, close }: {
     }
     onTouchmove = onMove
     /** On window: a mouse that leaves the element keeps moving and is released somewhere else. */
-    window.addEventListener('mousemove', onMove, passive)
-    window.addEventListener('mouseup', onRelease, passive)
-    window.addEventListener('touchend', onRelease, passive)
-    window.addEventListener('touchcancel', giveUp, passive)
+    on(window, 'mousemove', onMove, passive)
+    on(window, 'mouseup', onRelease, passive)
+    on(window, 'touchend', onRelease, passive)
+    on(window, 'touchcancel', giveUp, passive)
     /** Another finger, anywhere: this is no swipe any more. Captured, or it would hear of this one. */
-    window.addEventListener('touchstart', giveUp, { ...passive, capture: true })
-    window.addEventListener('dragstart', () => dragged = true, passive)
+    on(window, 'touchstart', giveUp, { ...passive, capture: true })
+    on(window, 'dragstart', () => dragged = true, passive)
     /** Pressed beside the text, the mouse would select it, and what it passes in the page behind. */
     if (!('touches' in e) && !isOnText(e))
-      window.addEventListener('selectstart', e => e.preventDefault(), { signal: listeners.signal })
-    document.addEventListener('selectionchange', () => {
+      on(window, 'selectstart', e => e.preventDefault(), { signal: listeners.signal })
+    on(document, 'selectionchange', () => {
       selecting = hasSelectionIn(content())
       if (selecting)
         place(0)
@@ -211,8 +211,8 @@ export function createSwipe({ element, content, options, update, close }: {
 
   return {
     listen(target: HTMLElement, signal: AbortSignal) {
-      target.addEventListener('mousedown', onPress, { passive: true, signal })
-      target.addEventListener('touchstart', onPress, { passive: true, signal })
+      on(target, 'mousedown', onPress, { passive: true, signal })
+      on(target, 'touchstart', onPress, { passive: true, signal })
       if (closing() !== 'none' && target === element())
         listenToTouches(target)
     },
@@ -244,7 +244,7 @@ function isInAnother(e: Event, swiped: Element) {
 /** The click that ends a swipe with the mouse is not meant for what is under it. */
 function swallowClick() {
   const click = new AbortController()
-  window.addEventListener('click', (e) => {
+  on(window, 'click', (e) => {
     e.preventDefault()
     e.stopPropagation()
   }, { capture: true, signal: click.signal })

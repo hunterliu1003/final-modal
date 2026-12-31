@@ -8,6 +8,19 @@ export function targetOf(event: Event): EventTarget | null {
   return event.composedPath()[0] ?? event.target
 }
 
+/** What the option `signal` does. That one throws in the tests of an Angular app with zone.js, which hands Node's signal to jsdom. */
+export function on<Type extends keyof HTMLElementEventMap>(
+  target: EventTarget,
+  type: Type,
+  listener: (e: HTMLElementEventMap[Type]) => void,
+  { signal, ...options }: AddEventListenerOptions & { signal: AbortSignal },
+) {
+  if (signal.aborted)
+    return
+  target.addEventListener(type, listener as EventListener, options)
+  signal.addEventListener('abort', () => target.removeEventListener(type, listener as EventListener, options))
+}
+
 /** A closed shadow root and an iframe hide from the page what has the focus in there. */
 export function treeOf(element: Element): Document | ShadowRoot {
   const tree = element.getRootNode()

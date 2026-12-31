@@ -3,7 +3,7 @@ import type { StackEntry } from './page'
 import type { SwipeState } from './swipe'
 import type { LayerState, TransitionHost, TransitionRunner } from './transition'
 import type { ModalOptions, ModalToggle } from './types'
-import { closest, contains, findAll, targetOf } from './dom'
+import { closest, contains, findAll, on, targetOf } from './dom'
 import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
 import { createStack, getPage } from './page'
@@ -417,12 +417,12 @@ export function createModal({ options, events, transitions, topLayer, ...config 
   function listen(target: Window = window) {
     listening ??= new AbortController()
     const { signal } = listening
-    target.document.addEventListener('fullscreenchange', followCovering, { signal })
-    target.addEventListener('keydown', (e) => {
+    on(target.document, 'fullscreenchange', followCovering, { signal })
+    on(target, 'keydown', (e) => {
       onKeydownCapture(e)
       /** Behind what a popup in the modal has put on window since it opened. */
       target.removeEventListener('keydown', onKeydown)
-      target.addEventListener('keydown', onKeydown, { signal })
+      on(target, 'keydown', onKeydown, { signal })
     }, { capture: true, signal })
   }
 
@@ -542,14 +542,14 @@ export function createModal({ options, events, transitions, topLayer, ...config 
 
   const listeners: Record<keyof ModalElements, (element: HTMLElement, signal: AbortSignal) => void> = {
     root(element, signal) {
-      element.addEventListener('mousedown', onMousedown, { capture: true, signal })
-      element.addEventListener('mouseup', onMouseup, { signal })
+      on(element, 'mousedown', onMousedown, { capture: true, signal })
+      on(element, 'mouseup', onMouseup, { signal })
     },
     content: swipe.listen,
     overlay: noop,
     swipeBanner(element, signal) {
       swipe.listen(element, signal)
-      element.addEventListener('touchstart', onBannerTouchstart, { passive: false, signal })
+      on(element, 'touchstart', onBannerTouchstart, { passive: false, signal })
     },
   }
   const attached: Partial<Record<keyof ModalElements, AbortController>> = {}
