@@ -7,7 +7,7 @@ Close the modal by a click outside its content.
 
 ### escToClose
 
-Close the modal by `Esc`. With `false`, the key does not reach the modal below either.
+Close the modal by `Esc`, the escape key. With `false`, the key does not reach the modal below either.
 
 - Type: `boolean`
 - Default: `true`
