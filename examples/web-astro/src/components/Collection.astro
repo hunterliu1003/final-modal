@@ -1,7 +1,7 @@
 ---
 import type { Artwork } from '../art'
 import { artImage, artwork } from '../art'
-import { walk } from '../artwork-page/demo'
+import { order, walk } from '../artwork-page/demo'
 import '../artwork-page/demo.css'
 
 const { BASE_URL } = import.meta.env
@@ -37,7 +37,7 @@ function sources({ slug, width, height }: Artwork) {
                   width={work.width}
                   height={work.height}
                   style={{ background: work.color }}
-                  loading="lazy"
+                  loading={work.slug === order[0] ? 'eager' : 'lazy'}
                   alt=""
                 />
                 <span class="work-title">{work.title}</span>

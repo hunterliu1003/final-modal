@@ -3,7 +3,7 @@
   import type { LayoutProps } from './$types'
   import { resolve } from '$app/paths'
   import { artwork } from '#lib/art.ts'
-  import { walk } from '#lib/artwork-page/demo.ts'
+  import { order, walk } from '#lib/artwork-page/demo.ts'
   import { pictureUrl } from '#lib/urls.ts'
   import WorkModal from './WorkModal.svelte'
   import '#lib/artwork-page/demo.css'
@@ -44,7 +44,7 @@
                   width={work.width}
                   height={work.height}
                   style:background={work.color}
-                  loading="lazy"
+                  loading={work.slug === order[0] ? 'eager' : 'lazy'}
                   alt=""
                 >
                 <span class="work-title">{work.title}</span>

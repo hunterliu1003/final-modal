@@ -2,7 +2,7 @@ import type { Artwork } from './art'
 import { Component, ViewEncapsulation } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { artImage, artwork } from './art'
-import { walk } from './artwork-page/demo'
+import { order, walk } from './artwork-page/demo'
 import { WorkModal } from './work-modal'
 
 @Component({
@@ -29,7 +29,7 @@ import { WorkModal } from './work-modal'
                 <li [id]="work.slug">
                   <a routerLink="/works/{{ work.slug }}" [state]="{ fromList: true }" class="hanging">
                     <img
-                      loading="lazy"
+                      [attr.loading]="work.slug === first ? 'eager' : 'lazy'"
                       sizes="auto, (min-width: 48rem) 60vw, 90vw"
                       [srcset]="sources(work)"
                       [src]="artImage(work.slug)"
@@ -57,6 +57,7 @@ import { WorkModal } from './work-modal'
 })
 export class Collection {
   protected readonly wings = walk.map(({ wing, text, works }) => ({ name: wing, text, works: works.map(artwork) }))
+  protected readonly first = order[0]
   protected readonly artImage = artImage
 
   /** The files have 640 and 1400 pixels at their longer side. */

@@ -3,7 +3,7 @@ import type { Artwork } from '../art'
 import { Link, Meta } from '@solidjs/meta'
 import { For } from 'solid-js'
 import { artwork } from '../art'
-import { walk } from '../artwork-page/demo'
+import { order, walk } from '../artwork-page/demo'
 import { WorkModal } from '../components/WorkModal'
 import { paths } from '../router'
 import { pictureUrl, siteUrl } from '../urls'
@@ -55,7 +55,7 @@ export default function CollectionLayout(props: RouteSectionProps) {
                             width={work.width}
                             height={work.height}
                             style={{ background: work.color }}
-                            loading="lazy"
+                            loading={work.slug === order[0] ? 'eager' : 'lazy'}
                             alt=""
                           />
                           <span class="work-title">{work.title}</span>
