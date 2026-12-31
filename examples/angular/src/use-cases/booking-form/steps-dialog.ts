@@ -1,7 +1,7 @@
 import type { ElementRef } from '@angular/core'
 import type { StoppableEvent } from '@final-modal/angular'
 import { NgTemplateOutlet } from '@angular/common'
-import { afterRenderEffect, ApplicationRef, Component, computed, contentChildren, DestroyRef, Directive, inject, input, model, output, signal, TemplateRef, viewChild, viewChildren, ViewEncapsulation } from '@angular/core'
+import { afterNextRender, afterRenderEffect, ApplicationRef, Component, computed, contentChildren, DestroyRef, Directive, inject, input, model, output, signal, TemplateRef, viewChild, viewChildren, ViewEncapsulation } from '@angular/core'
 import { FinalModal, FinalModalContent } from '@final-modal/angular'
 import { autoHeight } from '../../lib/auto-height'
 import { showField } from '../../lib/show-field'
@@ -110,12 +110,14 @@ export class StepsDialog {
   constructor() {
     const mounted = new AbortController()
     inject(DestroyRef).onDestroy(() => mounted.abort())
-    followKeyboard(mounted.signal)
+    afterNextRender(() => {
+      followKeyboard(mounted.signal)
 
-    const phone = matchMedia('(max-width: 40rem)')
-    const follow = () => this.isSheet.set(phone.matches)
-    follow()
-    phone.addEventListener('change', follow, { signal: mounted.signal })
+      const phone = matchMedia('(max-width: 40rem)')
+      const follow = () => this.isSheet.set(phone.matches)
+      follow()
+      phone.addEventListener('change', follow, { signal: mounted.signal })
+    })
 
     afterRenderEffect((onCleanup) => {
       const box = this.box()?.nativeElement
