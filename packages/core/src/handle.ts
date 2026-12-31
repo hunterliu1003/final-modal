@@ -28,6 +28,8 @@ export interface ModalHandle {
   open: () => Promise<ModalOpenResult>
   /** Called while the modal is closing, it settles with that closing. Called while it is opening, it closes it once it has opened. */
   close: () => Promise<ModalCloseResult>
+  /** Whether it is open, and no `close()` waits until it has opened. */
+  stays: () => boolean
   destroy: () => void
   /** What the modal component reports back. */
   report: {
@@ -230,6 +232,8 @@ export function createModalHandle({ keepAlive, server = false, attach, detach }:
         store.set({ open: false })
       return closed
     },
+
+    stays: () => store.get().open && !closeOnceOpened,
 
     destroy() {
       settleOpen('destroyed')

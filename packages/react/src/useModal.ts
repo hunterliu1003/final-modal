@@ -104,7 +104,7 @@ function create(modals: AppModals, { component = FinalModal, props = {}, keepMou
     },
     /** An `<Activity>` that hides the page takes the modal along, and brings it back when it was open, unless it is closed meanwhile. */
     leave() {
-      opensOnEnter = handle.get().open
+      opensOnEnter = handle.stays()
       handle.destroy()
     },
   }
