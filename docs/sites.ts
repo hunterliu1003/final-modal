@@ -18,7 +18,7 @@ export const LEFT_OUT: Partial<Record<Site, string[]>> = {
 }
 
 /** Whose examples are still being written: a page says so where one is missing. */
-export const IN_PROGRESS: Site[] = ['solid', 'angular']
+export const IN_PROGRESS: Site[] = ['angular']
 
 /** The docs of vue-final-modal before 5, which stay where they are. */
 export const OLDER_DOCS = [
