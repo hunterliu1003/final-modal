@@ -6,6 +6,12 @@ import { artwork } from '../art'
 import { Work } from './Work'
 import '../artwork-page/work-modal.css'
 
+/** How far the list has to scroll to show a work in the middle: not at all when some of it is in sight. */
+function distanceTo(link: Element) {
+  const { top, bottom } = link.getBoundingClientRect()
+  return bottom < 0 || top > innerHeight ? (top + bottom - innerHeight) / 2 : 0
+}
+
 export function WorkModal() {
   const params = useParams<{ slug?: string }>()
   const navigate = useNavigate()
@@ -59,14 +65,10 @@ export function WorkModal() {
   /** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
   createEffect(() => params.slug ? undefined : shown(), (slug) => {
     const link = linkInList(slug)
-    if (!link)
+    if (!link || !distanceTo(link))
       return
     /** Not at once: on the way back, the browser puts the list where it was only after the router has answered, and Firefox still does so in the next frame. */
-    let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => {
-      const { top, bottom } = link.getBoundingClientRect()
-      if (bottom < 0 || top > innerHeight)
-        window.scrollBy(0, (top + bottom - innerHeight) / 2)
-    }))
+    let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => window.scrollBy(0, distanceTo(link))))
     return () => cancelAnimationFrame(frame)
   })
 

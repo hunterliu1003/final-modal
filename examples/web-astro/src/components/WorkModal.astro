@@ -122,18 +122,22 @@ const { BASE_URL } = import.meta.env
   function showList() {
     modal.open = false
     setPage('The collection · Atrium')
-    if (!isBehind)
-      return
+    const link = isBehind && linkInList()
     isBehind = false
-    /**
-     * The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal.
-     * Not at once: on the way back, Firefox puts the list where it was all the same, and does so in the next frame.
-     */
+    /** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
+    if (!link || !distanceTo(link))
+      return
+    /** Not at once: on the way back, Firefox puts the list where it was all the same, and does so in the next frame. */
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      const { top = 0, bottom = 0 } = linkInList()?.getBoundingClientRect() ?? {}
-      if (!modal.open && (bottom < 0 || top > innerHeight))
-        scrollBy(0, (top + bottom - innerHeight) / 2)
+      if (!modal.open)
+        scrollBy(0, distanceTo(link))
     }))
+  }
+
+  /** How far the list has to scroll to show a work in the middle: not at all when some of it is in sight. */
+  function distanceTo(link: Element) {
+    const { top, bottom } = link.getBoundingClientRect()
+    return bottom < 0 || top > innerHeight ? (top + bottom - innerHeight) / 2 : 0
   }
 
   function showWork(page: Document) {

@@ -13,11 +13,10 @@ function linkInList(slug?: string) {
   return slug ? document.getElementById(slug)?.querySelector('a') : undefined
 }
 
-/** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
-function showInList(slug?: string) {
+/** How far the list has to scroll to show a work in the middle: not at all when some of it is in sight. */
+function distanceTo(slug?: string) {
   const { top = 0, bottom = 0 } = linkInList(slug)?.getBoundingClientRect() ?? {}
-  if (bottom < 0 || top > innerHeight)
-    window.scrollBy(0, (top + bottom - innerHeight) / 2)
+  return bottom < 0 || top > innerHeight ? (top + bottom - innerHeight) / 2 : 0
 }
 
 export function WorkModal() {
@@ -66,11 +65,13 @@ export function WorkModal() {
 
   /** Should the browser not go back after all, the modal is open again. */
   async function goBack() {
+    const isInSight = !distanceTo(shown)
     await navigation.back().committed?.catch(() => {})
     /** By the next frame the router has heard of it, and its own transition belongs to this one. By the one after that, the browser has put the list where it was. */
     await new Promise(requestAnimationFrame)
     await new Promise(requestAnimationFrame)
-    showInList(shown)
+    if (!isInSight)
+      window.scrollBy(0, distanceTo(shown))
   }
 
   /** The page works before its script does: the focus of a visitor who is in it already stays where it is. */
@@ -82,11 +83,12 @@ export function WorkModal() {
     return linkInList(shown) ?? previous
   }
 
+  /** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
   useEffect(() => {
-    if (open)
+    if (open || !distanceTo(shown))
       return
     /** Not at once: when the visitor goes back with the browser, that puts the list where it was only after the router has answered, and Firefox still does so in the next frame. */
-    let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => showInList(shown)))
+    let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => window.scrollBy(0, distanceTo(shown))))
     return () => cancelAnimationFrame(frame)
   }, [open, shown])
 

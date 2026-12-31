@@ -5,6 +5,12 @@ import { ActivatedRoute, Router } from '@angular/router'
 import { FinalModal, FinalModalContent } from '@final-modal/angular'
 import { Work } from './work'
 
+/** How far the list has to scroll to show a work in the middle: not at all when some of it is in sight. */
+function distanceTo(link: Element) {
+  const { top, bottom } = link.getBoundingClientRect()
+  return bottom < 0 || top > innerHeight ? (top + bottom - innerHeight) / 2 : 0
+}
+
 @Component({
   selector: 'app-work-modal',
   imports: [FinalModal, FinalModalContent, Work],
@@ -85,13 +91,9 @@ export class WorkModal {
      */
     afterRenderEffect((onCleanup) => {
       const link = !this.work() && this.linkInList()
-      if (!link)
+      if (!link || !distanceTo(link))
         return
-      let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => {
-        const { top, bottom } = link.getBoundingClientRect()
-        if (bottom < 0 || top > innerHeight)
-          window.scrollBy(0, (top + bottom - innerHeight) / 2)
-      }))
+      let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => window.scrollBy(0, distanceTo(link))))
       onCleanup(() => cancelAnimationFrame(frame))
     })
   }
