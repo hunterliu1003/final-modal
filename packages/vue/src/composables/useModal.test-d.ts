@@ -1,9 +1,9 @@
 /** Checked by vue-tsc in the typecheck script: Vitest's type checker cannot read the .vue files these types come from. */
 import type { Component, DefineComponent } from 'vue'
 import type { ModalCloseResult, ModalOpenResult, ModalStatus } from '../index'
-import type { ComponentProps, UseModalOptions } from '../types'
+import type { ComponentProps, ModalTemplate, UseModalOptions } from '../types'
 import { computed, defineComponent, reactive, ref } from 'vue'
-import { createModalsProvider, defineModal, useModal, useModalSlot, useVfm } from '../index'
+import { createModalsProvider, defineModal, useModal, useModalSlot, useVfm, VueFinalModal } from '../index'
 // @ts-expect-error a JavaScript module without types
 import Untyped from '../untyped.fixture.js'
 
@@ -74,6 +74,32 @@ export function takesTheSameInOptionsWrittenByHand() {
   const options: UseModalOptions<typeof ModalConfirm> = { component: ModalConfirm, attrs: { 'title': 'Hello', 'count': 1, 'aria-label': 'Hello' } }
   createModalsProvider().useModal(options)
   useModal(options)
+}
+
+/** Nothing infers the names here: that any listener is taken must not hide those that are declared. */
+export function knowsTheListenersInOptionsWrittenByHand() {
+  const options: UseModalOptions<typeof ModalConfirm>[] = [
+    { component: ModalConfirm, attrs: { title: 'Hello', count: 1, onConfirm: value => value.toFixed(), onClick: event => event.clientX } },
+    // @ts-expect-error confirm sends a number
+    { component: ModalConfirm, attrs: { title: 'Hello', count: 1, onConfirm: (_value: string) => {} } },
+  ]
+  const templates: ModalTemplate<typeof VueFinalModal>[] = [
+    { component: VueFinalModal, attrs: { onBeforeClose: event => event.stop() } },
+    // @ts-expect-error a listener is a function
+    { component: VueFinalModal, attrs: { onBeforeClose: 5 } },
+  ]
+  createModalsProvider().useModal({ component: ModalConfirm, attrs: { title: 'Hello', count: 1, onConfirm: value => value.toFixed() } })
+  // @ts-expect-error confirm sends a number
+  createModalsProvider().useModal({ component: ModalConfirm, attrs: { title: 'Hello', count: 1, onConfirm: (_value: string) => {} } })
+  return { options, templates }
+}
+
+export function knowsTheListenersOfTheBrowser() {
+  useModal({ attrs: { onClick: event => event.clientX } })
+  // @ts-expect-error a listener is a function
+  useModal({ attrs: { onClick: 5 } })
+  // @ts-expect-error Vue calls no listener with a small letter after "on"
+  useModal({ attrs: { onclick: () => {} } })
 }
 
 /** What is no literal has the widened types of its values, such as `string` for `'polite'`. */
