@@ -549,6 +549,9 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
   /** Closed by `hide()`, and not shown since. */
   let hidden = false
 
+  /** Nobody waits for it: a hook that throws at once must not end what called this. */
+  const call = (hook: keyof ModalLifecycleHooks) => (async () => hooks[hook]())().catch(ignoreAbort)
+
   function after(next: boolean) {
     async function run(done: () => void) {
       open = next
@@ -594,13 +597,13 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
         if (id !== latest || !open || !wanted)
           return
         hidden = false
-        Promise.resolve(hooks.open()).catch(ignoreAbort)
+        call('open')
       })
     },
     /** For a modal that goes together with the part of the page it is in, while its elements are still there: what it opened would cover the page. */
     hide() {
       if (open && !away) {
-        Promise.resolve(hooks.close()).catch(ignoreAbort)
+        call('close')
         hidden = true
       }
       away = true
