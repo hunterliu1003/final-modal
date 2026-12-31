@@ -529,6 +529,16 @@ test.describe('swipe banner', () => {
     await app.expectEvent('a', 'closed')
   })
 
+  test('the mouse drags a banner of your own by its text as well', async ({ app, page }) => {
+    await app.goto({ content: { a: 'empty' }, a: { showSwipeBanner: true, swipeBanner: true, swipeToClose: 'down' } })
+    await app.open('a')
+    await page.locator('#banner').evaluate(banner => banner.textContent = 'Pull down to close')
+    await drag(page, 0, 120, [450, 262])
+    await expectOffset(app, 0, 120)
+    await page.mouse.up()
+    await app.expectEvent('a', 'closed')
+  })
+
   test('the bars keep the browser from navigating: both with preventNavigationGestures, else the one a swipe starts from', async ({ app, page }) => {
     await app.goto()
     await app.open('a')
