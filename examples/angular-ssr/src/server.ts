@@ -16,7 +16,7 @@ app.use((request, response, next) => {
 
 if (isMainModule(import.meta.url)) {
   const { PORT = 4000 } = process.env
-  app.listen(PORT)
+  app.listen(PORT, () => console.log(`http://localhost:${PORT}`))
 }
 
 /** For `ng serve` and `ng build`. */
