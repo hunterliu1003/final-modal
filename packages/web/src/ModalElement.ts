@@ -176,7 +176,8 @@ export abstract class ModalElement<Options extends { modalId?: ModalId | undefin
   toggle(show?: boolean): Promise<ModalOpenResult | ModalCloseResult>
   toggle(show?: boolean) {
     /** The property `open` that was set right before counts already. */
-    this.core.sync()
+    if (show !== this.open)
+      this.core.sync()
     return this.core.toggle(show)
   }
 
