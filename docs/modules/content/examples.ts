@@ -97,10 +97,6 @@ function entryOf(platform: Platform, name: string) {
   return ['basics', 'use-cases'].map(folder => path.join(EXAMPLES, platform, 'src', folder, name, ENTRIES[platform])).find(existsSync)
 }
 
-export function hasExample(platform: Platform, name: string) {
-  return name === 'artwork-page' ? platform in ROUTED : !!entryOf(platform, name)
-}
-
 export function exampleOf(platform: Platform, name: string) {
   const app = path.join(EXAMPLES, platform)
   const entry = entryOf(platform, name)

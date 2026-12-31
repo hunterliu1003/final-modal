@@ -2,8 +2,7 @@ import type { Platform } from '../../sites'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { site } from '../../site'
-import { IN_PROGRESS, SITES } from '../../sites'
-import { appOf, exampleOf, hasExample, ROUTED } from './examples'
+import { appOf, exampleOf, ROUTED } from './examples'
 import { namesOf } from './names'
 
 const CONTENT = path.resolve(import.meta.dirname, '../../content')
@@ -66,8 +65,6 @@ function app(name: string, attributes: string) {
 
 function example(name: string, attributes: string) {
   const platform = site as Platform
-  if (IN_PROGRESS.includes(platform) && !hasExample(platform, name))
-    return `::note\nThis one is still being written for ${SITES[platform].framework}. Meanwhile you can [try it with React](${SITES.react.url}/use-cases/${name}).\n::`
   if (name === 'artwork-page')
     return app(ROUTED[platform]!, `title="The example artwork page, running" ${attributes}`)
   const { entry, isUseCase, files } = exampleOf(platform, name)
