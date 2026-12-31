@@ -27,8 +27,11 @@ export function PaymentPanel(props: PaymentPanelProps) {
   let payButton!: HTMLButtonElement
   let alert!: HTMLParagraphElement
 
-  const [speed, setSpeed] = createSignal(() => props.shipping[0]!)
-  const [card, setCard] = createSignal(() => props.cards[0]!)
+  /** By their names: the next answer of a server brings the same options as new objects. */
+  const [speedName, setSpeedName] = createSignal('')
+  const [ending, setEnding] = createSignal('')
+  const speed = () => props.shipping.find(({ name }) => name === speedName()) ?? props.shipping[0]!
+  const card = () => props.cards.find(card => card.ending === ending()) ?? props.cards[0]!
   const total = () => subtotalOf(props.lines) + speed().price
 
   /** Meanwhile everything in the form is disabled, and a keyboard scrolls it by the form itself. */
@@ -118,13 +121,13 @@ export function PaymentPanel(props: PaymentPanelProps) {
         <fieldset disabled={paying()}>
           <legend>Shipping</legend>
           <div class="payment__fields">
-            <For each={props.shipping}>
+            <For each={props.shipping} keyed={option => option.name}>
               {option => (
                 <label class="choice">
-                  <input type="radio" name={`${id}-shipping`} checked={option === speed()} onChange={() => setSpeed(option)} />
-                  <span>{option.name}</span>
-                  <span>{money(option.price)}</span>
-                  <small>{`By ${arrival(option, 'short')}`}</small>
+                  <input type="radio" name={`${id}-shipping`} checked={option().name === speed().name} onChange={() => setSpeedName(option().name)} />
+                  <span>{option().name}</span>
+                  <span>{money(option().price)}</span>
+                  <small>{`By ${arrival(option(), 'short')}`}</small>
                 </label>
               )}
             </For>
@@ -134,21 +137,21 @@ export function PaymentPanel(props: PaymentPanelProps) {
         <fieldset disabled={paying()}>
           <legend>Pay with</legend>
           <div class="payment__fields">
-            <For each={props.cards}>
+            <For each={props.cards} keyed={option => option.ending}>
               {option => (
                 <label class="choice">
                   <input
                     type="radio"
                     name={`${id}-card`}
-                    checked={option === card()}
+                    checked={option().ending === card().ending}
                     onChange={() => {
-                      setCard(option)
+                      setEnding(option().ending)
                       setProblem('')
                     }}
                   />
-                  <img src={option.image} alt="" />
-                  <span>{`Test card ${option.ending}`}</span>
-                  <small>{option.hint}</small>
+                  <img src={option().image} alt="" />
+                  <span>{`Test card ${option().ending}`}</span>
+                  <small>{option().hint}</small>
                 </label>
               )}
             </For>
