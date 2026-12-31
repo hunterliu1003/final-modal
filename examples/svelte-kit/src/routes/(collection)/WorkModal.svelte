@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { KeyboardEventHandler } from 'svelte/elements'
-  import { afterNavigate, goto, onNavigate, snapshot } from '$app/navigation'
+  import { afterNavigate, goto, onNavigate } from '$app/navigation'
   import { resolve } from '$app/paths'
   import { page } from '$app/state'
   import { FinalModal } from '@final-modal/svelte'
@@ -27,24 +27,25 @@
   })
   const transition = $derived(swiped ? undefined : 'work-modal')
 
-  /** How long the history was when the list opened the work, also after a reload. */
+  /** How long the history was when the modal opened. */
   let entries = 0
-  afterNavigate(({ from }) => {
-    if (from?.route.id === '/(collection)')
+  $effect(() => {
+    if (open)
       entries = history.length
   })
-  snapshot({ capture: () => entries, restore: length => entries = length })
 
   /**
    * Goes back when the modal was opened from the list, so that Forward opens it again. Otherwise the list takes the place of the work,
    * also when more has happened since: a frame shares its history with the page around it, and Back would undo what was done there.
    */
   function onOpenChange() {
-    if (history.length === entries)
-      /** `history` also counts the steps of the page around a frame, `navigation` does not. Some browsers from before 2026 have no `navigation`. */
-      (window.navigation ?? history).back()
+    const list = resolve('')
+    /** SvelteKit does not say what comes before a page, but browsers do, since 2026 all of them. */
+    const before = window.navigation?.entries()[navigation.currentEntry!.index - 1]?.url
+    if (before && new URL(before).pathname === list && history.length === entries)
+      navigation.back()
     else
-      goto(resolve(''), { replace: true, reset: false })
+      goto(list, { replace: true, reset: false })
   }
 
   /** The page works before its script does: the focus of a visitor who is in it already stays where it is. */
