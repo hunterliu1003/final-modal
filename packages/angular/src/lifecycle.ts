@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core'
 import type { AfterRender, Lifecycle, LifecycleConfig, ModalId, ModalLifecycleHooks, ModalStatus, ModalToggle, StoppableEvent } from '@final-modal/core'
-import { afterEveryRender, afterNextRender, ApplicationRef, computed, DestroyRef, effect, ElementRef, EnvironmentInjector, inject, NgZone, signal, untracked } from '@angular/core'
+import { afterEveryRender, afterNextRender, ApplicationRef, computed, DestroyRef, effect, ElementRef, EnvironmentInjector, ErrorHandler, inject, NgZone, signal, untracked } from '@angular/core'
 import { createHookTransitions, createLifecycle } from '@final-modal/core'
 import { MODALS, toState } from './modals'
 import { Slot } from './slot'
@@ -67,6 +67,7 @@ export function injectLifecycle<T extends Tied>(
   const host: HTMLElement = inject(ElementRef).nativeElement
   const zone = inject(NgZone)
   const appRef = inject(ApplicationRef)
+  const errorHandler = inject(ErrorHandler)
   const modals = inject(MODALS)
   const slot = inject(Slot, { optional: true })
   /** No input has its value before the first change detection. */
@@ -74,6 +75,16 @@ export function injectLifecycle<T extends Tied>(
   let present = false
   const isFromCode = () => !!slot && slot.modal() === members
   const owner = () => untracked(() => ready && !isFromCode() ? open() ?? undefined : undefined)
+
+  function render() {
+    try {
+      if (!appRef.destroyed)
+        appRef.tick()
+    }
+    catch (error) {
+      errorHandler.handleError(error)
+    }
+  }
 
   const lifecycle = create({
     owner,
@@ -106,7 +117,8 @@ export function injectLifecycle<T extends Tied>(
       openChange(open) {
         members.openChange?.emit(open)
         /** Without zone.js, Angular renders some time after an event. An owner that changes it back until then would not be heard: its binding still has that value. */
-        queueMicrotask(() => appRef.destroyed || zone.run(() => appRef.tick()))
+        if (!modals.server)
+          queueMicrotask(() => zone.run(render))
       },
       beforeOpen: event => members.beforeOpen?.emit(event),
       opened: () => members.opened?.emit(),
