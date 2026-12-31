@@ -53,6 +53,18 @@ export function keepsTheDefaultVueFinalModalOptional() {
   useModal({ attrs: { clickToClose: 'no' } })
 }
 
+export function takesWhatGoesToTheRoot() {
+  useModal({ attrs: { 'aria-label': 'Opening hours', 'clickToClose': false } })
+  useModal({ component: ModalConfirm, attrs: { 'title': 'Hello', 'count': 1, 'id': 'confirm', 'aria-describedby': ref('text'), 'data-testid': 'confirm', 'onClick': () => {} } })
+  useModal({ component: ModalConfirm, attrs: { 'aria-label': 'Hello' }, props: { title: 'Hello', count: 1 } })
+  // @ts-expect-error count is missing
+  useModal({ component: ModalConfirm, attrs: { 'title': 'Hello', 'aria-label': 'Hello' } })
+  // @ts-expect-error a label is a string
+  useModal({ attrs: { 'aria-label': 1 } })
+  // @ts-expect-error there is no such attribute
+  useModal({ attrs: { 'arialabel': 'Hello' } })
+}
+
 export function keepsPropsOptionalForAnUntypedComponent() {
   useModal({ component: Untyped, attrs: { value: 1 } })
   useModal({ slots: { default: useModalSlot({ component: Untyped, attrs: { value: 1, theme: 'dark' } }) } })
