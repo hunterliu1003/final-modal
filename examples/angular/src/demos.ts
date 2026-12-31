@@ -18,4 +18,5 @@ export const demos: Record<string, () => Promise<{ Demo: Type<unknown> }>> = {
   'modal-in-dialog': () => import('./basics/modal-in-dialog/demo'),
   'playground': () => import('./basics/playground/demo'),
   'booking-form': () => import('./use-cases/booking-form/demo'),
+  'responsive-modal': () => import('./use-cases/responsive-modal/demo'),
 }
