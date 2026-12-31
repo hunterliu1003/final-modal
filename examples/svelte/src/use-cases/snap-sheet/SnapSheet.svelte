@@ -71,6 +71,7 @@
 </script>
 
 <FinalModal
+  {...props}
   bind:open
   contentClass="sheet__panel"
   contentTransition={transition}
@@ -80,7 +81,6 @@
   lockScroll={false}
   hideOverlay
   onClickOutside={() => stop--}
-  {...props}
 >
   <div bind:this={top} class="sheet__header">
     <button

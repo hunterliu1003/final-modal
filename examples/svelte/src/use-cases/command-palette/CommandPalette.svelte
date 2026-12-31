@@ -24,6 +24,7 @@
 </script>
 
 <FinalModal
+  {...props}
   bind:open
   class="palette"
   overlayClass="palette__overlay"
@@ -31,7 +32,6 @@
   contentTransition="palette"
   focusTrap={{ initialFocus: 'input', preventScroll: true, setReturnFocus }}
   aria-label="Command palette"
-  {...props}
 >
   {#snippet children({ close })}
     <CommandList
