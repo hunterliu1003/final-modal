@@ -42,7 +42,7 @@ let count = 0
           </div>
         }
         <p class="visually-hidden" role="status">
-          @for (attempt of [attempts()]; track attempt) {
+          @for (shown of [{ attempt: attempts() }]; track shown.attempt) {
             <span>{{ status() }}</span>
           }
         </p>

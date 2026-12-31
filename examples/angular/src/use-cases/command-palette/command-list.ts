@@ -42,7 +42,7 @@ let count = 0
     <div #results class="palette__results" (mousedown)="$event.preventDefault()">
       <div #content>
         <!-- Always one: a new path makes a new list, which slides in. -->
-        @for (shown of [path()]; track shown) {
+        @for (shown of [parent()]; track shown?.id) {
           <div #list [id]="id" class="palette__list" role="listbox" aria-label="Commands" [attr.data-direction]="direction()">
             @for (group of found(); track $index) {
               <div role="group" [aria-label]="group.label">
