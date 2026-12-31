@@ -49,6 +49,8 @@ position.addEventListener('change', ({ target }) => {
   move(x, y)
   showWork(wall, works[selected])
 })
+/** Esc closes the window, and the browser would enter what is typed. */
+position.addEventListener('keydown', ({ key }) => key === 'Escape' && render())
 /** Behind the text that is there already, where somebody goes on writing. */
 notes.selectionStart = notes.textLength
 

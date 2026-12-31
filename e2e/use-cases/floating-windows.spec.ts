@@ -100,6 +100,13 @@ test('leaves the wall in use', { tag: '@desktop' }, async ({ page }) => {
   await field(page, 'From the left').press('Enter')
   await expect(field(page, 'From the left')).toHaveValue('464')
   await expect.poll(() => box(button(page, 'Irises'))).toMatchObject(near({ x: (560 - 96.1) * 1280 / 560 }))
+
+  /** Given up with the window: only Enter or the way out of the field hangs the work somewhere else. */
+  await field(page, 'From the left').fill('100')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await tool(page, 'Position').click()
+  await expect(field(page, 'From the left')).toHaveValue('464')
 })
 
 test('changes the light on the wall, and keeps the notes', async ({ page }) => {

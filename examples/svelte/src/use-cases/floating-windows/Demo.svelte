@@ -83,6 +83,10 @@
       showWork(wall, work)
     }
     /** What was typed may not be on the wall. */
+    takeBack(input, side)
+  }
+
+  function takeBack(input: HTMLInputElement, side: 'x' | 'y') {
     input.value = String(Math.round(work[side]))
   }
 </script>
@@ -163,7 +167,13 @@
       {#each fields as { side, label } (side)}
         <label class="field">
           <span>{label}</span>
-          <input type="number" value={Math.round(work[side])} onchange={event => onType(event.currentTarget, side)}>
+          <!-- Esc closes the window, and the browser would enter what is typed. -->
+          <input
+            type="number"
+            value={Math.round(work[side])}
+            onchange={event => onType(event.currentTarget, side)}
+            onkeydown={event => event.key === 'Escape' && takeBack(event.currentTarget, side)}
+          >
           <span>cm</span>
         </label>
       {/each}
