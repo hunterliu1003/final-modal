@@ -13,7 +13,7 @@ type ModalSlot = string | Component | (Omit<Template<Component>, 'attrs'> & { at
 type RootAttrName = 'class' | 'style' | 'id' | 'role' | 'lang' | 'dir' | 'tabindex' | 'inert' | `aria-${string}` | `on${string}`
 
 /** What goes to the root of the modal although it is none of its props, such as its name for screen readers. */
-type RootAttrs = Pick<HTMLAttributes, Extract<keyof HTMLAttributes, RootAttrName>> & { [name: `data-${string}`]: unknown }
+type RootAttrs = Pick<HTMLAttributes, Extract<keyof HTMLAttributes, RootAttrName>> & { [name: `data-${string}` | `on${string}`]: unknown }
 
 /** Any text or number will do for an attribute, and a listener may be for an event that the component does not declare. */
 type RootAttr<P extends keyof RootAttrs> = RootAttrs[P] | (P extends `on${string}` ? object : (string & {}) | number | boolean | null | undefined)

@@ -83,6 +83,11 @@ export function takesAnyTextNumberOrListenerForWhatIsNoProp() {
   useModal({ component: ModalConfirm, attrs: () => ({ title: 'Hello', count: 1, onChange: (_value: string) => {} }) })
 }
 
+/** What it emits goes to the modal that it renders, unless the component declares it. */
+export function takesTheListenersOfTheModalInAComponent() {
+  useModal({ component: ModalConfirm, attrs: { title: 'Hello', count: 1, onClosed: () => {}, onBeforeClose: (event: { stop: () => void }) => event.stop() } })
+}
+
 export function takesAnyNameForAComponentWithoutTypes() {
   /** What an app has: the import of a JavaScript module below is an error here, whose type is not checked at all. */
   const untyped = {} as { any: any, shim: DefineComponent<object, object, any> }
