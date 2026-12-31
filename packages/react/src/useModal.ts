@@ -2,7 +2,7 @@ import type { ModalCloseResult, ModalOpenResult, ModalStatus, Store } from '@fin
 import type { ComponentProps, ComponentType } from 'react'
 import type { AppModals, Content } from './modals'
 import { createStore } from '@final-modal/core'
-import { useContext, useMemo, useRef, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import { FinalModal } from './FinalModal'
 import { useIsomorphicLayoutEffect, useSource, useStay } from './hooks'
 import { ModalsContext, pageModals } from './modals'
@@ -73,22 +73,39 @@ interface LooseOptions {
   defaultOpen?: boolean
 }
 
-function create(modals: AppModals, { component = FinalModal, props = {}, keepMounted = false }: LooseOptions) {
+function create(modals: AppModals, { component = FinalModal, props = {}, keepMounted = false, defaultOpen = false }: LooseOptions) {
   const content: Store<Content> = createStore({ component, props, opened: {} })
   const handle = modals.createHandle(content, { keepAlive: keepMounted })
-  const { close, destroy } = handle
+  let opensOnEnter = defaultOpen
   return {
     handle,
     content,
     methods: {
       open(opened: object = {}) {
+        opensOnEnter = false
         /** `onClick={modal.open}` gives it the event. */
         const isEvent = 'nativeEvent' in opened || opened instanceof Event
         content.set({ opened: isEvent ? {} : { ...opened } })
         return handle.open()
       },
-      close,
-      destroy,
+      close() {
+        opensOnEnter = false
+        return handle.close()
+      },
+      destroy() {
+        opensOnEnter = false
+        handle.destroy()
+      },
+    },
+    enter() {
+      if (opensOnEnter)
+        handle.start()
+      opensOnEnter = false
+    },
+    /** An `<Activity>` that hides the page takes the modal along, and brings it back when it was open, unless it is closed meanwhile. */
+    leave() {
+      opensOnEnter = handle.get().open
+      handle.destroy()
     },
   }
 }
@@ -97,7 +114,7 @@ function create(modals: AppModals, { component = FinalModal, props = {}, keepMou
 export function useModal<C extends ModalComponent = typeof FinalModal, Given extends PropName<C> = never>(options: UseModalOptions<C, Given> = {}): UseModalReturn<C, NoInfer<Given>> {
   const { component = FinalModal, props = {}, keepMounted, defaultOpen }: LooseOptions = options
   const modals = useContext(ModalsContext)
-  const [{ handle, content, methods }] = useState(() => create(modals, { component, props, keepMounted }))
+  const [{ handle, content, methods, enter, leave }] = useState(() => create(modals, { component, props, keepMounted, defaultOpen }))
   const { status } = useSource(handle)
 
   useIsomorphicLayoutEffect(() => {
@@ -108,16 +125,7 @@ export function useModal<C extends ModalComponent = typeof FinalModal, Given ext
     if (current.component !== next || !isSame(current.props, props))
       content.set({ component: next, props })
   })
-  /** An `<Activity>` that hides the page takes the modal along, and brings it back when it was open. */
-  const opens = useRef(defaultOpen)
-  useStay(() => {
-    if (opens.current)
-      handle.start()
-  }, () => {
-    opens.current = !keepMounted && handle.get().open
-    if (!keepMounted)
-      handle.destroy()
-  })
+  useStay(enter, () => keepMounted || leave())
 
   return useMemo(() => ({ ...methods, status }), [methods, status])
 }
