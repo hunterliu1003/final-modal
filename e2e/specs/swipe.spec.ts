@@ -162,6 +162,7 @@ test.describe('swipe to close', () => {
     await expectOffset(app, 0, 50)
     /** From 200, by 10 pixels a second. */
     expect((await app.content('a').boundingBox())!.height).toBeLessThan(350)
+    await page.mouse.move(500, 380)
     await expectSpringsBack(app)
     await expect(app.content('a')).toHaveCSS('transition', 'height 20s linear')
   })
