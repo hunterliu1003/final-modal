@@ -1,6 +1,6 @@
 import type { ElementRef } from '@angular/core'
 import type { Command, CommandGroup } from './commands'
-import { afterNextRender, afterRenderEffect, ApplicationRef, Component, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core'
+import { afterNextRender, afterRenderEffect, Component, computed, input, linkedSignal, output, signal, viewChild } from '@angular/core'
 import { autoHeight } from '../../lib/auto-height'
 import { search } from './commands'
 
@@ -94,7 +94,6 @@ export class CommandList {
   readonly placeholder = input.required<string>()
   readonly run = output<Command>()
 
-  private readonly app = inject(ApplicationRef)
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field')
   private readonly results = viewChild.required<ElementRef<HTMLElement>>('results')
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content')
@@ -177,7 +176,7 @@ export class CommandList {
     this.path.set(path)
     this.direction.set(direction)
     this.query.set('')
-    /** At once: the next letter must not come after those of the last search. */
-    this.app.tick()
+    /** For Angular, it is empty already when the letters came after the last render. */
+    this.field().nativeElement.value = ''
   }
 }
