@@ -7,7 +7,7 @@ import { createHookTransitions, createLifecycle } from './lifecycle'
 import { getPage } from './page'
 import { isStray } from './press'
 import { createScrollHold } from './scroll'
-import { leaveStack, pushToStack, reenterAbove, removeFromStack } from './stack'
+import { leaveStack, pushToStack, reenterAbove, removeFromStack, stackOf } from './stack'
 import { watchMoves } from './topLayer'
 import { willEnd } from './transition'
 import { moveToLast, noop, removeFrom } from './utils'
@@ -51,7 +51,7 @@ export interface Dialog extends ModalParent {
 }
 
 export function createDialog({ options, ...config }: DialogConfig): Dialog {
-  const { stack } = getPage()
+  const stack = stackOf(config)
   const server = !!config.modals?.server
   const isModal = () => options().modal ?? true
   const hooks = createHookTransitions({ open: show, close: hide }, config.afterRender)
@@ -111,8 +111,6 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
 
   /** Before it renders: a modal that opens together with it goes above it, and into it. */
   function takePlace() {
-    if (server)
-      return
     pushToStack(stack, entry)
     if (element && isModal())
       dialogsChanged(dialogs => moveToLast(dialogs, element))
@@ -257,6 +255,7 @@ export function createDialog({ options, ...config }: DialogConfig): Dialog {
       if (showing && !element?.open)
         lifecycle.reportClosed()
     },
+    stack,
     join: lifecycle.join,
     mount() {
       lifecycle.mount()

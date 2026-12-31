@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import type { ModalLifecycle } from '../index'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createApp, defineComponent, h, nextTick, ref, watch } from 'vue'
+import { createApp, defineComponent, h, KeepAlive, nextTick, ref, watch } from 'vue'
 import { createVfm, modalComponentEmits, modalComponentProps, ModalsContainer, useModal, useModalLifecycle } from '../index'
 
 const apps: { unmount: () => void }[] = []
@@ -44,6 +45,37 @@ function createOwnModal() {
     },
   })
   return { OwnModal, transitions }
+}
+
+/** In a part of the page that can be hidden, while the model is outside of it. */
+function mountKeptAlive(follows: boolean) {
+  const shown = ref(true)
+  const open = ref(false)
+  const events: string[] = []
+  let modal!: ModalLifecycle
+  const OwnModal = defineComponent({
+    props: modalComponentProps,
+    emits: modalComponentEmits,
+    setup(props, { emit }) {
+      modal = useModalLifecycle(props, emit, { open: () => {}, close: () => {} })
+      return () => h('div')
+    },
+  })
+  const app = createApp({
+    render: () => h(KeepAlive, () => shown.value
+      ? h(OwnModal, {
+          'modelValue': open.value,
+          'onUpdate:modelValue': (value: boolean) => follows && (open.value = value),
+          'onBeforeOpen': () => events.push('beforeOpen'),
+          'onOpened': () => events.push('opened'),
+          'onBeforeClose': () => events.push('beforeClose'),
+          'onClosed': () => events.push('closed'),
+        })
+      : null),
+  })
+  app.mount(document.body.appendChild(document.createElement('div')))
+  apps.push(app)
+  return { shown, open, events, modal }
 }
 
 describe('useModalLifecycle()', () => {
@@ -100,6 +132,32 @@ describe('useModalLifecycle()', () => {
     const modal = useModal({ component: OwnModal })
     await expect(settled(modal.open())).resolves.toBe('opened')
     await expect(settled(modal.close())).resolves.toBe('closed')
+  })
+
+  it('does not open when its model has taken back what was asked while it was hidden', async () => {
+    const { shown, open, events, modal } = mountKeptAlive(true)
+    shown.value = false
+    await nextTick()
+    const opened = modal.toggle(true)
+    expect(open.value).toBe(true)
+    await nextTick()
+    open.value = false
+    shown.value = true
+
+    await expect(opened).resolves.toBe('toggled-again')
+    expect(events).toEqual([])
+  })
+
+  it('is still open when it is back, although its model never followed', async () => {
+    const { shown, events, modal } = mountKeptAlive(false)
+    await modal.toggle(true)
+    shown.value = false
+    await nextTick()
+    shown.value = true
+    await new Promise(resolve => setTimeout(resolve, 20))
+
+    expect(modal.status.value).toBe('opened')
+    expect(events).toEqual(['beforeOpen', 'opened'])
   })
 
   it('skips opened when the component is closed before it finished opening', async () => {

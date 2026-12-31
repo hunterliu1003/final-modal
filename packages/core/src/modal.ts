@@ -6,10 +6,10 @@ import type { ModalOptions, ModalToggle } from './types'
 import { closest, contains, findAll, on, targetOf } from './dom'
 import { createFocus } from './focus'
 import { createLifecycle } from './lifecycle'
-import { createStack, getPage } from './page'
+import { getPage } from './page'
 import { isStray } from './press'
 import { createScrollHold } from './scroll'
-import { changed, findCovering, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay } from './stack'
+import { changed, findCovering, findPressed, isUnder, leaveStack, pushToStack, reenterAbove, removeFromStack, showTopOverlay, stackOf } from './stack'
 import { createStore } from './store'
 import { createSwipe } from './swipe'
 import { enterTopLayer, isAboveTopLayer, isClipped, leaveTopLayer, watchMoves } from './topLayer'
@@ -92,10 +92,9 @@ export interface Modal extends ModalParent {
 }
 
 export function createModal({ options, events, transitions, topLayer, ...config }: ModalConfig): Modal {
-  const { afterRender, modals, parent } = config
+  const { afterRender, modals } = config
   const server = !!modals?.server
-  /** On a server that keeps no list for the request, a modal only knows the ones it is declared in. */
-  const stack = modals?.stack ?? (server ? parent?.stack ?? createStack() : getPage().stack)
+  const stack = stackOf(config)
   const elements: ModalElements = {}
 
   const store = createStore({

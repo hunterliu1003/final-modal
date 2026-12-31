@@ -11,7 +11,7 @@ import { isTeleportDropped } from '~/composables/useTeleport'
 import { layerListeners, mergeTransition } from '~/composables/useTransition'
 import { useVfm } from '~/composables/useVfm'
 import { vVisible } from '~/composables/vVisible'
-import { useVfmRequest } from '~/plugin'
+import { useRequestStack, useVfmRequest } from '~/plugin'
 import { vueFinalModalProps } from '~/types'
 import { arrayMoveItemToLast, arrayRemoveItem } from '~/utils'
 
@@ -48,7 +48,7 @@ const modal = createModal({
   afterRender,
   modals: {
     server: !!request,
-    stack: request?.stack,
+    stack: useRequestStack(),
     opened() {
       arrayMoveItemToLast(openedModals, modalExposed)
       arrayMoveItemToLast(openedModalOverlays, modalExposed)

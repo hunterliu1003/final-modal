@@ -2,10 +2,10 @@
 import type { VfmInternal } from '~/plugin'
 import type { ModalComponentEmits } from '~/types'
 import { createDialog } from '@final-modal/core'
-import { computed, inject, onBeforeUnmount, onMounted, ref, ssrContextKey, useAttrs, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
 import { lifecycleEvents, useCoreState, useMount, withRender } from '~/composables/useCore'
 import { useInternalExposed } from '~/composables/useInternalExposed'
-import { resolveVfm } from '~/plugin'
+import { resolveVfm, useRequestStack, useVfmRequest } from '~/plugin'
 import { vueFinalDialogProps } from '~/types'
 import { arrayMoveItemToLast, arrayRemoveItem } from '~/utils'
 
@@ -28,6 +28,9 @@ const dialogAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filt
 
 /** Only vfm.open(modalId), vfm.close(modalId) and closeAll() need a vfm: a dialog works without one. */
 const vfm = resolveVfm() as VfmInternal | undefined
+const request = vfm && useVfmRequest(vfm)
+const openedModals = (request ?? vfm)?.openedModals
+const stack = useRequestStack()
 
 const dialog = createDialog({
   options: () => props,
@@ -35,9 +38,10 @@ const dialog = createDialog({
   events: lifecycleEvents(emit),
   afterRender: withRender,
   modals: {
-    server: inject(ssrContextKey, null) !== null,
-    opened: () => vfm && arrayMoveItemToLast(vfm.openedModals, modalExposed),
-    closed: () => vfm && arrayRemoveItem(vfm.openedModals, modalExposed),
+    server: !!stack,
+    stack,
+    opened: () => openedModals && arrayMoveItemToLast(openedModals, modalExposed),
+    closed: () => openedModals && arrayRemoveItem(openedModals, modalExposed),
   },
 })
 const state = useCoreState(dialog)

@@ -1,7 +1,13 @@
+import type { LifecycleConfig } from './lifecycle'
 import type { ModalStack, StackEntry } from './page'
 import { contains, getActiveElement, parentOf } from './dom'
-import { getPage } from './page'
+import { createStack, getPage } from './page'
 import { moveToLast, removeFrom } from './utils'
+
+/** On a server that keeps no list for the request, a modal only knows the ones it is declared in. */
+export function stackOf({ modals, parent }: Pick<LifecycleConfig, 'modals' | 'parent'>): ModalStack {
+  return modals?.stack ?? (modals?.server ? parent?.stack ?? createStack() : getPage().stack)
+}
 
 function isOnPage(entry: StackEntry) {
   const element = entry.element()
