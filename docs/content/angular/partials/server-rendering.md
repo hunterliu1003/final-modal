@@ -23,6 +23,10 @@ export class Filters {
   private readonly router = inject(Router)
 
   protected follow(open: boolean) {
+    // On the way to another page, whose guard closes the modals of this one.
+    if (!open && this.router.currentNavigation())
+      return
+
     this.router.navigate([], {
       queryParams: { filters: open ? 'on' : null },
       queryParamsHandling: 'merge',

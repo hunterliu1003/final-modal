@@ -27,7 +27,7 @@ export function Filters() {
   const [search, setSearch] = useSearchParams<{ filters?: string }>()
   return (
     <>
-      <a href="?filters=on">Filters</a>
+      <a href="?filters=on" noscroll>Filters</a>
       <FinalModal
         open={!!search.filters}
         onOpenChange={() => setSearch({ filters: undefined })}
@@ -43,7 +43,9 @@ export function Filters() {
 }
 ```
 
-For a route of its own, render the modal in the layout that has the list, and let the page below only say what goes into the head. A page is gone as soon as the address changes, and the modal would leave empty:
+Without `noscroll`, the router scrolls the page behind the modal to its top.
+
+For a route of its own, render the modal in the layout that has the list, and let the page below only say what goes into the head. A page is gone as soon as the address changes, and the modal would leave empty. The links of the list need `noscroll` as well:
 
 ```tsx
 import { FinalModal } from '@final-modal/solid'
