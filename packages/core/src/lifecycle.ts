@@ -437,7 +437,9 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     if (phase !== 'mounted' || store.get().open)
       return
     resume()
-    if ((owner() ?? startsOpen()) && (asked || !stopped(true)))
+    /** A two-way owner that was told while the modal was seen, and still holds the opposite, does not follow: the modal stays as it was. */
+    const kept = controlled || unanswered || config.owner() === undefined ? undefined : told
+    if ((kept ?? owner() ?? startsOpen()) && (asked || !stopped(true)))
       change(true, true)
   }
 
@@ -463,6 +465,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
     }
     phase = 'unmounted'
     run++
+    told = undefined
     asked = undefined
     waiting = false
     store.set({ open: false })

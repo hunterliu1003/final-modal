@@ -48,9 +48,9 @@ function createOwnModal() {
 }
 
 /** In a part of the page that can be hidden, while the model is outside of it. */
-function mountKeptAlive(follows: boolean) {
+function mountKeptAlive({ open: initial = false, follows = true }) {
   const shown = ref(true)
-  const open = ref(false)
+  const open = ref(initial)
   const events: string[] = []
   let modal!: ModalLifecycle
   const OwnModal = defineComponent({
@@ -135,7 +135,7 @@ describe('useModalLifecycle()', () => {
   })
 
   it('does not open when its model has taken back what was asked while it was hidden', async () => {
-    const { shown, open, events, modal } = mountKeptAlive(true)
+    const { shown, open, events, modal } = mountKeptAlive({})
     shown.value = false
     await nextTick()
     const opened = modal.toggle(true)
@@ -148,16 +148,17 @@ describe('useModalLifecycle()', () => {
     expect(events).toEqual([])
   })
 
-  it('is still open when it is back, although its model never followed', async () => {
-    const { shown, events, modal } = mountKeptAlive(false)
-    await modal.toggle(true)
+  it.each(['opened', 'closed'])('is still %s when it is back, although its model never followed', async (status) => {
+    const { shown, events, modal } = mountKeptAlive({ open: status === 'closed', follows: false })
+    await modal.toggle(status === 'opened')
+    const before = [...events]
     shown.value = false
     await nextTick()
     shown.value = true
     await new Promise(resolve => setTimeout(resolve, 20))
 
-    expect(modal.status.value).toBe('opened')
-    expect(events).toEqual(['beforeOpen', 'opened'])
+    expect(modal.status.value).toBe(status)
+    expect(events).toEqual(before)
   })
 
   it('skips opened when the component is closed before it finished opening', async () => {
