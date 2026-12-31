@@ -10,7 +10,7 @@ const { names } = defineProps<{
 /** The site that leads to the others has no use cases of its own. */
 const base = useRuntimeConfig().public.fmSite === 'hub' ? SITES.vue.url : ''
 /** The last one is in an app of its own, with a router. */
-const useCases = [...examples, { slug: 'artwork-page', title: 'Detail page with an address', description: 'Back closes it, Forward opens it, and a link leads straight to it.' }]
+const useCases = [...examples, { slug: 'artwork-page', title: 'Detail Page with an Address', description: 'Back closes it, Forward opens it, and a link leads straight to it.' }]
 const shown = names ? names.split(' ').map(name => useCases.find(({ slug }) => slug === name)!) : useCases
 </script>
 
