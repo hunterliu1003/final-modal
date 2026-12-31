@@ -237,18 +237,22 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
       answered()
   }
 
-  /** Nothing opens where it is not seen, but a modal that is hidden closes. */
+  /** Nothing opens where it is not seen, but a modal that is hidden while it is open closes. */
   function waitsForMount(next: boolean) {
-    return phase === 'unmounted' || (phase === 'suspended' && next)
+    return phase === 'unmounted' || (phase === 'suspended' && (next || !store.get().open))
   }
 
   function startsOpen() {
     return wanted ??= defaultOpen?.() ?? false
   }
 
-  /** It remembers what was asked for last. */
+  /** What was asked for last while it waits. */
+  function awaited() {
+    return told ?? owner() ?? startsOpen()
+  }
+
   function want(next: boolean) {
-    const before = told ?? owner() ?? startsOpen()
+    const before = awaited()
     wanted = next
     if (next !== before)
       tell(next)
@@ -363,7 +367,7 @@ export function createLifecycle(config: LifecycleConfig): Lifecycle {
 
   function toggle(given?: boolean) {
     /** As the listener of a click, it gets the event. */
-    const show = typeof given === 'boolean' ? given : !(phase === 'unmounted' ? startsOpen() : store.get().open)
+    const show = typeof given === 'boolean' ? given : !(waitsForMount(false) ? awaited() : store.get().open)
     /** From inside `beforeOpen` or `beforeClose`: only `stop()` keeps the change they are asked about from happening. */
     if (asking === !show)
       return Promise.resolve(show ? 'already-opened' : 'already-closed')
