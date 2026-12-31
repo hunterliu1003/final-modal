@@ -34,6 +34,11 @@ export default defineAppConfig({
         root: 'lg:pe-0',
       },
     },
+    pageHeader: {
+      slots: {
+        title: 'wrap-anywhere',
+      },
+    },
     prose: {
       callout: {
         variants: {
