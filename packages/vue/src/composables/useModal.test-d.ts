@@ -58,6 +58,8 @@ export function takesWhatGoesToTheRoot() {
   useModal({ attrs: { 'aria-label': 'Opening hours', 'clickToClose': false } })
   useModal({ component: ModalConfirm, attrs: { 'title': 'Hello', 'count': 1, 'id': 'confirm', 'aria-describedby': ref('text'), 'data-testid': 'confirm', 'onClick': () => {} } })
   useModal({ component: ModalConfirm, attrs: { 'aria-label': 'Hello' }, props: { title: 'Hello', count: 1 } })
+  defineModal({ component: ModalConfirm, attrs: { 'title': 'Hello', 'count': 1, 'aria-label': 'Hello' } })
+  useModal(defineModal({ component: ModalConfirm, attrs: { 'aria-label': 'Hello' }, props: { title: 'Hello', count: 1 } }))
   // @ts-expect-error count is missing
   useModal({ component: ModalConfirm, attrs: { 'title': 'Hello', 'aria-label': 'Hello' } })
   // @ts-expect-error a label is a text

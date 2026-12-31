@@ -7,10 +7,7 @@ export type { ModalCloseResult, ModalId, ModalOpenResult, ModalStatus, ModalTogg
 
 export type StyleValue = string | CSSProperties | (string | CSSProperties)[]
 
-/** A string slot is rendered as raw HTML, like `v-html`: never pass user-provided content as a string. */
-export type ModalTemplate<T extends Component, K extends keyof TemplateAttrs<T> = keyof TemplateAttrs<T>> = Template<T, K>
-
-type ModalSlots<T extends Component> = NonNullable<ModalTemplate<T>['slots']>
+type ModalSlots<T extends Component> = NonNullable<Template<T>['slots']>
 type ModalSlot = string | Component | (Omit<Template<Component>, 'attrs'> & { attrs?: MaybeRefOrGetter<Record<string, unknown>> })
 
 type RootAttrName = 'class' | 'style' | 'id' | 'role' | 'lang' | 'dir' | 'tabindex' | 'inert' | `aria-${string}` | `on${string}`
@@ -26,13 +23,21 @@ export type ModalAttrs<T extends Component> = [keyof TemplateAttrs<T>] extends [
   ? Record<PropertyKey, any>
   : TemplateAttrs<T> & { [P in Exclude<keyof RootAttrs, keyof ComponentProps<T>>]?: MaybeRef<RootAttr<P>> }
 
+/** A string slot is rendered as raw HTML, like `v-html`: never pass user-provided content as a string. */
+export type ModalTemplate<T extends Component, K extends keyof ModalAttrs<T> = keyof ModalAttrs<T>> = {
+  component: T
+  attrs?: MaybeRefOrGetter<{ [P in K]?: ModalAttrs<T>[P] }>
+  emits?: Template<T>['emits']
+  slots?: Template<T>['slots']
+} & TemplateProps<T, K>
+
 /** `K` is inferred from the names given in attrs, so that props only has to give the required props they leave out. */
 export type UseModalOptions<T extends Component, K extends keyof ModalAttrs<T> = keyof ModalAttrs<T>> = {
   defaultModelValue?: boolean
   keepAlive?: boolean
   component?: T
   attrs?: MaybeRefOrGetter<{ [P in K]?: ModalAttrs<T>[P] }>
-  emits?: ModalTemplate<T>['emits']
+  emits?: Template<T>['emits']
   slots?: { [K in keyof ModalSlots<T>]?: MaybeRef<ModalSlots<T>[K] | ModalSlot> }
 } & TemplateProps<T, K>
 
