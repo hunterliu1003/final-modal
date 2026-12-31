@@ -95,6 +95,12 @@
     transform: translateX(-100vw) !important;
   }
 
+  /* A transition of the app would keep the content behind the finger, and slow down its way back. One that runs already goes on. */
+  .vfm-swiping {
+    transition-delay: 0s !important;
+    transition-duration: 0s !important;
+  }
+
   .vfm-swipe-banner-back,
   .vfm-swipe-banner-forward {
     position: fixed;

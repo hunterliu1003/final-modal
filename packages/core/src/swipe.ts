@@ -193,8 +193,8 @@ export function createSwipe({ element, content, options, update, close }: {
           place(0)
       }, passive),
     ]
-    /** Pressed beside the text, the mouse would select it, and what it passes in the page behind. */
-    if (!('touches' in e) && !isOnText(e))
+    /** Pressed beside the text, the mouse would select it, and what it passes in the page behind. The text of a banner is there to be dragged. */
+    if (!('touches' in e) && !(swiped === content() ? isOnText(e) : isEditable(e)))
       stops.push(on(view, 'selectstart', e => e.preventDefault()))
     onTouchmove = onMove
     stop = () => {
@@ -287,7 +287,11 @@ function isOnText(e: MouseEvent) {
         return true
     }
   }
-  return target.isContentEditable
+  return isEditable(e)
+}
+
+function isEditable(e: MouseEvent) {
+  return (targetOf(e) as HTMLElement).isContentEditable
 }
 
 /** Swiping may only start where nothing can scroll further in the closing direction, up to the swipe element. */

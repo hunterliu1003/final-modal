@@ -85,6 +85,23 @@ describe('useModalLifecycle()', () => {
     await expect.poll(() => document.querySelector('.own-modal')).toBeNull()
   })
 
+  /** Nobody handles its rejection, which fails the whole run. */
+  it('forgives a hook whose animation was cancelled', async () => {
+    mountApp()
+    const animate = () => Promise.reject(new DOMException('The user aborted a request.', 'AbortError'))
+    const OwnModal = defineComponent({
+      props: modalComponentProps,
+      emits: modalComponentEmits,
+      setup(props, { emit }) {
+        useModalLifecycle(props, emit, { open: animate, close: animate })
+        return () => h('div')
+      },
+    })
+    const modal = useModal({ component: OwnModal })
+    await expect(settled(modal.open())).resolves.toBe('opened')
+    await expect(settled(modal.close())).resolves.toBe('closed')
+  })
+
   it('skips opened when the component is closed before it finished opening', async () => {
     mountApp()
     const { OwnModal, transitions } = createOwnModal()

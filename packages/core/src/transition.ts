@@ -1,6 +1,7 @@
 import type { LayerReport, ModalLayer } from './modal'
 import type { AfterRender } from './utils'
 import { hasPage } from './dom'
+import { ignoreAbort } from './utils'
 
 type Phase = 'enter' | 'leave'
 
@@ -145,9 +146,7 @@ export function createTransitions(transitions: Record<ModalLayer, () => ModalTra
             if (isThenable(hooked)) {
               Promise.resolve(hooked).then(finish, (error) => {
                 finish()
-                /** What `finished` of an animation gives when that is cancelled, as when the transition was overtaken. */
-                if (error?.name !== 'AbortError')
-                  throw error
+                ignoreAbort(error)
               })
             }
             else {
