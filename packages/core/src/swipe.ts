@@ -174,29 +174,30 @@ export function createSwipe({ element, content, options, update, close }: {
         goBack()
     }
 
-    const listeners = new AbortController()
-    const passive = { passive: true, signal: listeners.signal }
-    stop = () => {
-      listeners.abort()
-      onTouchmove = noop
-    }
-    onTouchmove = onMove
+    const passive = { passive: true }
     /** On window: a mouse that leaves the element keeps moving and is released somewhere else. */
-    on(window, 'mousemove', onMove, passive)
-    on(window, 'mouseup', onRelease, passive)
-    on(window, 'touchend', onRelease, passive)
-    on(window, 'touchcancel', giveUp, passive)
-    /** Another finger, anywhere: this is no swipe any more. Captured, or it would hear of this one. */
-    on(window, 'touchstart', giveUp, { ...passive, capture: true })
-    on(window, 'dragstart', () => dragged = true, passive)
+    const stops = [
+      on(window, 'mousemove', onMove, passive),
+      on(window, 'mouseup', onRelease, passive),
+      on(window, 'touchend', onRelease, passive),
+      on(window, 'touchcancel', giveUp, passive),
+      /** Another finger, anywhere: this is no swipe any more. Captured, or it would hear of this one. */
+      on(window, 'touchstart', giveUp, { passive: true, capture: true }),
+      on(window, 'dragstart', () => dragged = true, passive),
+      on(document, 'selectionchange', () => {
+        selecting = hasSelectionIn(content())
+        if (selecting)
+          place(0)
+      }, passive),
+    ]
     /** Pressed beside the text, the mouse would select it, and what it passes in the page behind. */
     if (!('touches' in e) && !isOnText(e))
-      on(window, 'selectstart', e => e.preventDefault(), { signal: listeners.signal })
-    on(document, 'selectionchange', () => {
-      selecting = hasSelectionIn(content())
-      if (selecting)
-        place(0)
-    }, passive)
+      stops.push(on(window, 'selectstart', e => e.preventDefault()))
+    onTouchmove = onMove
+    stop = () => {
+      stops.splice(0).forEach(stop => stop())
+      onTouchmove = noop
+    }
   }
 
   const listening = new WeakSet<HTMLElement>()
@@ -210,11 +211,13 @@ export function createSwipe({ element, content, options, update, close }: {
   }
 
   return {
-    listen(target: HTMLElement, signal: AbortSignal) {
-      on(target, 'mousedown', onPress, { passive: true, signal })
-      on(target, 'touchstart', onPress, { passive: true, signal })
+    listen(target: HTMLElement) {
       if (closing() !== 'none' && target === element())
         listenToTouches(target)
+      return [
+        on(target, 'mousedown', onPress, { passive: true }),
+        on(target, 'touchstart', onPress, { passive: true }),
+      ]
     },
     goBack,
     letGo,
@@ -243,12 +246,10 @@ function isInAnother(e: Event, swiped: Element) {
 
 /** The click that ends a swipe with the mouse is not meant for what is under it. */
 function swallowClick() {
-  const click = new AbortController()
-  on(window, 'click', (e) => {
+  setTimeout(on(window, 'click', (e) => {
     e.preventDefault()
     e.stopPropagation()
-  }, { capture: true, signal: click.signal })
-  setTimeout(() => click.abort())
+  }, { capture: true }))
 }
 
 function position(e: TouchEvent | MouseEvent) {
