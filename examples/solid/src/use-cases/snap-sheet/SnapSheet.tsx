@@ -2,7 +2,7 @@ import type { FinalModalProps, ModalLifecycleProps } from '@final-modal/solid'
 import type { JSX } from '@solidjs/web'
 import type { SheetPosition, SheetStop } from './sheet'
 import { FinalModal } from '@final-modal/solid'
-import { createEffect, createSignal, omit, onSettled } from 'solid-js'
+import { createEffect, createSignal, Loading, omit, onSettled } from 'solid-js'
 import { createSheet } from './sheet'
 import './snap-sheet.css'
 
@@ -103,10 +103,10 @@ export function SnapSheet(props: SnapSheetProps) {
               onClick={() => props.onStopChange((props.stop + 1) % props.stops.length)}
               onKeyDown={onKeyDown}
             />
-            {props.header}
+            <Loading>{props.header}</Loading>
           </div>
           <div ref={slide(close)} class="sheet__list" tabindex="0" onFocusIn={onFocusIn}>
-            {props.children}
+            <Loading>{props.children}</Loading>
           </div>
         </>
       )}
