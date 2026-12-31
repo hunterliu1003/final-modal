@@ -99,7 +99,7 @@ How many pixels a swipe has to go before the content follows it.
 
 ### showSwipeBanner
 
-Swipe from the banner only, rather than from the whole content. Without a banner of your own, that is a narrow bar at each side of the screen. Turn it on when something in the content moves with the finger itself, such as a map or a field for a signature.
+Swipe from the banner only, rather than from the whole content. Without a banner of your own, that is a narrow bar at each side of the content. Turn it on when something in the content moves with the finger itself, such as a map or a field for a signature.
 
 - Type: `boolean`
 - Default: `false`

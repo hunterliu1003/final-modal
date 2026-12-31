@@ -12,6 +12,7 @@ This also holds for two copies of one package, for two versions of it, for `vue-
 
 - **Its ids.** `modalId` belongs to one app. To open a modal of another one, send an event, or use what your apps share already.
 - **Closing all.** `closeAll()` closes the modals of its own app.
+- **The web components are one app,** whoever puts them into the page: their ids have to differ, and `closeAll()` of `@final-modal/web` closes all of them.
 <!-- except angular web -->
 - **Its container.** A `<ModalsContainer>` only renders what its own framework opens from code.
 <!-- /except -->
