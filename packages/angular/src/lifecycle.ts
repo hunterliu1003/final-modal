@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core'
 import type { AfterRender, Lifecycle, LifecycleConfig, ModalId, ModalLifecycleHooks, ModalStatus, ModalToggle, StoppableEvent } from '@final-modal/core'
-import { afterEveryRender, afterNextRender, ApplicationRef, computed, DestroyRef, effect, ElementRef, EnvironmentInjector, ErrorHandler, inject, NgZone, signal, untracked } from '@angular/core'
+import { afterEveryRender, afterNextRender, ApplicationRef, computed, DestroyRef, effect, ElementRef, EnvironmentInjector, ErrorHandler, inject, InjectionToken, NgZone, signal, untracked } from '@angular/core'
 import { createHookTransitions, createLifecycle } from '@final-modal/core'
 import { MODALS, toState } from './modals'
 import { Slot } from './slot'
@@ -43,6 +43,37 @@ function injectAfterRender(): AfterRender {
   }
 }
 
+/** Without zone.js, Angular renders some time after an event. An owner that sets `open` back before that is not heard: for Angular, its binding never changed. */
+const RENDER_SOON = new InjectionToken('RENDER_SOON', {
+  factory() {
+    const appRef = inject(ApplicationRef)
+    const errorHandler = inject(ErrorHandler)
+    const zone = inject(NgZone)
+    const { server } = inject(MODALS)
+    let isQueued = false
+
+    function render() {
+      try {
+        if (!appRef.destroyed)
+          appRef.tick()
+      }
+      catch (error) {
+        errorHandler.handleError(error)
+      }
+      finally {
+        isQueued = false
+      }
+    }
+
+    return () => {
+      if (server || isQueued)
+        return
+      isQueued = true
+      queueMicrotask(() => zone.run(render))
+    }
+  },
+})
+
 type Tied = Pick<Lifecycle, 'get' | 'subscribe' | 'setOpen' | 'mount' | 'suspend' | 'unmount' | 'sync' | 'whenMounted'>
 
 /** By the elements that have their content in them. */
@@ -66,25 +97,14 @@ export function injectLifecycle<T extends Tied>(
 ): T {
   const host: HTMLElement = inject(ElementRef).nativeElement
   const zone = inject(NgZone)
-  const appRef = inject(ApplicationRef)
-  const errorHandler = inject(ErrorHandler)
   const modals = inject(MODALS)
+  const renderSoon = inject(RENDER_SOON)
   const slot = inject(Slot, { optional: true })
   /** No input has its value before the first change detection. */
   let ready = false
   let present = false
   const isFromCode = () => !!slot && slot.modal() === members
   const owner = () => untracked(() => ready && !isFromCode() ? open() ?? undefined : undefined)
-
-  function render() {
-    try {
-      if (!appRef.destroyed)
-        appRef.tick()
-    }
-    catch (error) {
-      errorHandler.handleError(error)
-    }
-  }
 
   const lifecycle = create({
     owner,
@@ -115,10 +135,9 @@ export function injectLifecycle<T extends Tied>(
     afterRender: injectAfterRender(),
     events: {
       openChange(open) {
+        /** Asked for first, it comes before what a listener waits for. */
+        renderSoon()
         members.openChange?.emit(open)
-        /** Without zone.js, Angular renders some time after an event. An owner that changes it back until then would not be heard: its binding still has that value. */
-        if (!modals.server)
-          queueMicrotask(() => zone.run(render))
       },
       beforeOpen: event => members.beforeOpen?.emit(event),
       opened: () => members.opened?.emit(),
