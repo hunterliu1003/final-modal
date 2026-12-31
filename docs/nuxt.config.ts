@@ -1,10 +1,14 @@
 import { rmSync } from 'node:fs'
 import path from 'node:path'
+import process from 'node:process'
 import { appsOf } from './modules/content/examples'
 import { site } from './site'
 import { SITES } from './sites'
 
 const { title, url } = SITES[site]
+
+/** docus takes the address of the site from here, and for the sitemap from nowhere else. */
+process.env.NUXT_SITE_URL = url
 
 /** Nuxt Content knows a page that it has parsed by the text of that file, and these pages have parts of other files in them. */
 rmSync(path.join(import.meta.dirname, '.data/content'), { recursive: true, force: true })
@@ -19,8 +23,7 @@ export default defineNuxtConfig({
       })
     },
   ],
-  site: { name: title, url },
-  llms: { domain: url },
+  site: { name: title },
   runtimeConfig: {
     public: { fmSite: site },
   },
