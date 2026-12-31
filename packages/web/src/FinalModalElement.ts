@@ -3,7 +3,7 @@ import type { Listens, ModalEventMap } from './ModalElement'
 import type { FinalModalOptions } from './options'
 import { contains, createModal, createTransitions, focusInside, getActiveElement, getModalView, isClipped, moveInto } from '@final-modal/core'
 import { h, setClasses, setDefault } from './dom'
-import { ModalElement } from './ModalElement'
+import { emit, ModalElement } from './ModalElement'
 import { modalOptions } from './options'
 import { modalStyles, sheetOf, write } from './styles'
 
@@ -75,7 +75,7 @@ export class FinalModalElement extends ModalElement<FinalModalOptions> {
     ...this.config(),
     events: {
       ...this.config().events,
-      clickOutside: () => this.emit('clickoutside'),
+      clickOutside: () => emit(this, 'clickoutside'),
       statusChange: status => status === 'opening' && queueMicrotask(() => this.#autofocus()),
     },
     options: () => this.options,
