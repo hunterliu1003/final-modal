@@ -19,12 +19,12 @@ export default defineAppConfig({
     },
     contentNavigation: {
       slots: {
-        linkTitle: '[&&]:whitespace-normal',
+        linkTitle: '[&&]:whitespace-normal wrap-anywhere',
       },
     },
     header: {
       slots: {
-        left: 'min-w-0',
+        left: 'min-w-0 lg:min-w-fit',
         /** A phone has no room for GitHub next to the name of the framework. The footer has it as well. */
         right: 'max-sm:[&>a[aria-label=GitHub]]:hidden',
       },
@@ -42,6 +42,9 @@ export default defineAppConfig({
             warning: { base: 'text-warning-800 [&_code]:text-warning-800' },
           },
         },
+      },
+      code: {
+        base: 'max-w-full wrap-break-word',
       },
       codeIcon: {
         astro: 'i-simple-icons-astro',

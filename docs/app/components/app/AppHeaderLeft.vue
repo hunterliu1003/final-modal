@@ -34,6 +34,7 @@ const items = computed(() => [
       :icon="current.icon"
       :label="current.framework ?? 'Frameworks'"
       trailing-icon="i-lucide-chevron-down"
+      :ui="{ leadingIcon: 'max-[23rem]:hidden' }"
     />
   </UDropdownMenu>
 </template>
