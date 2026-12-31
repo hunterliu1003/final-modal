@@ -4,7 +4,7 @@ import { eventsOf } from './ModalElement'
 import { pageModals } from './modals'
 
 export interface CreateModalLifecycleReturn {
-  /** Whether it is open. */
+  /** Whether it is open. Not between `disconnect()` and `connect()`. */
   readonly isOpen: boolean
   /** Where it is right now. */
   readonly status: ModalStatus
@@ -47,14 +47,17 @@ export function createModalLifecycle(element: HTMLElement, hooks: ModalLifecycle
   const transitions = createHookTransitions(hooks, queueMicrotask)
   const lifecycle = createLifecycle({
     owner: () => undefined,
-    id: () => element.id || undefined,
+    /** Outside of the page it has none: one with the same id can be in its place already. */
+    id: () => element.isConnected ? element.id || undefined : undefined,
     modals: pageModals,
     afterRender: queueMicrotask,
     transitions,
     events: eventsOf(element),
   })
 
+  let connected = false
   function connect() {
+    connected = true
     lifecycle.mount()
     transitions.mount()
   }
@@ -64,10 +67,10 @@ export function createModalLifecycle(element: HTMLElement, hooks: ModalLifecycle
   const { get, toggle, reportClosed } = lifecycle
   return {
     get isOpen() {
-      return get().open
+      return connected && get().open
     },
     get status() {
-      return get().status
+      return connected ? get().status : 'closed'
     },
     open: () => toggle(true),
     close: () => toggle(false),
@@ -75,6 +78,7 @@ export function createModalLifecycle(element: HTMLElement, hooks: ModalLifecycle
     reportClosed,
     connect,
     disconnect() {
+      connected = false
       transitions.hide()
       lifecycle.suspend()
     },
