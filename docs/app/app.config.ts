@@ -12,6 +12,11 @@ export default defineAppConfig({
       primary: 'emerald',
       neutral: 'stone',
     },
+    commandPalette: {
+      slots: {
+        itemLabel: 'max-sm:whitespace-normal',
+      },
+    },
     prose: {
       callout: {
         variants: {
