@@ -40,7 +40,7 @@ export function PaymentPanel({ lines, address, shipping, cards, charge, onPaid }
       return
     const entered = new FormData(event.currentTarget)
     const text = (name: keyof Address) => String(entered.get(name)).trim()
-    /** What gets disabled loses the focus, and the panel would not hear Esc any more. */
+    /** What gets disabled loses the focus, and a screen reader its place. */
     payButton.current!.focus()
     setPaying(true)
     setProblem('')

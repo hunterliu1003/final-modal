@@ -43,7 +43,7 @@
     event.preventDefault()
     if (paying)
       return
-    /** What gets disabled loses the focus, and the panel would not hear Esc any more. */
+    /** What gets disabled loses the focus, and a screen reader its place. */
     payButton.focus()
     paying = true
     problem = ''
