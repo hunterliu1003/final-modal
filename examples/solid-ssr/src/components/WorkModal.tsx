@@ -61,12 +61,12 @@ export function WorkModal() {
     const link = linkInList(slug)
     if (!link)
       return
-    /** Only now: on the way back, the browser puts the list where it was, and does so after the router has answered. */
-    const frame = requestAnimationFrame(() => {
+    /** Not at once: on the way back, the browser puts the list where it was only after the router has answered, and Firefox still does so in the next frame. */
+    let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => {
       const { top, bottom } = link.getBoundingClientRect()
       if (bottom < 0 || top > innerHeight)
         window.scrollBy(0, (top + bottom - innerHeight) / 2)
-    })
+    }))
     return () => cancelAnimationFrame(frame)
   })
 

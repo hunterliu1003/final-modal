@@ -67,7 +67,8 @@ export function WorkModal() {
   /** Should the browser not go back after all, the modal is open again. */
   async function goBack() {
     await navigation.back().committed?.catch(() => {})
-    /** By the next frame the router has heard of it, and its own transition belongs to this one. And the browser has put the list where it was. */
+    /** By the next frame the router has heard of it, and its own transition belongs to this one. By the one after that, the browser has put the list where it was. */
+    await new Promise(requestAnimationFrame)
     await new Promise(requestAnimationFrame)
     showInList(shown)
   }
@@ -84,8 +85,8 @@ export function WorkModal() {
   useEffect(() => {
     if (open)
       return
-    /** Not at once: when the visitor goes back with the browser, that puts the list where it was only after the router has answered. */
-    const frame = requestAnimationFrame(() => showInList(shown))
+    /** Not at once: when the visitor goes back with the browser, that puts the list where it was only after the router has answered, and Firefox still does so in the next frame. */
+    let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => showInList(shown)))
     return () => cancelAnimationFrame(frame)
   }, [open, shown])
 

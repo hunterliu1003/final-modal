@@ -81,15 +81,18 @@ export class WorkModal {
     })
     /**
      * The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal.
-     * Not when the modal closes: on the way back, the browser puts the list where it was.
+     * Not at once: on the way back, the browser puts the list where it was only after the router has answered, and Firefox still does so in the next frame.
      */
-    afterRenderEffect(() => {
+    afterRenderEffect((onCleanup) => {
       const link = !this.work() && this.linkInList()
       if (!link)
         return
-      const { top, bottom } = link.getBoundingClientRect()
-      if (bottom < 0 || top > innerHeight)
-        window.scrollBy(0, (top + bottom - innerHeight) / 2)
+      let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => {
+        const { top, bottom } = link.getBoundingClientRect()
+        if (bottom < 0 || top > innerHeight)
+          window.scrollBy(0, (top + bottom - innerHeight) / 2)
+      }))
+      onCleanup(() => cancelAnimationFrame(frame))
     })
   }
 

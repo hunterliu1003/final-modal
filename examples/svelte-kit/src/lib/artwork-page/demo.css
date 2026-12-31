@@ -63,7 +63,7 @@
     height: auto;
     margin-bottom: .875rem;
     box-shadow: 0 1px 3px rgb(0 0 0 / .2), 0 1rem 2rem -1rem rgb(0 0 0 / .4);
-    transition: translate .3s var(--ease);
+    transition: transform .3s var(--ease);
   }
 
   & span { display: block; text-wrap: pretty; }
@@ -71,7 +71,8 @@
   & .muted { font-size: .9375rem; line-height: 1.4; }
 
   @media (hover: hover) {
-    &:hover img { translate: 0 -.375rem; }
+    /** No `translate`: when the modal opens, Firefox would scroll the page along. */
+    &:hover img { transform: translateY(-.375rem); }
     &:hover .work-title { text-decoration: underline 1px; text-underline-offset: .2em; }
   }
 }
