@@ -16,7 +16,7 @@
   let body: HTMLElement
 
   /** Whether it is a dialog, for what CSS cannot decide. */
-  const wide = new MediaQuery('width >= 48rem')
+  const wide = new MediaQuery('width >= 40rem')
 </script>
 
 <FinalModal

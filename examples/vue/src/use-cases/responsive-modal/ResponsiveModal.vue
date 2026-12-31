@@ -16,7 +16,7 @@ const body = useTemplateRef('body')
 /** Whether it is a dialog, for what CSS cannot decide. */
 const wide = ref(false)
 onMounted(() => {
-  const query = matchMedia('(width >= 48rem)')
+  const query = matchMedia('(width >= 40rem)')
   const follow = () => wide.value = query.matches
   follow()
   query.addEventListener('change', follow)
