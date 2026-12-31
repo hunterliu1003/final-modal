@@ -9,8 +9,8 @@ import { artwork } from '@/art'
 import { Work } from './Work'
 import '@/artwork-page/work-modal.css'
 
-function linkInList(slug = '') {
-  return document.getElementById(slug)?.querySelector('a')
+function linkInList(slug?: string) {
+  return slug ? document.getElementById(slug)?.querySelector('a') : undefined
 }
 
 /** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */

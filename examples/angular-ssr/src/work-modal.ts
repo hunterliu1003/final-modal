@@ -94,7 +94,8 @@ export class WorkModal {
   }
 
   private linkInList() {
-    return document.getElementById(this.shown()?.slug ?? '')?.querySelector('a')
+    const work = this.shown()
+    return work && document.getElementById(work.slug)?.querySelector('a')
   }
 
   /**

@@ -53,7 +53,7 @@ export function WorkModal() {
     return document.activeElement?.closest('.work-modal') ? undefined : '.work'
   }
 
-  const linkInList = (slug = '') => document.getElementById(slug)?.querySelector('a')
+  const linkInList = (slug?: string) => slug ? document.getElementById(slug)?.querySelector('a') : undefined
   const setReturnFocus = (previous: HTMLElement | SVGElement) => linkInList(shown()) ?? previous
 
   /** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
