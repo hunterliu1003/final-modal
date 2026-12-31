@@ -144,6 +144,20 @@ describe.each([
     expect(modal.status.value).toBe('opened')
   })
 
+  it('stays open when it is opened again after something was faster than a close() that waited', async () => {
+    const vfm = mountApp()
+    const modal = useModal({ component, attrs: { ...attrs, modalId: 'contract' } })
+
+    modal.open()
+    await nextTick()
+    const closed = modal.close()
+    vfm.close('contract')
+    await expect(settled(modal.open())).resolves.toBe('opened')
+    await nextTick()
+    expect(modal.status.value).toBe('opened')
+    await expect(settled(closed)).resolves.not.toBe('still pending')
+  })
+
   it('reports its status through useModal() and vfm.get()', async () => {
     const vfm = mountApp()
     const modal = useModal({ component, attrs: { ...attrs, modalId: 'status' } })
