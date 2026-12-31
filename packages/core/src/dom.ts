@@ -8,6 +8,27 @@ export function targetOf(event: Event): EventTarget | null {
   return event.composedPath()[0] ?? event.target
 }
 
+/**
+ * Returns what takes the listener off again. The option `signal` throws in Vitest with zone.js: the signal is Node's there, and
+ * zone.js listens to it with the method of jsdom.
+ */
+export function on<Type extends keyof HTMLElementEventMap>(
+  target: EventTarget,
+  type: Type,
+  listener: (e: HTMLElementEventMap[Type]) => void,
+  options?: AddEventListenerOptions,
+): () => void {
+  target.addEventListener(type, listener as EventListener, options)
+  return () => {
+    try {
+      target.removeEventListener(type, listener as EventListener, options)
+    }
+    catch {
+      /** The window of a frame that has gone to another site. */
+    }
+  }
+}
+
 /** A closed shadow root and an iframe hide from the page what has the focus in there. */
 export function treeOf(element: Element): Document | ShadowRoot {
   const tree = element.getRootNode()
