@@ -2,7 +2,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-/** Solid has no command for static pages: this asks the built server for the list, for a page that does not exist, and for all that they link to. */
+/** `prerender-crawler`, the plugin of the Solid team, writes no page for a 404 and does not build below a path. This one asks the built server for the list, for a page that does not exist, and for all that they link to. */
 export function staticPages() {
   return {
     name: 'static-pages',
@@ -21,8 +21,10 @@ export function staticPages() {
           throw new Error(`${page} answers with ${response.status}`)
 
         const html = await response.text()
-        for (const [, link] of html.matchAll(/<a [^>]*href="([^"#]+)/g))
-          pages.add(link)
+        for (const [, link] of html.matchAll(/<a [^>]*href="([^"#]+)/g)) {
+          if (link.startsWith(base))
+            pages.add(link)
+        }
 
         const file = page === missing ? 'dist/404.html' : path.join('dist', page.slice(base.length), 'index.html')
         await mkdir(path.dirname(file), { recursive: true })
