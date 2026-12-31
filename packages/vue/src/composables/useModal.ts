@@ -2,7 +2,7 @@ import type { Component } from 'vue'
 import type { Template, TemplateAttrs, UseTemplate } from 'vue-use-template'
 import type { ResolvedTemplate } from '../components/UseModal'
 import type { VfmInternal } from '../plugin'
-import type { ModalAttrName, UseModalOptions, UseModalReturnType, Vfm } from '../types'
+import type { ModalAttrs, UseModalOptions, UseModalReturnType, Vfm } from '../types'
 import { createModalHandle } from '@final-modal/core'
 import { computed, getCurrentInstance, hasInjectionContext, inject, nextTick, onMounted, onUnmounted, shallowRef, ssrContextKey, toValue, unref, warn } from 'vue'
 import { createUseTemplate, isBrowser } from 'vue-use-template'
@@ -15,7 +15,7 @@ import { useCoreState } from './useCore'
 /**
  * Create a dynamic modal.
  */
-export function useModal<T extends Component = typeof VueFinalModal, K extends ModalAttrName<T> = never>(options: UseModalOptions<T, K>): UseModalReturnType {
+export function useModal<T extends Component = typeof VueFinalModal, K extends keyof ModalAttrs<T> = never>(options: UseModalOptions<T, K>): UseModalReturnType {
   /** Only an injected vfm is captured: outside setup the plugin may not be installed yet, so it is resolved when the modal opens. */
   const injectedVfm = hasInjectionContext() ? inject(vfmSymbol, undefined) : undefined
   return useModalImpl(options as UseModalOptions<T>, () => injectedVfm ?? resolveVfm())

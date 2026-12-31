@@ -1,9 +1,9 @@
 /** Checked by vue-tsc in the typecheck script: Vitest's type checker cannot read the .vue files these types come from. */
-import type { Component } from 'vue'
+import type { Component, DefineComponent } from 'vue'
 import type { ModalCloseResult, ModalOpenResult, ModalStatus } from '../index'
-import type { ComponentProps } from '../types'
+import type { ComponentProps, UseModalOptions } from '../types'
 import { computed, defineComponent, reactive, ref } from 'vue'
-import { defineModal, useModal, useModalSlot, useVfm } from '../index'
+import { createModalsProvider, defineModal, useModal, useModalSlot, useVfm } from '../index'
 // @ts-expect-error a JavaScript module without types
 import Untyped from '../untyped.fixture.js'
 
@@ -12,6 +12,7 @@ const ModalConfirm = defineComponent({
   emits: { confirm: (_value: number) => true },
   setup: () => () => null,
 })
+const ModalPlain = defineComponent({ setup: () => () => null })
 const title = ref('Hello')
 
 export function takesEachRequiredPropFromAttrsOrProps() {
@@ -59,10 +60,33 @@ export function takesWhatGoesToTheRoot() {
   useModal({ component: ModalConfirm, attrs: { 'aria-label': 'Hello' }, props: { title: 'Hello', count: 1 } })
   // @ts-expect-error count is missing
   useModal({ component: ModalConfirm, attrs: { 'title': 'Hello', 'aria-label': 'Hello' } })
-  // @ts-expect-error a label is a string
-  useModal({ attrs: { 'aria-label': 1 } })
+  // @ts-expect-error a label is a text
+  useModal({ attrs: { 'aria-label': { text: 'Hello' } } })
+  // @ts-expect-error ModalPlain has no title prop, and a tooltip over the whole modal is not meant
+  useModal({ component: ModalPlain, attrs: { title: 'Hello' } })
   // @ts-expect-error there is no such attribute
   useModal({ attrs: { arialabel: 'Hello' } })
+}
+
+export function takesTheSameInOptionsWrittenByHand() {
+  const options: UseModalOptions<typeof ModalConfirm> = { component: ModalConfirm, attrs: { 'title': 'Hello', 'count': 1, 'aria-label': 'Hello' } }
+  createModalsProvider().useModal(options)
+  useModal(options)
+}
+
+/** What is no literal has the widened types of its values, such as `string` for `'polite'`. */
+export function takesAnyTextNumberOrListenerForWhatIsNoProp() {
+  useModal({ component: ModalConfirm, attrs: () => ({ 'title': 'Hello', 'count': 1, 'id': 1, 'aria-modal': 'true', 'aria-label': null }) })
+  useModal({ component: ModalConfirm, attrs: computed(() => ({ 'title': 'Hello', 'count': 1, 'aria-live': 'polite' })) })
+  useModal({ component: ModalConfirm, attrs: () => ({ title: 'Hello', count: 1, onChange: (_value: string) => {} }) })
+}
+
+export function takesAnyNameForAComponentWithoutTypes() {
+  /** What an app has: the import of a JavaScript module below is an error here, whose type is not checked at all. */
+  const untyped = {} as { any: any, shim: DefineComponent<object, object, any> }
+  useModal({ component: untyped.any, attrs: { title: 1, theme: 'dark', onConfirm: (_value: number) => {} } })
+  useModal({ component: untyped.shim, attrs: { title: 1, theme: 'dark', onConfirm: (_value: number) => {} } })
+  useModal({ component: untyped.shim, attrs: () => ({ 'title': 1, 'theme': 'dark', 'aria-label': 'Hello' }) })
 }
 
 export function keepsPropsOptionalForAnUntypedComponent() {
