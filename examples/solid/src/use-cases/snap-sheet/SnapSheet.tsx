@@ -28,6 +28,7 @@ export function SnapSheet(props: SnapSheetProps) {
   /** The sheet takes over from the page while it is all the way up, unless there is room beside it. */
   const [covers, setCovers] = createSignal(false)
 
+  /** Set by a function: with `ref={header}`, Solid keeps the element of last time in memory, and the modal around it. */
   let header!: HTMLDivElement
   let sheet: ReturnType<typeof createSheet>
 
@@ -88,7 +89,7 @@ export function SnapSheet(props: SnapSheetProps) {
     >
       {({ close }) => (
         <>
-          <div ref={header} class="sheet__header">
+          <div ref={(element) => { header = element }} class="sheet__header">
             <button
               type="button"
               class="sheet__handle"

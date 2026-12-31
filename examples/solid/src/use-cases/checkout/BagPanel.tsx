@@ -19,6 +19,7 @@ interface BagPanelProps {
 
 export function BagPanel(props: BagPanelProps) {
   const subtotal = () => subtotalOf(props.lines)
+  /** Set by a function: with `ref={lookAround}`, Solid keeps the button of last time in memory, and the modal around it. */
   let lookAround: HTMLButtonElement | undefined
 
   /** The line folds before it leaves the bag. Until then nobody checks out, and a double click does not take the next line along. */
@@ -66,7 +67,7 @@ export function BagPanel(props: BagPanelProps) {
             <span class="picture picture--print picture--oak"><span style={{ '--ratio': 1.4 }} /></span>
             <h3 class="work-title">Still Life with Nothing</h3>
             <p class="muted">Your bag is empty.</p>
-            <button ref={lookAround} type="button" class="button" onClick={() => props.onOpenChange(false)}>Look around</button>
+            <button ref={(button) => { lookAround = button }} type="button" class="button" onClick={() => props.onOpenChange(false)}>Look around</button>
           </div>
         )}
       >

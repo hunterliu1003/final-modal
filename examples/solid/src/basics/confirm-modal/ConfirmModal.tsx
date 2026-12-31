@@ -19,6 +19,7 @@ interface ConfirmModalProps extends Question, ModalLifecycleProps {
 export function ConfirmModal(props: ConfirmModalProps) {
   const rest = omit(props, 'title', 'text', 'yes', 'no', 'danger', 'onConfirm')
   const id = createUniqueId()
+  /** Set by a function: with `ref={harmless}`, Solid keeps the button of last time in memory, and the modal around it. */
   let harmless!: HTMLButtonElement
 
   return (
@@ -38,7 +39,7 @@ export function ConfirmModal(props: ConfirmModalProps) {
           <h2 id={`${id}-title`}>{props.title}</h2>
           <p id={`${id}-text`}>{props.text}</p>
           <div class="confirm__buttons">
-            <button ref={harmless} type="button" class="button" onClick={close}>{props.no}</button>
+            <button ref={(button) => { harmless = button }} type="button" class="button" onClick={close}>{props.no}</button>
             <button type="button" class={['button', props.danger ? 'confirm__danger' : 'button--primary']} onClick={() => props.onConfirm()}>{props.yes}</button>
           </div>
         </>
