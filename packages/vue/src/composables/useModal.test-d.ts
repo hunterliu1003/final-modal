@@ -62,7 +62,7 @@ export function takesWhatGoesToTheRoot() {
   // @ts-expect-error a label is a string
   useModal({ attrs: { 'aria-label': 1 } })
   // @ts-expect-error there is no such attribute
-  useModal({ attrs: { 'arialabel': 'Hello' } })
+  useModal({ attrs: { arialabel: 'Hello' } })
 }
 
 export function keepsPropsOptionalForAnUntypedComponent() {
