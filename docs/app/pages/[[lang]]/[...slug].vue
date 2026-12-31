@@ -55,7 +55,7 @@ addPrerenderPath(`/raw${route.path}.md`)
       <UContentSurround :surround="surround" />
     </UPageBody>
 
-    <template #right>
+    <template v-if="page.body?.toc?.links?.length" #right>
       <DocsAsideRight :page="page" />
     </template>
   </UPage>
