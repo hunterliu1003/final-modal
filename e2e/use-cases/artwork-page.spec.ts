@@ -118,10 +118,10 @@ test('previous and next take the place of the work, and the focus returns to the
   await expect(link(page, 'Hippopotamus')).toBeInViewport()
 })
 
-/** As on a phone. On a fast machine, the browser is back before the focus is. */
+/** Slower than the modal is to leave. On a fast machine, the browser is back before the focus is. */
 test('goes back once, to the last work, with a browser that takes its time', { tag: '@desktop' }, async ({ page }) => {
   await page.addInitScript(() => {
-    const late = <Result>(go: () => Result) => new Promise<Result>(resolve => setTimeout(() => resolve(go()), 200))
+    const late = <Result>(go: () => Result) => new Promise<Result>(resolve => setTimeout(() => resolve(go()), 500))
     for (const name of ['back', 'go'] as const) {
       const method = History.prototype[name]
       History.prototype[name] = function (by?: number) {
@@ -146,10 +146,12 @@ test('goes back once, to the last work, with a browser that takes its time', { t
 
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
-  await page.waitForTimeout(500)
+  await page.waitForTimeout(800)
   await left(page)
   await expect(link(page, 'Hippopotamus')).toBeFocused()
   await expect(link(page, 'Hippopotamus')).toBeInViewport()
+  await page.goForward()
+  await arrived(page, 'Hippopotamus (“William”)')
 })
 
 /** Some apps ask the server for the list first. */

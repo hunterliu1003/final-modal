@@ -113,7 +113,7 @@ const { BASE_URL } = import.meta.env
   modal.addEventListener('openchange', () => {
     const before = window.navigation?.entries()[navigation.currentEntry!.index - 1]?.url
     if (before && new URL(before).pathname === list && history.length === entries) {
-      history.back()
+      navigation.back()
     }
     else {
       history.replaceState(null, '', list)
