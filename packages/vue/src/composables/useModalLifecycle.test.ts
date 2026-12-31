@@ -103,11 +103,9 @@ describe('useModalLifecycle()', () => {
     await expect(settled(modal.close())).resolves.toBe('closed')
   })
 
-  it.each<[string, (modal: ModalLifecycle) => void]>([
-    ['toggled twice', ({ toggle }) => [toggle(), toggle()]],
-    ['opened and closed', ({ isOpen }) => [true, false].forEach(open => isOpen.value = open)],
-  ])('stays closed when it was %s while its part of the page was hidden', async (_, ask) => {
+  it('follows what its model has become while its part of the page was hidden', async () => {
     const shown = ref(true)
+    const open = ref(false)
     let modal!: ModalLifecycle
     const OwnModal = defineComponent({
       props: modalComponentProps,
@@ -117,17 +115,20 @@ describe('useModalLifecycle()', () => {
         return () => h('div')
       },
     })
-    const app = createApp({ render: () => h(KeepAlive, () => shown.value ? h(OwnModal) : null) })
+    const app = createApp({
+      render: () => h(KeepAlive, () => shown.value
+        ? h(OwnModal, { 'modelValue': open.value, 'onUpdate:modelValue': (value: boolean) => open.value = value })
+        : null),
+    })
     app.mount(document.body.appendChild(document.createElement('div')))
     apps.push(app)
 
+    modal.isOpen.value = true
     shown.value = false
     await nextTick()
-    ask(modal)
+    open.value = false
     shown.value = true
-    await nextTick()
-    await settled(undefined)
-    expect(modal.status.value).toBe('closed')
+    await expect.poll(() => modal.status.value).toBe('closed')
   })
 
   it('skips opened when the component is closed before it finished opening', async () => {
