@@ -177,7 +177,9 @@ test('glides on when it is thrown, and can be caught on its way', { tag: '@deskt
 
 test('can be closed while it opens, and opened while it closes', { tag: '@desktop' }, async ({ page }) => {
   await tool(page, 'Notes').press('Enter')
+  await expect(button(page, 'Move Notes')).toBeFocused()
   await page.keyboard.press('Escape')
+  await expect(tool(page, 'Notes')).toHaveAttribute('aria-pressed', 'false')
   await page.keyboard.press('Enter')
   await expect(button(page, 'Move Notes')).toBeFocused()
   await restingBox(page, 'Notes')
