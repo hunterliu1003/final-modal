@@ -3,7 +3,7 @@ import type { ModalStack } from './page'
 import type { ModalCloseResult, ModalId, ModalOpenResult, ModalStatus, ModalToggle, StoppableEvent } from './types'
 import type { AfterRender, Pending } from './utils'
 import { createStore } from './store'
-import { createPending, noop } from './utils'
+import { createPending, ignoreAbort, noop } from './utils'
 
 export interface LifecycleEvents {
   /** The modal opened or closed, or asks its owner to. `bounced` when a change was stopped, for an owner that already made it. */
@@ -555,6 +555,9 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
           await (next ? hooks.open() : hooks.close())
         }
       }
+      catch (error) {
+        ignoreAbort(error)
+      }
       finally {
         done()
       }
@@ -587,13 +590,13 @@ export function createHookTransitions(hooks: ModalLifecycleHooks, afterRender: A
         if (id !== latest || !open || !wanted)
           return
         hidden = false
-        hooks.open()
+        Promise.resolve(hooks.open()).catch(ignoreAbort)
       })
     },
     /** For a modal that goes together with the part of the page it is in, while its elements are still there: what it opened would cover the page. */
     hide() {
       if (open && !away) {
-        hooks.close()
+        Promise.resolve(hooks.close()).catch(ignoreAbort)
         hidden = true
       }
       away = true
