@@ -34,9 +34,10 @@
 * **`open()` and `close()`** settle in every case, also when a listener closes or removes the modal meanwhile. When a `beforeClose` listener throws, the modal stays open, a native dialog as well.
 * **The page** is locked when `html` has an `overflow` of its own, too. It keeps its width with `scrollbar-gutter: stable` and a scrollbar that has a style of its own.
 * **A slider** in a modal can be dragged on an iPhone, and the end of a text selection.
-* **On a page from a server**, the `status` of a modal from `useModal()` that starts open is `opened` in the first render of the browser as well, without a hydration mismatch.
+* **On a page from a server**, the `status` of a modal from `useModal()` that starts open is `opened` in the first render of the browser as well, without a hydration mismatch. A dialog and a modal that are both open have the order there that they have in the browser.
 * **Assistive technology** is not told that the page is off limits when the `background` is interactive.
 * **Keyframes** of the package do not collide with those of the page.
+* **Types:** `attrs` of `useModal()` and `defineModal()` take all that goes to the root of the modal, such as `aria-label`, `data-*` and listeners.
 
 ## [5.0.1](https://github.com/vue-final/vue-final-modal/compare/v5.0.0...v5.0.1) (2026-10-26)
 

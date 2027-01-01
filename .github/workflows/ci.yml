@@ -106,6 +106,30 @@ jobs:
           name: mixed
           path: e2e/test-results
 
+  # Vue and React on one page
+  astro:
+    runs-on: ubuntu-latest
+    container: *playwright
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+
+      - name: Install the browsers, if the image has older ones
+        run: pnpm --filter e2e exec playwright install chromium webkit
+
+      - name: Build the example with the packages of this repo
+        run: node scripts/build-examples.mjs astro
+
+      - name: Two frameworks on one page
+        run: pnpm --filter e2e run test:astro
+
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: astro
+          path: e2e/test-results
+
   # The use cases and the basic examples, which every platform has with the same markup, in the app that the docs show
   use-cases:
     runs-on: ubuntu-latest
@@ -147,6 +171,23 @@ jobs:
         with:
           name: use-cases-${{ matrix.platform }}
           path: e2e/test-results
+
+  # Every site of the docs is made of the same pages and parts of its own
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [hub, vue, react, svelte, solid, angular, web]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+
+      - name: Generate the site
+        run: pnpm --filter docs run generate
+        env:
+          FM_SITE: ${{ matrix.site }}
 
   # Every story opens in Chromium, without an error and with its modal
   storybook:

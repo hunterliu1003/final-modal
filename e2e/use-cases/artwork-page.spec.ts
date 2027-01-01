@@ -176,6 +176,52 @@ test('still opens works after one that was pressed before such a browser had gon
   await arrived(page, 'Wheat Field with Cypresses')
 })
 
+/** Some apps ask the server for a page, others load its script. */
+function slowDown(page: Page) {
+  return page.route('**', async (route) => {
+    if (/fetch|script/.test(route.request().resourceType()))
+      await page.waitForTimeout(1000)
+    await route.continue()
+  })
+}
+
+test('keeps the place of the list when the visitor goes back before the work has come', { tag: '@desktop' }, async ({ page }) => {
+  await visitList(page)
+  await link(page, 'Under the Wave').press('Enter')
+  await arrived(page, 'Under the Wave off Kanagawa')
+  await page.keyboard.press('Escape')
+  await left(page)
+
+  await slowDown(page)
+  /** The first work is out of sight from here. */
+  await link(page, 'Hippopotamus').focus()
+  const before = await place(page)
+  await link(page, 'Hippopotamus').press('Enter')
+  await expect(page).toHaveURL('works/hippo')
+  await page.goBack()
+  await left(page)
+  await settled(page)
+  expect(await place(page)).toBe(before)
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
+/** The browser may keep a place of the list for each of its entries, and Forward leads from one to the other. */
+test('shows a work in the list that Forward has opened from elsewhere', { tag: '@desktop' }, async ({ page }) => {
+  await visitList(page)
+  await link(page, 'Under the Wave').press('Enter')
+  await arrived(page, 'Under the Wave off Kanagawa')
+  await page.keyboard.press('Escape')
+  await left(page)
+  await link(page, 'Hippopotamus').focus()
+  await page.goForward()
+  await arrived(page, 'Under the Wave off Kanagawa')
+  await page.keyboard.press('Escape')
+  await left(page)
+  await settled(page)
+  await expect(link(page, 'Under the Wave')).toBeFocused()
+  await expect(link(page, 'Under the Wave')).toBeInViewport()
+})
+
 for (const reload of [false, true]) {
   for (const [name, title] of [['Ejiri', 'Ejiri in Suruga Province'], ['Under the Wave', 'Under the Wave off Kanagawa']] as const) {
     test(`opens ${name === 'Ejiri' ? 'the work again' : 'another work'} when the visitor is faster than the network${reload ? ', after a reload' : ''}`, { tag: '@desktop' }, async ({ page }) => {
@@ -184,12 +230,7 @@ for (const reload of [false, true]) {
         await link(page, 'Ejiri').press('Enter')
         await arrived(page, 'Ejiri in Suruga Province')
       }
-      /** Some apps ask the server for the list first, others load the script of its page. */
-      await page.route('**', async (route) => {
-        if (/fetch|script/.test(route.request().resourceType()))
-          await page.waitForTimeout(1000)
-        await route.continue()
-      })
+      await slowDown(page)
       await (reload ? page.reload() : page.goto('works/ejiri'))
       await arrived(page, 'Ejiri in Suruga Province')
       await page.keyboard.press('Escape')

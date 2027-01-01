@@ -1,0 +1,1 @@
+- **A modal of [`createModal()`](/api/functions/create-modal).** It is made in the browser. For a modal in the HTML, write a `<final-modal open>`.

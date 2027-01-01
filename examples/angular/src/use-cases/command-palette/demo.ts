@@ -44,7 +44,7 @@ import { commandsFor, shortcut, sortings, sortWorks } from './data'
 
       <div class="collection__status" role="status">
         <!-- A new element for each: that is how the same text is said once more. -->
-        @for (message of messages(); track message) {
+        @for (message of messages(); track message.id) {
           <p class="collection__message">{{ message.text }}</p>
         }
       </div>
@@ -104,11 +104,12 @@ export class Demo {
   }
 
   /** At most one. */
-  protected readonly messages = signal<{ text: string }[]>([])
+  protected readonly messages = signal<{ id: number, text: string }[]>([])
+  private said = 0
   private timer?: number
 
   private say(text: string) {
-    this.messages.set([{ text }])
+    this.messages.set([{ id: this.said++, text }])
     clearTimeout(this.timer)
     this.timer = window.setTimeout(() => this.messages.set([]), 4000)
   }

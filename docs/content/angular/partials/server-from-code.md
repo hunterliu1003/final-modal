@@ -1,0 +1,1 @@
+- **A modal of a service**, or one with `keepMounted`: the browser opens it once the page has hydrated. The one of a component with [`defaultOpen`](/api/functions/inject-modal#defaultopen) is in the HTML.

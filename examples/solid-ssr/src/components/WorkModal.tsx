@@ -6,6 +6,19 @@ import { artwork } from '../art'
 import { Work } from './Work'
 import '../artwork-page/work-modal.css'
 
+/**
+ * The list keeps its place, unless the work is out of sight there: after paging, after Forward, or when the visit started with the modal.
+ * On a slow device this comes so late that the visitor may be at another work already.
+ */
+function showInList(link: Element) {
+  const { activeElement } = document
+  if (activeElement !== link && activeElement?.matches('.hanging'))
+    return
+  const { top, bottom } = link.getBoundingClientRect()
+  if (bottom < 0 || top > innerHeight)
+    window.scrollBy(0, (top + bottom - innerHeight) / 2)
+}
+
 export function WorkModal() {
   const params = useParams<{ slug?: string }>()
   const navigate = useNavigate()
@@ -53,20 +66,15 @@ export function WorkModal() {
     return document.activeElement?.closest('.work-modal') ? undefined : '.work'
   }
 
-  const linkInList = (slug = '') => document.getElementById(slug)?.querySelector('a')
+  const linkInList = (slug?: string) => slug ? document.getElementById(slug)?.querySelector('a') : undefined
   const setReturnFocus = (previous: HTMLElement | SVGElement) => linkInList(shown()) ?? previous
 
-  /** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
   createEffect(() => params.slug ? undefined : shown(), (slug) => {
     const link = linkInList(slug)
     if (!link)
       return
-    /** Only now: on the way back, the browser puts the list where it was, and does so after the router has answered. */
-    const frame = requestAnimationFrame(() => {
-      const { top, bottom } = link.getBoundingClientRect()
-      if (bottom < 0 || top > innerHeight)
-        window.scrollBy(0, (top + bottom - innerHeight) / 2)
-    })
+    /** Not at once: on the way back, the browser puts the list where it was only after the router has answered, and Firefox still does so in the next frame. */
+    let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => showInList(link)))
     return () => cancelAnimationFrame(frame)
   })
 

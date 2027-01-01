@@ -14,9 +14,11 @@ export function CommandPalette(props: CommandPaletteProps) {
 
   /** Only what a command goes to is brought into view: when the focus comes back, the page stays where it is. */
   function setReturnFocus(previous: HTMLElement | SVGElement) {
-    const goal = document.getElementById(goesTo ?? '')
-    goal?.scrollIntoView({ block: 'nearest' })
-    return goal ?? previous
+    const goal = goesTo && document.getElementById(goesTo)
+    if (!goal)
+      return previous
+    goal.scrollIntoView({ block: 'nearest' })
+    return goal
   }
 
   return (

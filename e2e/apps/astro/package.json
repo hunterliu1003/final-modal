@@ -1,0 +1,18 @@
+{
+  "name": "e2e-astro",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "serve": "astro build && astro preview --ignore-lock"
+  },
+  "dependencies": {
+    "@astrojs/react": "^7.1.11",
+    "@astrojs/vue": "^7.1.7",
+    "@final-modal/react": "workspace:^",
+    "@final-modal/vue": "workspace:^",
+    "astro": "^7.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vue": "3.5.39"
+  }
+}

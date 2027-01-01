@@ -7,3 +7,9 @@ node_modules
 .env
 dist
 .data
+
+# The example apps, built by scripts/build-examples.mjs
+.examples
+
+# What nuxi generate writes for Vercel
+.vercel

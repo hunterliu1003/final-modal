@@ -1,16 +1,4 @@
 export default defineAppConfig({
-  seo: {
-    title: 'Vue Final Modal',
-    description: 'Vue Final Modal is the most powerful yet most light-weight modal library for Vue 3',
-  },
-  header: {
-    title: 'Vue Final Modal',
-    logo: {
-      light: '/logo-new.svg',
-      dark: '/logo-new.svg',
-      alt: 'Vue Final Modal',
-    },
-  },
   socials: {
     x: 'https://x.com/hunterliu1003',
   },
@@ -23,6 +11,54 @@ export default defineAppConfig({
     colors: {
       primary: 'emerald',
       neutral: 'stone',
+    },
+    commandPalette: {
+      slots: {
+        itemLabel: 'max-sm:whitespace-normal',
+      },
+    },
+    contentNavigation: {
+      slots: {
+        linkTitle: '[&&]:whitespace-normal wrap-anywhere',
+      },
+    },
+    header: {
+      slots: {
+        left: 'min-w-0 lg:min-w-fit',
+        /** A phone has no room for GitHub next to the name of the framework. The footer has it as well. */
+        right: 'max-sm:[&>a[aria-label=GitHub]]:hidden',
+      },
+    },
+    pageAside: {
+      slots: {
+        root: 'lg:pe-0',
+      },
+    },
+    pageHeader: {
+      slots: {
+        title: 'wrap-anywhere',
+      },
+    },
+    prose: {
+      callout: {
+        variants: {
+          color: {
+            info: { base: 'text-info-800' },
+            warning: { base: 'text-warning-800 [&_code]:text-warning-800' },
+          },
+        },
+      },
+      code: {
+        base: 'max-w-full wrap-break-word',
+      },
+      codeIcon: {
+        astro: 'i-simple-icons-astro',
+      },
+      codeTree: {
+        slots: {
+          content: 'max-lg:max-h-112',
+        },
+      },
     },
   },
 })

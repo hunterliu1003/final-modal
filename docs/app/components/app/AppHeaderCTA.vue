@@ -8,6 +8,7 @@ const appConfig = useAppConfig()
     v-if="appConfig.socials?.x"
     :to="appConfig.socials.x"
     target="_blank"
+    class="max-sm:hidden"
     icon="i-simple-icons-x"
     color="neutral"
     variant="ghost"

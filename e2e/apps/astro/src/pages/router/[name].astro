@@ -1,0 +1,15 @@
+---
+import Page from '../../components/Page.astro'
+import ReactModal from '../../components/ReactModal'
+import VueModal from '../../components/VueModal.vue'
+
+export const getStaticPaths = () => ['a', 'b'].map(name => ({ params: { name } }))
+---
+
+<Page router>
+  <a href="/router/b">To b</a>
+  <VueModal client:load name="Vue" />
+  <ReactModal client:load name="React" />
+  <div transition:persist="vue"><VueModal client:load name="Vue in place" inPlace /></div>
+  <div transition:persist="react"><ReactModal client:load name="React in place" inPlace /></div>
+</Page>

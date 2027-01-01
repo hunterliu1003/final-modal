@@ -12,7 +12,7 @@ interface ResponsiveModalProps extends ModalLifecycleProps {
 }
 
 /** Where it is a dialog, for what CSS cannot decide. */
-const wide = () => window.matchMedia('(width >= 48rem)')
+const wide = () => window.matchMedia('(width >= 40rem)')
 
 function watchWide(onChange: () => void) {
   const query = wide()

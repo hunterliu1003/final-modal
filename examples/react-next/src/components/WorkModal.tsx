@@ -9,13 +9,20 @@ import { artwork } from '@/art'
 import { Work } from './Work'
 import '@/artwork-page/work-modal.css'
 
-function linkInList(slug = '') {
-  return document.getElementById(slug)?.querySelector('a')
+function linkInList(slug?: string) {
+  return slug ? document.getElementById(slug)?.querySelector('a') : undefined
 }
 
-/** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
+/**
+ * The list keeps its place, unless the work is out of sight there: after paging, after Forward, or when the visit started with the modal.
+ * On a slow device this comes so late that the visitor may be at another work already.
+ */
 function showInList(slug?: string) {
-  const { top = 0, bottom = 0 } = linkInList(slug)?.getBoundingClientRect() ?? {}
+  const link = linkInList(slug)
+  const { activeElement } = document
+  if (!link || (activeElement !== link && activeElement?.matches('.hanging')))
+    return
+  const { top, bottom } = link.getBoundingClientRect()
   if (bottom < 0 || top > innerHeight)
     window.scrollBy(0, (top + bottom - innerHeight) / 2)
 }
@@ -67,7 +74,8 @@ export function WorkModal() {
   /** Should the browser not go back after all, the modal is open again. */
   async function goBack() {
     await navigation.back().committed?.catch(() => {})
-    /** By the next frame the router has heard of it, and its own transition belongs to this one. And the browser has put the list where it was. */
+    /** By the next frame the router has heard of it, and its own transition belongs to this one. By the one after that, the browser has put the list where it was. */
+    await new Promise(requestAnimationFrame)
     await new Promise(requestAnimationFrame)
     showInList(shown)
   }
@@ -84,8 +92,8 @@ export function WorkModal() {
   useEffect(() => {
     if (open)
       return
-    /** Not at once: when the visitor goes back with the browser, that puts the list where it was only after the router has answered. */
-    const frame = requestAnimationFrame(() => showInList(shown))
+    /** Not at once: when the visitor goes back with the browser, that puts the list where it was only after the router has answered, and Firefox still does so in the next frame. */
+    let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => showInList(shown)))
     return () => cancelAnimationFrame(frame)
   }, [open, shown])
 

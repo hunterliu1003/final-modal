@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "test": "playwright test",
+    "test:astro": "playwright test --config astro",
     "test:mixed": "playwright test --config mixed",
     "test:use-cases": "playwright test --config use-cases",
     "typecheck": "tsc --noEmit"

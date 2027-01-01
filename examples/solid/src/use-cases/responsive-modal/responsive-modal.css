@@ -1,4 +1,4 @@
-/** Below 48rem a sheet at the bottom edge, from there up a dialog in the middle. The component asks for the same width. */
+/** Below 40rem a sheet at the bottom edge, from there up a dialog in the middle. The component asks for the same width. */
 .responsive-modal {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -58,7 +58,7 @@
   padding: .75rem 1.5rem 0;
 }
 
-@media (width < 48rem) {
+@media (width < 40rem) {
   .responsive-modal {
     align-items: end;
     padding-top: calc(env(safe-area-inset-top) + 2.5rem);
@@ -92,7 +92,7 @@
   .responsive-modal__footer > * { flex: 1; }
 }
 
-@media (width >= 48rem) {
+@media (width >= 40rem) {
   .responsive-modal {
     place-items: center;
     padding: 2rem;

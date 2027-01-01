@@ -19,7 +19,7 @@ export function ResponsiveModal(props: ResponsiveModalProps) {
   /** Whether it is a dialog, for what CSS cannot decide. */
   const [isWide, setIsWide] = createSignal(false)
   onSettled(() => {
-    const query = matchMedia('(width >= 48rem)')
+    const query = matchMedia('(width >= 40rem)')
     const follow = () => setIsWide(query.matches)
     follow()
     query.addEventListener('change', follow)

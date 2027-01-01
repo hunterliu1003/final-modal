@@ -1,0 +1,1 @@
+- **A modal opened from code**, also one with [`defaultOpen`](/api/functions/use-modal#defaultopen): the browser opens it once the page has hydrated. For a modal in the HTML, declare a `<FinalModal>`.

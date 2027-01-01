@@ -243,7 +243,7 @@ test('raises the window that a finger drags', { tag: '@phone' }, async ({ page }
 })
 
 test('leaves the wheel to the page around a frame', { tag: '@desktop' }, async ({ page }) => {
-  await page.setContent(`<iframe src="${page.url()}&framed" title="Example" style="width: 100%; height: 600px; margin-bottom: 1000px"></iframe>`)
+  await page.setContent(`<!doctype html><iframe src="${page.url()}&framed" title="Example" style="width: 100%; height: 600px; margin-bottom: 1000px"></iframe>`)
   await page.frameLocator('iframe').getByRole('button', { name: 'Cypresses', exact: true }).hover()
   await page.mouse.wheel(0, 300)
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100)

@@ -62,7 +62,7 @@ export class ResponsiveModal {
 
   constructor() {
     afterRenderEffect((onCleanup) => {
-      const query = matchMedia('(width >= 48rem)')
+      const query = matchMedia('(width >= 40rem)')
       const follow = () => this.wide.set(query.matches)
       follow()
       query.addEventListener('change', follow)

@@ -1,0 +1,14 @@
+---
+import { ModalsContainer as ReactModals } from '@final-modal/react'
+import { ModalsContainer as VueModals } from '@final-modal/vue'
+import Page from '../components/Page.astro'
+import ReactOpener from '../components/ReactOpener'
+import VueOpener from '../components/VueOpener.vue'
+---
+
+<Page>
+  <ReactOpener client:load />
+  <VueOpener client:load />
+  <ReactModals client:load />
+  <VueModals client:load />
+</Page>
