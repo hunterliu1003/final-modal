@@ -53,7 +53,7 @@
     return document.activeElement?.closest('.work-modal') ? undefined : '.work'
   }
 
-  /** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
+  /** The list keeps its place, unless the work is out of sight there: after paging, after Forward, or when the visit started with the modal. */
   function setReturnFocus(previous: HTMLElement | SVGElement) {
     const link = document.getElementById(work!.slug)?.querySelector('a')
     if (!link)

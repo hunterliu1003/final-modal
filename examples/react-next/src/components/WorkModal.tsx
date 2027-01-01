@@ -14,7 +14,7 @@ function linkInList(slug?: string) {
 }
 
 /**
- * The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal.
+ * The list keeps its place, unless the work is out of sight there: after paging, after Forward, or when the visit started with the modal.
  * On a slow device this comes so late that the visitor may be at another work already.
  */
 function showInList(slug?: string) {
