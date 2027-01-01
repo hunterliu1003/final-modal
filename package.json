@@ -29,7 +29,7 @@
     "pnpm": "^9.12.0",
     "publint": "^0.3.25",
     "release-it": "^21.1.0",
-    "semver": "^7.8.5",
+    "semver": "^7.8.6",
     "svelte-eslint-parser": "^1.13.0",
     "tsdown": "0.22.5",
     "typescript": "^6.0.3",
