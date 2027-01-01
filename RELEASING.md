@@ -67,4 +67,4 @@ Push the tag of that version as well. The workflow sees that npm has it already 
 pnpm deploy:docs vue react
 ```
 
-What is no name of a site goes to the [Vercel CLI](https://vercel.com/docs/cli). The examples in Astro need Node 22.23.4 or later: `pnpm --use-node-version=22.24.0 deploy:docs` takes that one for once.
+What is no name of a site goes to the [Vercel CLI](https://vercel.com/docs/cli). The examples in Astro need Node 22.23.4 or later. With pnpm 10, `pnpm --use-node-version=22.24.0 deploy:docs` takes that one for once.
