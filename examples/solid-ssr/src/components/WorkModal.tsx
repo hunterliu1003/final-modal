@@ -6,10 +6,17 @@ import { artwork } from '../art'
 import { Work } from './Work'
 import '../artwork-page/work-modal.css'
 
-/** How far the list has to scroll to show a work in the middle: not at all when some of it is in sight. */
-function distanceTo(link: Element) {
+/**
+ * The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal.
+ * On a slow device this comes so late that the visitor may be at another work already.
+ */
+function showInList(link: Element) {
+  const { activeElement } = document
+  if (activeElement !== link && activeElement?.matches('.hanging'))
+    return
   const { top, bottom } = link.getBoundingClientRect()
-  return bottom < 0 || top > innerHeight ? (top + bottom - innerHeight) / 2 : 0
+  if (bottom < 0 || top > innerHeight)
+    window.scrollBy(0, (top + bottom - innerHeight) / 2)
 }
 
 export function WorkModal() {
@@ -62,13 +69,12 @@ export function WorkModal() {
   const linkInList = (slug?: string) => slug ? document.getElementById(slug)?.querySelector('a') : undefined
   const setReturnFocus = (previous: HTMLElement | SVGElement) => linkInList(shown()) ?? previous
 
-  /** The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal. */
   createEffect(() => params.slug ? undefined : shown(), (slug) => {
     const link = linkInList(slug)
-    if (!link || !distanceTo(link))
+    if (!link)
       return
     /** Not at once: on the way back, the browser puts the list where it was only after the router has answered, and Firefox still does so in the next frame. */
-    let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => window.scrollBy(0, distanceTo(link))))
+    let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => showInList(link)))
     return () => cancelAnimationFrame(frame)
   })
 

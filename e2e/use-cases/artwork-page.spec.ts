@@ -205,6 +205,23 @@ test('keeps the place of the list when the visitor goes back before the work has
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
+/** The browser may keep a place of the list for each of its entries, and Forward leads from one to the other. */
+test('shows a work in the list that Forward has opened from elsewhere', { tag: '@desktop' }, async ({ page }) => {
+  await visitList(page)
+  await link(page, 'Under the Wave').press('Enter')
+  await arrived(page, 'Under the Wave off Kanagawa')
+  await page.keyboard.press('Escape')
+  await left(page)
+  await link(page, 'Hippopotamus').focus()
+  await page.goForward()
+  await arrived(page, 'Under the Wave off Kanagawa')
+  await page.keyboard.press('Escape')
+  await left(page)
+  await settled(page)
+  await expect(link(page, 'Under the Wave')).toBeFocused()
+  await expect(link(page, 'Under the Wave')).toBeInViewport()
+})
+
 for (const reload of [false, true]) {
   for (const [name, title] of [['Ejiri', 'Ejiri in Suruga Province'], ['Under the Wave', 'Under the Wave off Kanagawa']] as const) {
     test(`opens ${name === 'Ejiri' ? 'the work again' : 'another work'} when the visitor is faster than the network${reload ? ', after a reload' : ''}`, { tag: '@desktop' }, async ({ page }) => {
