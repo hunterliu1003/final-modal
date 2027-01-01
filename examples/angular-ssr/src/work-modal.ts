@@ -5,19 +5,6 @@ import { ActivatedRoute, Router } from '@angular/router'
 import { FinalModal, FinalModalContent } from '@final-modal/angular'
 import { Work } from './work'
 
-/**
- * The list keeps its place, unless the work is out of sight there: after paging, or when the visit started with the modal.
- * On a slow device this comes so late that the visitor may be at another work already.
- */
-function showInList(link: Element) {
-  const { activeElement } = document
-  if (activeElement !== link && activeElement?.matches('.hanging'))
-    return
-  const { top, bottom } = link.getBoundingClientRect()
-  if (bottom < 0 || top > innerHeight)
-    window.scrollBy(0, (top + bottom - innerHeight) / 2)
-}
-
 @Component({
   selector: 'app-work-modal',
   imports: [FinalModal, FinalModalContent, Work],
@@ -92,13 +79,17 @@ export class WorkModal {
       if (this.open())
         this.entries = history.length
     })
-    afterRenderEffect((onCleanup) => {
+    /**
+     * The list keeps its place, unless the work is out of sight there: after paging, after Forward, or when the visit started with the modal.
+     * On the way back, the browser has put the list where it was before the router answers.
+     */
+    afterRenderEffect(() => {
       const link = !this.work() && this.linkInList()
       if (!link)
         return
-      /** Not at once: on the way back, the browser puts the list where it was only after the router has answered, and Firefox still does so in the next frame. */
-      let frame = requestAnimationFrame(() => frame = requestAnimationFrame(() => showInList(link)))
-      onCleanup(() => cancelAnimationFrame(frame))
+      const { top, bottom } = link.getBoundingClientRect()
+      if (bottom < 0 || top > innerHeight)
+        window.scrollBy(0, (top + bottom - innerHeight) / 2)
     })
   }
 
